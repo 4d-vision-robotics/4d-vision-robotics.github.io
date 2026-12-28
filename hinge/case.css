@@ -1,3 +1,4 @@
+@import url("../type/course.css") screen;
 *{box-sizing:border-box}
 :root{--ink:#122538;--night:#0c1928;--muted:#4c6172;--line:#cad5d7;--teal:#06675e;--orange:#ffab73;--mono:ui-monospace,"SF Mono",monospace}
 body{margin:0;background:#fafaf6;color:var(--ink);font:17px/1.6 system-ui,sans-serif}
