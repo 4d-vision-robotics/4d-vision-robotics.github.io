@@ -1,0 +1,55 @@
+.panel {color:#eff9ff;background:#102237;border-radius:12px;padding:22px;margin-block:20px}
+#presets {display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+#presets button {background:#1c3d57;color:white;border:1px solid #89acbf;padding:10px 14px;cursor:pointer;min-height:44px;font:600 15px system-ui;border-radius:6px}
+#presets button:hover {background:#245370}
+.panel :focus-visible {outline-color:#ffd684}
+.params label {align-content:end}
+.params input {accent-color:#ffb477}
+.pair {display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-block:18px}
+.pair figure {background:#152e45;padding:8px;margin:0}
+.pair svg {display:block;width:100%;max-width:470px;margin:auto;font:15px system-ui,sans-serif;fill:#edf6ff}
+.guide {stroke:#48647b;stroke-width:1}
+.cursor {stroke:white;stroke-width:1.5}
+.gap {stroke:#a8bed0;stroke-width:2;stroke-dasharray:2 4}
+.one,.two {stroke-width:2.8;fill:none;stroke-linejoin:round}
+.one {stroke:#70e7d4}
+.two {stroke:#ffb477;stroke-dasharray:6 3}
+.mark-a {fill:#70e7d4;stroke:#102237;stroke-width:2}
+.mark-b {fill:#ffb477;stroke:#102237;stroke-width:1.5}
+.pair figcaption {font:15px/1.55 system-ui;color:#d5e7f4;padding:8px 7px}
+.metrics {display:grid;grid-template-columns:repeat(3,1fr);gap:7px 18px;padding:16px 0;margin:14px 0;border-block:1px solid #507088}
+.metrics span {font-size:15px;color:#cfe2f0}
+.metrics b {display:block;font:600 clamp(16px,2vw,22px)/1.5 ui-monospace,monospace;color:#fff}
+ .panel p {font-size:16px}
+.summary {margin-top:16px}
+.panel .summary p {margin:0}
+.panel #fit-summary {color:#d1e8fa}
+@media(max-width:610px){.summary .metrics {padding:9px 0;margin:9px 0}.panel .summary p {font-size:15px}}
+#grid-summary {color:#bdebe4;margin:0}
+article details {white-space:normal}
+article summary {cursor:pointer}
+article caption {text-align:left;font-size:15px;margin:10px 0}
+article tr.active>* {background:#ffdfb9}
+article pre {white-space:pre-wrap}
+article table {table-layout:fixed;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+article li {margin-bottom:14px}
+@media(max-width:800px){
+ .pair {grid-template-columns:1fr}
+ .metrics b {font-size:16px}
+}
+@media(max-width:610px){
+ .panel {padding:16px 12px;margin-inline:-6px}
+ .metrics {display:block}
+ .metrics span {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap}
+ .pair figure {margin:0 -4px;padding:4px}
+ #presets {display:grid;grid-template-columns:1fr 1fr}
+ #presets button {padding:8px}
+ .params {grid-template-columns:1fr}
+ article h1 {font-size:36px}
+ article ol {padding-left:24px}
+}
+@media print{
+ #live {display:none}
+ article table {break-inside:avoid}
+ article details {break-inside:auto}
+}

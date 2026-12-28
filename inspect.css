@@ -1,0 +1,52 @@
+#presets {display:grid;grid-template-columns:repeat(3,1fr)}
+#presets button {padding:10px 8px}
+.panel .metrics b {font-size:clamp(15px,1.55vw,20px)}
+.panel #balance {margin-top:8px;color:#d7e4ee}
+.panel #threshold {color:#beece7;margin-bottom:0}
+.open {fill:#152e45;stroke-width:2}
+.open.left {stroke:#70e7d4}
+.open.right {stroke:#ffb477}
+#branch-box {padding:20px;background:#e9f1f0;border-left:4px solid #14645f}
+#branch-box label {display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;font-weight:600}
+#reading {min-height:44px;background:white;border:1px solid #516d79;font:16px system-ui;color:#13354b;padding:6px 16px}
+#branch-box p {margin:15px 0 0}
+#branch-box table {background:white}
+#branch-box th {background:#dce8e9}
+#branch-box .active>* {background:#ffe6c6}
+#branch-box table:last-child {margin-bottom:2px}
+#live table {font-size:16px}
+#bands tr td:last-child {width:48%}
+@media(max-width:610px){
+  #presets {grid-template-columns:1fr 1fr}
+  #branch-box {margin-inline:-5px;padding:14px 9px}
+  #live table {font-size:14px;table-layout:auto}
+  #live :is(th,td) {padding:8px 4px}
+  #live details {padding:12px 10px}
+  #reading {width:100%}
+  .panel .metrics span {gap:4px}
+}
+@media(max-width:610px){
+  #live .stack tbody :is(td,th),#live #bands th {white-space:nowrap}
+  #live .stack :is(td,th) {font-size:13.5px;padding:7px 2px}
+}
+
+.planner {margin:30px 0 18px;border-top:3px solid #105577;background:#eaf1f5;padding:22px}
+.planner h3 {margin:0 0 14px}
+.plan-fields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.plan-fields label {display:block;font-size:15px;font-weight:600}
+.plan-fields select,.plan-tools button {font:16px system-ui;color:#143750;background:white;border:1px solid #698495;border-radius:6px;padding:7px;min-height:44px}
+.plan-fields select {display:block;width:100%;margin-top:4px}
+.plan-tools {margin:14px 0;display:flex;gap:10px;flex-wrap:wrap}
+.plan-tools button {padding:8px 14px;font-size:15px;cursor:pointer}
+.plan-tools button:hover {background:#d8e9ee}
+#plan-summary {font-weight:630;color:#124b68;margin:14px 0 8px}
+.planner pre,.planner table {background:white}
+#live .planner td {white-space:nowrap}
+@media(max-width:610px){
+ .planner {margin-inline:-5px;padding:16px 10px}
+ .plan-fields {grid-template-columns:1fr}
+ .plan-fields label {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ .plan-fields select {width:auto;min-width:165px;max-width:100%;margin:0}
+ .plan-tools button {padding-inline:10px}
+ .planner pre {padding:10px}
+}

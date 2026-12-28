@@ -1,0 +1,106 @@
+*{box-sizing:border-box}
+:root{--ink:#122d40;--dim:#445f70;--blue:#095d83;--accent:#a33c11;--rule:#b5c9d0;--page:#fcfcf9;--panel:#f2f7f6}
+body{margin:0;background:var(--page);color:var(--ink);font:17px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+[hidden]{display:none!important}
+a{color:var(--blue);text-underline-offset:4px}
+a:hover{color:var(--accent)}
+:focus-visible{outline:3px solid #b44315;outline-offset:4px}
+.skip{position:absolute;left:8px;top:-10rem;background:white;padding:10px;z-index:2}
+.skip:focus{top:5px}
+.shell{max-width:1260px;width:91%;margin:auto}
+header{background:#102d43}
+header .shell{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+header a{font-size:15px;font-weight:600;color:#fff;text-decoration:none;padding:10px 0}
+header a:hover{color:#ffd1a9;text-decoration:underline}
+header a:focus-visible{outline-color:#ffbd82}
+h1{font-size:17px;font-weight:600;color:var(--dim);margin:21px 0 14px}
+nav{display:flex;align-items:center;gap:10px}
+button,summary{cursor:pointer;font:inherit;font-size:16px;font-weight:600}
+button{min-height:44px;border:1px solid #7395a5;background:white;color:var(--blue);padding:6px 17px;border-radius:5px}
+button:hover:enabled{background:#dbedf5}
+button:disabled{color:#5f7181;border-color:var(--rule);background:#f3f5f6;cursor:default}
+#next:enabled{background:var(--blue);color:white;border-color:var(--blue)}
+#next:enabled:hover{background:#0d4266}
+#mode{margin-left:auto}
+output{font-size:16px;color:var(--dim);font-variant-numeric:tabular-nums;min-width:60px;text-align:center}
+.meter{height:3px;margin:13px 0 0;background:linear-gradient(to right,var(--blue) var(--position),#d2e0e3 var(--position))}
+.contents{margin:0 0 -6px}
+.contents summary{width:fit-content;padding:10px 0;color:var(--blue)}
+.contents ol{margin:0 0 16px}
+.contents a{display:inline-block;padding:5px 0}
+.contents a[aria-current]{color:var(--accent);font-weight:650}
+.step{scroll-margin-top:14px;padding:12px 0 22px}
+.follow{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:12px}
+.follow a{font-weight:600;min-height:44px;display:flex;align-items:center;padding:6px 0}
+.follow a:last-child{margin-left:auto}
+.step:not([hidden])+.step:not([hidden]){margin-top:2em;padding-top:2em;border-top:1px solid var(--rule)}
+.kicker{font:650 14px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.065em;color:var(--accent);margin:0 0 6px}
+h2{font-size:clamp(27px,3.15vw,48px);max-width:38ch;line-height:1.12;letter-spacing:-.036em;margin:0 0 22px;text-wrap:balance}
+h2:focus{outline:none}
+.layout{display:grid;grid-template-columns:1.08fr 1fr;gap:clamp(24px,4.5vw,70px)}
+.layout>*{min-width:0}
+figure{margin:0}
+svg{width:100%;height:auto;display:block;background:var(--panel);border:1px solid #cadae0;border-radius:6px}
+figcaption{color:var(--dim);margin-top:13px;font-size:16px;max-width:63ch}
+.reason{font-size:clamp(18px,1.46vw,22px)}
+.reason p{margin:0 0 14px}
+.reason .math{background:#122f45;color:#fafaf7;font:500 clamp(16px,1.32vw,21px)/1.5 ui-monospace,monospace;padding:14px 17px;border-radius:5px;white-space:pre-wrap;overflow-wrap:anywhere}
+.question{font-weight:650;line-height:1.4}
+.reason details{padding:0 14px;background:#fff0df;border-left:3px solid #bd531f}
+.reason summary{padding:10px 0;color:#813716;min-height:45px}
+.reason details p{font-size:17px;padding:0 0 16px;margin:0}
+.variant{margin-top:20px;padding-top:16px;border-top:1px solid var(--rule)}
+.variant h3{font-size:18px;color:#09634f;margin:0 0 5px}
+.variant>p{font-size:17px}
+.variant details{background:#e4f3ee;border-color:#197457}
+.variant summary{color:#08563f}
+.try{display:inline-flex;gap:5px;align-items:center;margin-top:12px;min-height:44px;font-size:16px;font-weight:600}
+.end{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--rule);padding-top:16px}
+.help,footer{font-size:14px;color:var(--dim);margin:0}
+footer.shell{padding:28px 0}
+@media(max-width:850px){
+  .layout{grid-template-columns:1fr;gap:18px}
+  .shell{max-width:635px}
+  h2{margin-bottom:16px}
+  figcaption{font-size:15px;margin-top:8px}
+}
+@media(max-width:570px){
+  .shell{width:92%}
+  header a{font-size:14px}
+  header a:last-child{text-align:right}
+  h1{font-size:15px;line-height:1.4;margin:15px 0}
+  nav{gap:6px;flex-wrap:wrap}
+  button{font-size:14px;padding:6px 10px}
+  output{font-size:14px;min-width:45px}
+  .reason{font-size:17px}
+  .math{font-size:15px}
+  .reason .math{padding:12px}
+  .step{padding:10px 0 20px}
+}
+@media(max-width:375px){
+  nav{display:grid;grid-template-columns:1fr auto 1fr}
+  #mode{grid-column:1/-1;margin:0}
+}
+@media print{
+  @page{size:letter;margin:.64in .68in .68in;
+    @bottom-left{content:"4D VISION FOR ROBOTICS     /     GUIDED WALKTHROUGH";font:9pt monospace;color:#465f6c}
+    @bottom-right{content:counter(page);font:10pt monospace;color:#123451}}
+  body{background:white;print-color-adjust:exact}
+  .step:not([hidden])+.step:not([hidden]){margin:0;padding:0;border:0}
+  header,h1,nav,.meter,.contents,.end,footer,.variant,.try,.skip,noscript,.follow{display:none!important}
+  .shell{max-width:none;width:100%}
+  .layout{display:block}
+  .step,.step[hidden]{display:block!important;break-before:page;break-inside:avoid;padding:0}
+  .kicker{font-size:10pt}
+  .reason{font-size:12pt}
+  .reason p{margin-bottom:8pt}
+  .reason .math{font-size:12pt;line-height:1.4;padding:9pt 12pt}
+  .reason details{padding:8pt 12pt}
+  .reason summary{font-size:11pt;min-height:0;padding:0 0 3pt;list-style:none}
+  .reason details p{display:block;font-size:11pt;padding:0}
+  .reason details::details-content{content-visibility:visible}
+  h2{font-size:24pt;margin:6pt 0 12pt}
+  figure{margin-bottom:12pt}
+  svg{width:auto;max-width:100%;height:72mm;margin:auto}
+  figcaption{font-size:10.5pt;max-width:none;margin-top:7pt}
+}

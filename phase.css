@@ -1,0 +1,49 @@
+#presets {display:grid;grid-template-columns:repeat(3,1fr)}
+#presets button {padding:10px 5px}
+.panel #pose {color:#b2f7ea;margin-top:8px}
+.panel #trap {color:#ffd6ad;margin-bottom:0}
+.track {fill:none;stroke:#496679;stroke-width:1.25}
+.spoke,.other {stroke:#75dbc8;stroke-width:1.5}
+.other {stroke:#ffb477;stroke-dasharray:5 4}
+.origin,.now {fill:#fff}
+.fixture {fill:none;stroke:#ffb477;stroke-width:2.5}
+.tool {fill:#70e7d4;stroke:#102237;stroke-width:1.5}
+.prior {fill:#255177}
+.edge {stroke:#a0c8ff;stroke-width:1.2}
+.sample {stroke:#d1dfec;stroke-width:1;stroke-dasharray:2 4}
+.contact {fill:#208a80;stroke:#76e9d5;stroke-width:1.8}
+.trial-window {stroke:#70e7d4;stroke-width:5}
+.recorded {fill:#ffb477;stroke:#102237;stroke-width:1.2}
+.now {stroke:#102237;stroke-width:1.5}
+#live table {font-size:16px;table-layout:auto}
+#live details table :is(th,td):not(:last-child) {white-space:nowrap}
+@media(max-width:610px){
+ #presets {grid-template-columns:1fr 1fr}
+ #live table {font-size:14px}
+ #live :is(th,td) {padding:8px 4px}
+ #live details {padding:12px 10px}
+ #live details table {font-size:13px}
+ #live tr td:last-child {overflow-wrap:normal}
+ .panel .metrics span {gap:5px}
+}
+
+.planner {padding:20px;background:#e7f1f5;border-top:3px solid #1a586e;margin-top:32px}
+.planner h3 {margin-top:0}
+.planner #grids {margin-bottom:18px}
+.jitter-label {display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;font-weight:600}
+#jitter {grid-column:1 / -1;margin:3px 0 12px}
+#jitter-val {color:#14564e;white-space:nowrap}
+.jitter-label input {height:40px;width:100%;accent-color:#166662}
+#grids {display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#grids button {font:14px/1.4 system-ui;min-height:52px;padding:6px 2px;background:white;color:#17354b;border:1px solid #7791a4;border-radius:5px;cursor:pointer}
+#grids b {display:block;font-size:16px}
+#grids .covered {background:#c3ece1;border-color:#358373}
+#grids .timing {background:#ffe4bc;border-color:#945a14}
+#grids [aria-pressed="true"] {box-shadow:inset 0 0 0 3px #123653}
+#coverage {font-weight:610;color:#163952}
+@media(max-width:610px){
+ .planner {padding:14px 10px}
+ #grids {grid-template-columns:repeat(2,1fr)}
+}
+
+@media print {#options {display:none}}

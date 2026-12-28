@@ -1,0 +1,38 @@
+.study{margin-top:3em;padding-top:2em;border-top:2px solid #145b75;color:#183143}
+.study h2{margin:.4em 0 .7em}
+.study .num{color:#185870}
+.study-plot{background:#f0f6f6;border:1px solid #bdd2d6;margin:1.6rem 0;padding:22px;border-radius:10px;color:#183143}
+.study-plot svg{max-width:575px;margin:0 auto 16px;font:15px ui-monospace,monospace}
+.study-plot button{color:#124c68;background:white;font:600 14px system-ui;min-height:42px;border:1px solid #94b7bf;border-radius:6px;padding:8px 13px;cursor:pointer}
+.study-plot button:hover{background:#dceff5}
+.study-plot .reading{color:#8b390e}
+.study-plot .study-out{font-weight:600;color:#124d68;line-height:1.55;font-size:16px;margin:14px 0}
+.study-plot figcaption{font-size:15px;margin:15px 0 0;color:#324f5f}
+.study-plot details{white-space:normal;background:white;margin:15px 0 0;padding:14px}
+.study-plot table{margin:8px 0;border-collapse:collapse;width:100%;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+.study-plot th{background:#dce9ea}
+.study-plot td,.study-plot th{padding:6px}
+.study-plot .study-grid td:not(:first-child),.study-plot .study-grid th:not(:first-child){text-align:right}
+.study-plot p{font-size:15px}
+.study-plot .fallback-settings{font-size:15px;color:#224d62}
+.study-plot .fallback-tip{font-size:14px;margin:12px 0 0}
+.study-part{scroll-margin-block-start:1rem}
+@media(max-width:570px){
+ .study-plot{padding:13px 10px;margin-inline:-7px}
+ .study-plot button{font-size:13px;padding:7px 9px}
+ .study-plot svg{font-size:17px}
+ .study-plot td,.study-plot th{padding:5px 3px;font-size:13px;overflow-wrap:anywhere}
+ .study-plot details{padding:10px 8px}
+ .study-plot .study-out{font-size:15px}
+ .study-plot .bench-head strong{font-size:17px}
+}
+@media print{
+ .study{margin:0;border:0;padding:0}
+ .study-part{break-before:page}
+ .study-plot{break-inside:avoid;padding:12pt;margin:8pt 0;print-color-adjust:exact}
+ .study-plot svg{max-height:69mm;margin-bottom:4pt}
+ .study-plot button,.study-plot details,.study-plot .params,.study-plot .presets,.study-plot .fallback-tip{display:none}
+ .study-plot .study-out,.study-plot figcaption,.study-plot .fallback-settings{font-size:9.5pt;margin:6pt 0;line-height:1.4}
+ .study-plot td,.study-plot th{font-size:9.5pt;padding:3pt}
+ .study-plot .bench-head strong{font-size:13pt}
+}

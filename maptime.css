@@ -1,0 +1,33 @@
+#presets {display:grid;grid-template-columns:repeat(3,1fr)}
+#presets button {padding:10px 6px}
+#schedule {width:100%;font:16px system-ui;background:#f3fbff;color:#143850;border-radius:4px;min-height:44px;padding:6px;margin-top:5px}
+.repeat {display:flex;align-items:center;gap:8px;margin-top:12px;min-height:44px;cursor:pointer;font-size:16px}
+.repeat input {height:21px;width:21px;accent-color:#18756e}
+.panel .metrics b {font-size:clamp(15px,1.55vw,20px)}
+.panel #possible {color:#a3f5e7;font-weight:600}
+.panel #replay:not(:empty) {margin-top:10px;color:#ffd4a0}
+.panel #bounds {color:#d1e5f2;margin:0}
+.feasible {fill:#70e7d4;stroke:#70e7d4;stroke-width:4}
+.evidence {fill:#b5d5ed;stroke:#b5d5ed;stroke-width:2}
+.envelope,.segment {fill:none;stroke:#e2f2ff;stroke-width:2}
+.segment {stroke:#70e7d4;stroke-width:7}
+.report {fill:white;stroke:#112844;stroke-width:2}
+#live table {table-layout:auto}
+#history td:last-child {white-space:nowrap}
+@media(max-width:610px){
+ #presets {grid-template-columns:1fr 1fr}
+ #live table {font-size:14px}
+ #live :is(th,td) {padding:8px 4px}
+ #live details {padding:12px 10px}
+ #history td:last-child {font-size:13px}
+}
+
+#possible {text-wrap:balance}
+.panel #acceptable:not(:empty) {margin:10px 0 0;color:#a7ede2}
+@media(max-width:610px){
+ #live table:has(#history) :is(th,td) {font-size:13px;padding:8px 3px}
+ #live table:has(#history) :is(th,td):not(:nth-child(3)) {white-space:nowrap}
+ #history td:nth-child(3) {overflow-wrap:normal}
+}
+
+#history .angle {white-space:nowrap}

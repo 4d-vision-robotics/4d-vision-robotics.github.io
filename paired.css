@@ -1,0 +1,70 @@
+article h1 {font-size:clamp(32px,7.2vw,55px);overflow-wrap:anywhere}
+#cases {list-style:none;padding:0;margin-block:26px}
+#cases a {display:grid;grid-template-columns:minmax(0,13em) 1fr;gap:3px 20px;padding:12px 4px;align-items:baseline;text-decoration:none;border-block-start:1px solid #b6c8ce}
+#cases a:hover {background:#e8f2f2}
+#cases span {color:#142a3b;text-decoration:underline;text-underline-offset:4px}
+.source-row {display:flex;gap:8px 16px;flex-wrap:wrap;align-items:baseline;font-size:16px}
+.source-row a {padding-block:6px}
+section {margin:42px auto 0;border-top:3px solid #145879;padding:24px 0 0}
+section h2 {margin:0 0 14px;font-size:clamp(26px,5vw,36px);letter-spacing:-.03em}
+section .source-row {margin-bottom:20px;border-block:1px solid #b6c8ce;padding-block:6px}
+section .source-row a:last-child {margin-left:auto}
+.task {margin:32px auto;border-top:1px solid #b6c8ce}
+.task h3 {margin:20px 0 12px}
+.goal {color:#12645c;font-weight:550}
+article table {font-size:15px;table-layout:fixed;overflow-wrap:anywhere}
+article td {vertical-align:middle;padding:6px}
+td span,th span {display:none}
+article input,article textarea {display:block;width:100%;min-width:0;font:16px/1.45 system-ui,sans-serif;color:#152435;background:white;border:1px solid #728995;border-radius:5px;padding:8px;min-height:44px}
+article textarea {resize:vertical;min-height:72px}
+article label {display:block;font-size:15px;font-weight:600}
+.explain span {font-weight:400;color:#46596c}
+label input,label textarea {margin-top:6px}
+.check {margin-block:32px;background:#e3efee;border-left:4px solid #146660;padding:22px}
+.check h3,.switch h3 {margin:0 0 10px}
+.checks {display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+.checks label {display:grid;grid-template-rows:1fr auto auto;align-items:end}
+.check p,.feedback {font-size:16px}
+.check button,.end button {font:600 16px system-ui,sans-serif;padding:12px 18px;border:0;color:white;background:#125678;cursor:pointer;border-radius:6px;margin-top:14px}
+.check button:hover,.end button:hover {background:#103d54}
+input[aria-invalid=true] {border:2px solid #a23b11}
+.feedback {font-size:14px;color:#12645c}
+input[aria-invalid=true]+.feedback {color:#8e330d}
+.report {margin:10px 0 0}
+.report:empty {margin:0}
+.switch {padding:20px 20px 12px;border-left:4px solid #bc5c22;background:#fff1df}
+.switch p {margin-bottom:7px}
+.end button {margin:0 0 24px}
+.draft {margin-bottom:24px}
+@media(max-width:760px) {
+  #cases a,.checks {grid-template-columns:1fr}
+  section .source-row a:last-child {margin-left:0}
+  article table,article tbody {display:block}
+  article thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  article tr {display:block;margin-bottom:14px}
+  article tbody th {display:block;padding:6px 10px;font-size:16px}
+  article td {display:grid;grid-template-columns:1.12fr 1fr;gap:10px;padding:6px 4px;align-items:center;font-size:15px}
+  td span {display:block}
+  th span {display:inline}
+  .check {padding:16px}
+}
+@media print {
+  #cases,.source-row,.end,.check button {display:none}
+  section {break-before:page;margin:0}
+  .task,.check {break-inside:avoid}
+}
+
+.scaffold {border-left:3px solid #16665e;margin:16px 0;padding:0 14px;background:#e7f1ed;white-space:normal}
+.scaffold summary {font-size:16px;color:#16534e;cursor:pointer;padding:11px 0}
+.scaffold p {margin:0;padding:0 0 18px;font-size:16px}
+@media print {.scaffold:not([open]) {display:none}}
+
+.case-figure {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:22px;margin:20px 0 28px;break-inside:avoid}
+.case-figure svg {width:100%;height:auto;display:block;max-width:420px;margin:auto;font:500 15px system-ui,sans-serif}
+.case-figure figcaption {color:#d7e7ef;font:16px/1.6 system-ui,sans-serif}
+.case-figure b {display:block;font-size:20px;line-height:1.2;color:white;margin-bottom:10px}
+@media(max-width:680px) {
+  article .case-figure {grid-template-columns:1fr;padding:13px 8px;gap:14px}
+  .case-figure figcaption {padding:0 7px 6px}
+}
+@media print {.case-figure {print-color-adjust:exact;-webkit-print-color-adjust:exact}}

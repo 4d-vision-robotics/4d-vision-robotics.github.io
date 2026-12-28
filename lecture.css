@@ -1,0 +1,243 @@
+article {max-width: 790px; line-height: 1.72}
+article h1 {max-width: 22ch}
+article h2 {line-height:1.22; scroll-margin-top:1rem}
+article h3 {font-size:1.18rem; line-height:1.35; margin:1.9em 0 .65em}
+article p,article li {max-width:73ch}
+article a {overflow-wrap:anywhere}
+article pre {font:15px/1.6 ui-monospace,monospace}
+article .bench {padding:24px;margin:28px 0 22px;background:linear-gradient(160deg,#10263b,#0e1d2b);border-radius:14px}
+.bench-head,.params label,.presets {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bench-head strong {flex:1;font-size:1.28rem;line-height:1.27}
+.bench svg {max-width:600px;margin:10px auto;font:15px ui-monospace,monospace}
+.bench button {font:600 14px system-ui;color:#e3f4ff;border:1px solid #58758e;border-radius:7px;background:#18344b;min-height:42px;padding:8px 14px;cursor:pointer}
+.bench button:hover {background:#28516f}
+:focus-visible {outline:3px solid #e0580f;outline-offset:4px}
+.bench :focus-visible,header :focus-visible {outline-color:#ffe392}
+.bench .stats {border-block:1px solid #415367;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px 0;color:#c1d6e5;font-size:14px;line-height:1.5}
+.stats strong {display:block;color:#fff;font:600 clamp(15px,2vw,22px)/1.5 ui-monospace,monospace}
+.status {color:#e2edfa;margin:14px 0;font-size:16px}
+.params {display:grid;grid-template-columns:1fr 1fr;column-gap:30px;row-gap:12px}
+.params label {font-size:15px;gap:0 5px}
+.params input {width:100%;flex-basis:100%;height:32px;margin:0;cursor:pointer}
+.params .reading {color:#ffac78;font:600 15px ui-monospace,monospace;text-transform:none;letter-spacing:0;font-size:15px}
+.presets {justify-content:flex-start;margin:16px 0}
+.bench figcaption {color:#c1d6e5}
+.toc {display:flex;gap:8px 18px;flex-wrap:wrap;font-size:15px;border-block:1px solid #cdd5d8;padding:14px 0;margin:24px 0}
+.aside {border-left:4px solid #dc722b;background:#fff1df;padding:16px 20px;margin:22px 0}
+article details p {margin:14px 0 0}
+article table {width:100%;border-collapse:collapse;font-size:16px;margin:18px 0 28px}
+article th,article td {padding:9px 8px;text-align:left;border-bottom:1px solid #bccbd0;vertical-align:top}
+article th {background:#e9eff0}
+@media(max-width:580px) {
+  article .bench {padding:16px 12px;margin-inline:-6px}
+  .params {grid-template-columns:1fr;row-gap:4px}
+  .bench .stats,.bench button {font-size:13px}
+  .bench button {padding:8px 10px}
+  .stats strong {font-size:14px}
+  .bench-head strong {font-size:17px}
+  .bench svg {font-size:16px}
+  article table {font-size:14px;overflow-wrap:anywhere}
+  article th,article td {padding:6px 4px}
+  article pre {padding:12px;font-size:14px}
+}
+@media print{
+  body {font-size:10.5pt;background:white;color:#111}
+  article {width:100%; padding:0}
+  .params,.presets,.bench button,.toc,.skip {display:none}
+  .bench svg {max-height:58mm}
+  .bench {break-inside:avoid}
+  h2,h3,summary {break-after:avoid}
+  p,li {widows:2;orphans:2}
+  pre {font-size:9pt!important}
+  article details {break-inside:avoid}
+  article details::details-content {display:block;content-visibility:visible}
+}
+article .compare{color:#193145;background:#eef4f5;border:1px solid #c9dadd;margin:32px 0;padding:22px}
+.compare .bench-head strong {font-size:21px}
+.compare button{color:#173e57;background:#fff;border:1px solid #a9c1cb;border-radius:6px;font:600 14px system-ui;min-height:42px;padding:8px 16px;cursor:pointer}
+.compare p {margin:12px 0;font-size:16px}
+.compare svg {max-width:590px;margin:14px auto;font:15px ui-monospace,monospace}
+.compare .report{font-weight:600;color:#164d67;margin:14px 0}
+.compare .reading{color:#943f19}
+.compare details{background:#fff;padding:12px;margin:15px 0 0}
+.compare table{font-size:14px;table-layout:fixed;overflow-wrap:anywhere}
+@media(max-width:580px){article .compare{padding:14px 10px;margin-inline:-6px}.compare td,.compare th{padding:7px 3px}.compare .bench-head strong{font-size:18px}}
+@media print{.compare details,.compare button{display:none}.compare svg{max-height:54mm}}
+article .derivation{padding:15px 18px;background:white;border:1px solid #cbd9df;margin:24px 0;color:#364e5b}
+.derivation svg{max-width:535px;margin:0 auto}
+.derivation figcaption{margin-top:10px;padding-top:12px;border-top:1px solid #d5dfe4;font-size:15px;line-height:1.55}
+@media(max-width:540px){article .derivation{padding:9px 8px;margin:20px -6px}.derivation figcaption{font-size:14px}}
+@media print{article .derivation{padding:8pt;margin:10pt 0;break-inside:avoid}.derivation svg{max-height:55mm}.derivation figcaption{font-size:9.5pt;line-height:1.35;margin-top:4pt;padding-top:4pt}}
+
+article .practice{margin:3rem 0;padding:22px;background:#eef4f5;border-top:3px solid #1a5871}
+.practice h2{margin:0 0 .5em}
+.practice p{margin:0 0 12px;font-size:16px}
+.practice .num,.practice .progress{color:#17445d;font:600 14px/1.6 system-ui}
+.exercise{border-top:1px solid #aac1c9;padding:20px 0}
+.exercise:last-child{padding-bottom:0}
+.practice h3{font-size:1.12em;margin:0 0 8px}
+.practice form,.practice .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.practice input,.practice button{background:white;color:#143c54;border:1px solid #7393a1;padding:9px;border-radius:5px;min-height:44px;font:inherit}
+.practice button{font-size:15px;font-weight:600;cursor:pointer}
+.practice button:hover{background:#d8e9ef}
+.practice .check{color:white;background:#124764}
+.practice .check:hover{background:#082f44}
+.practice label,.practice .toolbar{font-weight:600;font-size:15px}
+.practice input{width:8em;min-width:5em;max-width:14em}
+.practice .feedback:not(:empty){padding:10px 12px;margin:14px 0;background:white;border-left:4px solid currentColor;font-size:16px}
+.practice .retry{color:#853411}
+.practice .ok{color:#05543b}
+.practice .tip{color:#143c54}
+.practice details{padding:10px 12px;margin:12px 0;background:#fff}
+.practice details p{margin:8px 0 0}
+.practice .toolbar{justify-content:space-between;color:#27556a}
+.practice .switch{background:transparent}
+.practice [hidden]{display:none}
+@media(max-width:550px){
+ article .practice{padding:14px;margin:28px -6px}
+ .practice form{display:grid;grid-template-columns:1fr 1fr}
+ .practice label,.practice input{grid-column:1/-1;width:100%;max-width:none}
+ .practice .toolbar{gap:6px}
+}
+@media print{
+ article .practice{padding:0;background:white}
+ .practice form,.practice .toolbar,.practice .progress,.practice .feedback{display:none}
+ .exercise{break-inside:avoid}
+}
+
+/* Shared-frame comparisons in lessons 03 and 05. */
+article .paired-lesson{margin:42px 0 0;padding:28px 0;border-top:2px solid #145879}
+article .paired-lesson h2{margin-top:8px}
+.support-grid{table-layout:fixed;font-variant-numeric:tabular-nums}
+.support-grid caption{text-align:left;margin-bottom:10px;font-weight:600}
+.support-grid th:first-child{width:12%}
+.support-grid .overlap td,.support-grid .overlap th{background:#dcf1ec;color:#133d3e}
+@media screen and (max-width:520px){
+ .support-grid th,.support-grid td{font-size:13px;overflow-wrap:anywhere;padding:7px 2px}
+}
+@media print{
+ article .paired-lesson{break-before:page;margin:0;padding:0;border:0;line-height:1.4}
+ .paired-lesson .support-grid :is(th,td){padding:4pt 6pt}
+ article .paired-lesson h3{margin:10pt 0 5pt}
+ article .paired-lesson h2{margin:7pt 0}
+}
+
+/* Local Markdown record review. */
+.journal{background:#eef4f5;border-block:1px solid #adc4ce;padding:20px 24px;margin:28px 0}
+.journal h2{font-size:26px;margin:8px 0 12px}
+.journal .num{margin:0}
+.journal p{font-size:16px;line-height:1.6;margin:10px 0}
+.journal pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.journal details{padding:10px 12px;background:white}
+#record-reader{background:#fff;border:1px solid #b0c9d4;padding:18px 20px;margin-top:16px;border-radius:10px}
+#record-reader:empty{display:none}
+#record-reader label{font-weight:650;display:block;font-size:16px}
+#record-reader :is(input,select,button){box-sizing:border-box;min-height:42px;font:16px system-ui;min-width:0;max-width:100%;margin:6px 0}
+#record-reader :is(select,button),#record-reader input::file-selector-button{border:1px solid #366275;padding:8px 12px;border-radius:5px;background:#f5fafb;color:#133d55}
+#record-reader :is(select,button),#record-reader input::file-selector-button{cursor:pointer}
+#record-reader button:disabled{opacity:.55;cursor:default}
+#record-reader :is(select,input[type=range]){width:100%}
+#record-reader input[type=file]{width:calc(100% - 92px)}
+#record-reader svg{display:block;width:min(100%,570px);margin:8px auto;font:16px system-ui}
+#record-reader #log-result{font:600 15px/1.6 ui-monospace,monospace;color:#105545;background:#e4f4ef;padding:10px}
+#record-reader #log-status{font-weight:600;color:#244f63}
+#record-reader #log-status:empty{display:none}
+#record-reader caption{text-align:left;margin:12px 0}
+#log-table :is(td,th){font-size:15px;font-variant-numeric:tabular-nums}
+#log-plot{border-top:1px solid #b0c9d4;padding-top:16px}
+@media(max-width:600px){
+ .journal{margin-inline:-5px;padding:16px 10px}
+ .journal h2{font-size:22px}
+ #record-reader{padding:13px 10px}
+ #record-reader input[type=file]{width:100%}
+ #record-reader details{padding:6px 0}
+ #record-reader svg{font-size:20px}
+ #log-table :is(td,th){font-size:13px;padding:5px 3px}
+}
+@media print{#record-reader{display:none}}
+
+.journal .code-review {margin-top:18px;border-left:3px solid #ad5126;padding:12px 16px}
+.code-review summary {line-height:1.5;color:#183444}
+.journal .code-review pre{padding:12px 14px;font-size:15px;line-height:1.55;tab-size:4}
+.journal .code-review pre code{font-size:inherit;background:transparent;padding:0}
+.journal .code-review table{table-layout:fixed;font-size:15px;margin:16px 0}
+.journal .code-review th:first-child{width:14%}
+.journal .code-review th:nth-child(2){width:23%}
+.journal .code-review :is(th,td){overflow-wrap:anywhere;vertical-align:top;padding:7px 6px}
+.journal .code-review td:empty{border-left:1px solid #b1c6cf}
+@media(max-width:600px){
+ .journal .code-review{padding:10px 8px}
+ .journal .code-review pre{font-size:clamp(12px,4vw,14px);padding:10px 5px}
+ .journal .code-review table{font-size:13px}
+ .journal .code-review :is(th,td){padding:6px 2px}
+}
+@media print{article .code-review{display:none}}
+
+/* Two-input tests in each lab record */
+.journal .relation-set{margin-top:14px;border-left:3px solid #187564;padding:15px}
+.relation-set summary{line-height:1.5;color:#153748}
+.relation-set .pair-table{padding:9px 0;margin:9px 0;border:0;border-top:1px solid #bbcfd0}
+#rel-tools{margin:15px 0;padding:14px 0 5px}
+#rel-tools label{display:block;font-weight:600}
+#rel-tools input{width:100%;display:block;min-height:42px;accent-color:#126453;margin:2px 0}
+#rel-tools button{cursor:pointer;min-height:44px;padding:9px 14px;font:600 15px/1.35 system-ui;background:#fff;border:1px solid #285d74;border-radius:6px;color:#163c4e}
+#rel-tools button[aria-pressed=true]{background:#164960;color:#fff}
+#rel-tools button:focus-visible,#rel-tools input:focus-visible{outline:3px solid #ac481c;outline-offset:3px}
+.rel-modes{display:flex;flex-wrap:wrap;gap:8px}
+#rel-quantity{text-align:center;color:#244659;font-weight:600}
+#rel-chart{width:min(100%,515px);display:block;margin:0 auto;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#rel-reading{font-weight:600;background:#e8f4ef;color:#134e44;padding:10px 12px;border-radius:5px}
+.pair-table table{table-layout:fixed;font-size:15px;font-variant-numeric:tabular-nums}
+.pair-table :is(th,td){padding:7px 3px;text-align:right}
+.pair-table th:first-child{width:12%;text-align:left}
+.pair-table th:nth-child(4){width:26%}
+.pair-table caption{text-align:left;margin:8px 0}
+@media(max-width:560px){
+ .journal .relation-set{padding:10px 8px}
+ .rel-modes button{flex:1 1 230px}
+ #rel-chart{font-size:16px}
+ .pair-table table{font-size:13px}
+ .pair-table :is(th,td){padding:6px 1px;overflow-wrap:anywhere}
+}
+@media print{#rel-tools{display:none}.journal .relation-set{break-inside:auto}}
+
+#log-review {background:white;color:#152435;border:1px solid #8aa2ad;margin:12px 0;padding:12px 15px;border-radius:5px}
+#log-review[hidden]{display:none}
+#log-review summary{font-weight:650;cursor:pointer;color:#184f69}
+#log-review p{font-size:15px;line-height:1.55;margin:6px 0}
+#log-review div{border-top:1px solid #bfd3db;padding:12px 8px}
+#log-review strong{font-size:16px;color:#165948}
+#log-review .needs-review{padding-left:12px;background:#fff2e5;border-left:3px solid #973f17}
+#log-review .needs-review strong{color:#893513}
+
+#dl-panel{padding:14px 0;border-block:1px solid #94afb4;margin:12px 0 18px}
+#dl-panel .dl-buttons{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}
+#dl-panel button{font:600 14px system-ui;color:#173e57;background:#fff;border:1px solid #74929e;border-radius:6px;min-height:42px;padding:7px 10px;cursor:pointer}
+#dl-panel button:hover{background:#d4ebe9}
+#dl-panel .reading{color:#804121;font-size:14px}
+#dl-panel input{accent-color:#185e65}
+#dl-panel .params{margin:8px 0}
+#dl-panel p{font-size:15px;line-height:1.5}
+.dl-view{display:grid;grid-template-columns:1.12fr 1fr;align-items:start;gap:20px}
+.dl-view>div{min-width:0}
+#dl-readout{padding:8px 12px;border-left:3px solid #b44c1d;background:#fff9ee}
+#dl-chart{font:14px system-ui;background:white}
+#dl-panel table{font-size:15px;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:0 0 12px;width:100%}
+#dl-panel caption{text-align:left;font-weight:620;color:#205261;padding:5px 0}
+#dl-panel :is(th,td){font-size:14px;padding:6px 5px;line-height:1.28;letter-spacing:0;text-transform:none;background:transparent;border-bottom:1px solid #b0c9c9}
+#dl-panel thead{background:#cce4e4;color:#113247}
+#dl-panel .dl-log,.part-case .dl-reason{background:#f9fcfc;border-left:2px solid #759f9e;padding-inline:12px;margin:10px 0 0}
+#dl-panel .dl-scroll{overflow:auto}
+#dl-panel .dl-scroll table{min-width:520px}
+#dl-panel [aria-current=true]{background:#f6e2ba}
+#dl-cmd{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;margin:12px 0 0}
+@media(max-width:830px){
+ .dl-view{display:block}
+ #dl-chart{margin:12px auto}
+ #dl-panel :is(th,td){font-size:13px;padding:6px 3px}
+}
+@media(max-width:460px){
+ #dl-panel .dl-buttons{display:grid;grid-template-columns:1fr 1fr}
+ #dl-panel .dl-buttons button{font-size:13px;padding:6px}
+}
+@media print{#dl-panel{display:none}}
