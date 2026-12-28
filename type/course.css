@@ -1,0 +1,61 @@
+/* Screen typography. The two local Latin fonts are licensed in licenses.txt. */
+@font-face{font-family:"Course Display";src:url("playfairdisplay.woff2") format("woff2");font-style:normal;font-weight:400 800;font-display:swap}
+@font-face{font-family:"Course Mono";src:url("robotomono.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
+:root{
+  --paper:#fdfaf4;
+  --print:#1c1b19;
+  --book:"Course Display",Georgia,"Times New Roman",serif;
+  --caption:"Course Mono","SFMono-Regular",Consolas,monospace;
+  --hairline:#d4cfc5;
+}
+html body{background-color:var(--paper);color:var(--print)}
+html body header{background:var(--paper);color:var(--print);border-bottom:1px solid var(--hairline)}
+html body header .shell a{color:var(--print);font-family:var(--caption)}
+html body header .shell a:first-child{font-family:var(--book);font-size:19px}
+html body header .shell a:hover{color:#775523}
+html body header nav{font:450 14px/1.5 var(--caption)}
+html body nav a.brand{font:700 22px/1.2 var(--book);letter-spacing:-.025em}
+html body nav .brand b{display:none}
+html body header a:focus-visible,html body header :focus-visible{outline-color:#775523}
+html body header nav a:hover{color:var(--print);text-decoration:underline}
+html body main h1{font-family:var(--book);line-height:1.12;letter-spacing:-.032em;font-weight:700;text-wrap:balance}
+html body main article>h2,html body main article>h3,html body main>.intro h1,html body main>.introduction h1{font-family:var(--book);letter-spacing:-.018em}
+html body main article>h2,html body main article>h3{font-weight:650;line-height:1.23}
+html body main article>p:not([class]),html body main article>ol:not([class]),html body main article>ul:not([class]){font:normal 1.125rem/1.64 Georgia,"Times New Roman",serif}
+html body main article>.num,html body main>.intro .label{font-family:var(--caption);color:#62513d}
+html body footer{font-family:var(--caption);font-size:13px}
+@media(max-width:640px){
+ html body header nav{font-size:12px}
+ html body nav a.brand{font-size:18px}
+ html body main article>p:not([class]),html body main article>ol:not([class]),html body main article>ul:not([class]){font-size:1.06rem}
+}
+@media(max-width:360px){html body header nav{font-size:11px}html body nav a.brand{font-size:16px}}
+/* Match the numerals in 4D to the cap height and baseline of D. */
+html body.course-home .mast h1,html body header nav .brand,html body header .shell a:first-child,
+html body main h1,html body main h2,html body main h3,html body .row strong,html body .credits,html body footer{
+  font-variant-numeric:lining-nums;
+  font-feature-settings:"lnum" 1;
+}
+html body main .step h2,html body .clip h2,html body .unit-library h3,html body .part-case h2,html body .unit-options h2{
+  font-family:var(--book);letter-spacing:-.02em;line-height:1.2;
+}
+html body article>a:first-child,html body .unit-path,html body .film-links a,html body .introduction .num{
+  font:480 14px/1.5 var(--caption);color:var(--print)
+}
+html body article>a:first-child{display:inline-block;margin-bottom:15px}
+html body .unit-path{border-color:var(--hairline)}
+html body .unit-path details,html body .part-case details{background:#f6f2e9;border:1px solid var(--hairline);border-radius:0}
+html body .unit-path summary,html body .part-case summary,html body .start-path summary{font:560 15px/1.5 var(--caption);color:var(--print)}
+html body .unit-path .unit-steps a,html body .unit-tools a{color:var(--print)}
+html body .unit-path .unit-tools{font-size:13px}
+html body .unit-path details p,html body .part-case details p,html body .intro>p,html body .introduction>p:not(.num){
+  font:normal 18px/1.55 Georgia,serif;color:#34322f
+}
+html body .unit-path details pre{background:#fff}
+html body main article .bench,html body main article .derivation,html body .clip .player video{border-radius:2px}
+html body article h1{max-width:24ch}
+@media(max-width:480px){
+ html body .unit-path .unit-steps{gap:0 14px}
+ html body .unit-path .unit-steps a{font-size:13px}
+ html body .unit-path summary,html body .part-case summary,html body .start-path summary{font-size:14px}
+}
