@@ -2,19 +2,62 @@
 <meta charset=utf-8>
 <meta name="author" content="Junyi Zhang">
 <meta name=viewport content="width=device-width,initial-scale=1">
-<link rel=stylesheet href="style.css"><link rel="stylesheet" href="hinge/feature.css"><title>4D Vision for Robotics</title><body><a class=skip href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header><main id=main>
-<div class=dark>
-<div class="wrap hero">
-<div><span class=tag>Short course &nbsp; / &nbsp; 5 modules</span>
-<h1>4D Vision<br>for Robotics</h1>
-<div class="course-author">By <a rel="author" href="https://www.junyi42.com/">Junyi Zhang</a></div>
-<p>How can a robot tell what moved when its own camera is moving? Build a world model from pixels, depth and time.</p><a class=cta href="01.html">Start lesson 01 &nbsp; →</a></div>
-<figure class="hero-scene"><img src="arm.png" width="1280" height="860" alt="Point-cloud robot arm above a moving orange block. Five outlines show its trajectory toward the gripper."><canvas width=1280 height=860 aria-label="Synthetic point cloud of a robot arm. A block moves up and toward the open gripper over two seconds."></canvas><figcaption class=controls><label for=t>Block trajectory</label><input id=t type=range min=0 max=100 value=65 step=1><output for=t></output></figcaption></figure></div></div>
-<div class=wrap>
+<link rel="preload" as="style" href="type/course.css">
+<link rel="preload" as="font" type="font/woff2" href="type/playfairdisplay.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="type/robotomono.woff2" crossorigin>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="hinge/feature.css"><link rel="stylesheet" href="paper.css">
+<meta name="description" content="An independent short course by Junyi Zhang. Explore camera geometry, scene motion, tracking and robot perception through five lessons and runnable Python labs.">
+<title>4D Vision for Robotics</title>
+<body class="course-home">
+<a class="skip" href="#main">Skip to content</a>
+<main id="main" class="wrap">
+<div class="mast">
+<h1>4D Vision for Robotics</h1>
+<p class="subtitle">Reconstructing motion from a moving camera</p>
+<div class="credits">
+<div class="course-author"><a rel="author" href="https://www.junyi42.com/">Junyi Zhang</a></div>
+<p>Independent short course <span aria-hidden="true">·</span> Five modules</p>
+</div>
+<div class="shortcuts" aria-label="Course links">
+<a class="cta" href="01.html">[start lesson 01]</a>
+<a href="notes.pdf">[coursebook]</a>
+<a href="labs/portfolio.zip" download>[code]</a>
+<a href="films.html">[films]</a>
+</div>
+<details class="site-map" id="contents">
+<summary>Contents</summary>
+<nav aria-label="Course contents">
+<a href="#main">Overview</a>
+<a href="#course">Syllabus</a>
+<a href="#hinge">Case study</a>
+<a href="#labs">Labs &amp; notes</a>
+<a href="#submissions">Assignments</a>
+<a href="#studies">Model checks</a>
+<a href="#extensions">Lab directory</a>
+<a href="#reading">Reading</a>
+</nav>
+</details>
+<figure class="hero-scene" aria-labelledby="teaser-note">
+<div class="paired-views">
+<div class="viewport"><span>World frame</span>
+<img src="arm.png" width="1280" height="860" alt="Point-cloud robot arm above a moving orange block. Five outlines show its trajectory toward the gripper.">
+<canvas id="world-view" width="1280" height="860" aria-label="Fixed world view. A block moves up and toward the open gripper over two seconds."></canvas>
+</div>
+<div class="viewport eye"><span>Moving camera</span><canvas id="eye-view" width="1280" height="860" aria-label="The camera moves sideways. The arm moves in the image although it is fixed in the world."></canvas></div>
+</div>
+<div class="controls">
+<button type="button" id="motion-play" aria-label="Play trajectory" title="Play trajectory"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 L21 12 6 21Z"/></svg></button>
+<label for="t">Block trajectory</label>
+<input id="t" type="range" min="0" max="100" value="65" step="1" aria-describedby="teaser-note">
+<output for="t">1.30 s</output>
+</div>
+<figcaption id="teaser-note"><strong>How can a robot tell what moved when its own camera is moving?</strong> In this simulation the arm stays fixed. <span class="both">Follow the orange block in both views as it approaches the gripper.</span><span class="still">The five outlines mark the block’s path toward the gripper. A moving camera would make even the fixed arm appear to move.</span></figcaption>
+</figure>
+</div>
 <section id="course">
 <p class="num">Core sequence</p>
 <h2>Course syllabus</h2>
-<p class="lead">For advanced undergraduates and graduate students familiar with vectors, matrices and Python. Start with a camera ray, follow a physical point through occlusion, then audit a robot’s estimates against a surveyed landmark.</p>
+<p class="lead">Build a world model from pixels, depth and time. For advanced undergraduates and graduate students familiar with vectors, matrices and Python. Start with a camera ray, follow a physical point through occlusion, then audit a robot’s estimates against a surveyed landmark.</p>
 <div class="jump" aria-label="Course resources">
 <a href="checkin.html">Concept check</a><a href="#submissions">Core assignments</a><a href="#studies">Model checks</a><a href="#hinge">Articulated case</a><a href="#extensions">Find a lab</a><a href="#reading">Primary reading</a>
 </div>
@@ -298,5 +341,6 @@ python3 camera.py --grade</pre>
 <section id=reading>
 <h2>Primary reading</h2>
 <p class="lead"><a href="seminar.html">What does an ablation actually show?</a> Try <a href="trials.html">the paired trials lab</a> to test a rounding claim and choose an independent unit. Compare results within three papers and test what each change supports. Use the <a href="seminar.pdf">six-page seminar packet</a> to work offline.</p>
-<ol><li><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">Camera models · OpenCV</a></li><li><a href="https://arxiv.org/abs/2410.03825">MonST3R · Dynamic geometry</a></li><li><a href="https://arxiv.org/abs/2504.13152">St4RTrack · World-frame tracking</a></li><li><a href="https://arxiv.org/abs/2603.03269">LoGeR · Hybrid memory</a></li><li><a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst">ROS REP 103 · Units and coordinate conventions</a></li><li><a href="https://arxiv.org/pdf/1604.04173">Lei et al. · Split conformal prediction, Algorithm 2</a></li></ol></section></div>
-<script src="scene.js"></script><script src="finder.js"></script></main><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer></body></html>
+<ol><li><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">Camera models · OpenCV</a></li><li><a href="https://arxiv.org/abs/2410.03825">MonST3R · Dynamic geometry</a></li><li><a href="https://arxiv.org/abs/2504.13152">St4RTrack · World-frame tracking</a></li><li><a href="https://arxiv.org/abs/2603.03269">LoGeR · Hybrid memory</a></li><li><a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst">ROS REP 103 · Units and coordinate conventions</a></li><li><a href="https://arxiv.org/pdf/1604.04173">Lei et al. · Split conformal prediction, Algorithm 2</a></li></ol></section>
+<script src="scene.js"></script><script src="finder.js"></script></main><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied. <a href="type/licenses.txt">Font licenses</a></footer>
+</body></html>
