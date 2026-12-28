@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which point does a pixel name? · 4D Vision for Robotics</title>
+<meta name="description" content="Explore the source index, reference coordinates and evaluation time of a moving point in a calibrated synthetic scene.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="indices.css">
+<script defer src="model.js"></script>
+<script defer src="stage.js"></script>
+<script defer src="index-model.js"></script>
+<script defer src="indices.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<nav aria-label="Correspondence lab">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="index.html#correspondence">Case study</a><a href="#guide">Derivation</a><a href="#python">Python lab</a>
+</nav>
+</header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 03 · Correspondence</p><h1>Which point does a pixel name?</h1></div>
+<p>Pick a spot in one image. Follow the material as the lid opens, then cast another ray at the original pixel. Where do the two answers disagree?</p>
+</div>
+<p id="fallback">Enable JavaScript to move the frames. The <a href="#guide">worked example</a> and downloadable Python exercise also work offline.</p>
+<section id="study" aria-label="Compare two pointmap entries" hidden>
+<div class="jumps" role="group" aria-label="Worked comparisons">
+<button type="button" data-test="0"><b>04</b> Same face</button>
+<button type="button" data-test="1"><b>10</b> Past the post</button>
+<button type="button" data-test="2"><b>40</b> Hidden stud</button>
+<button type="button" data-test="3"><b>80</b> Lid closes</button>
+<button type="button" data-test="4"><b>40 → 00</b> Reverse</button>
+<button type="button" data-test="5"><b>80</b> Out of view</button>
+</div>
+<div class="viewer">
+<div class="frames">
+<div class="shot">
+<div class="telemetry"><label for="b">Source b</label><span id="b-read"></span></div>
+<button type="button" id="origin" aria-label="Pick pixel p on the source frame" aria-describedby="pick-help first"></button>
+<input type="range" min="0" max="80" value="0" id="b" aria-describedby="source-help">
+<p id="first"></p>
+</div>
+<div class="shot">
+<div class="telemetry"><label for="t">Evaluation t</label><span id="t-read"></span></div>
+<button type="button" id="later" aria-label="Set pixel p for both frames using the evaluation image" aria-describedby="pick-help second"></button>
+<input type="range" min="0" max="80" value="40" id="t" aria-describedby="eval-help">
+<p id="second"></p>
+</div>
+</div>
+<div class="legend">
+<span><i aria-hidden="true">○</i> Visible point</span><span><i aria-hidden="true">◇</i> Hidden point</span>
+<span><i aria-hidden="true">□</i> Same pixel</span>
+</div>
+<p id="cursor" role="status"></p>
+</div>
+<p id="source-help" class="sr">Changing b casts the source ray again at the same pixel. This can select a different material point.</p>
+<p id="eval-help" class="sr">Changing t follows the selected material through the scene.</p>
+<div class="choose-ray">
+<div>
+<p id="pick-help">Pick a pixel in either image to set <strong>p in both</strong>. The source frame always determines the material. Arrow keys move the crosshair, Shift moves ten pixels, and Enter selects. Use the fields to enter fractional positions between pixel centers.</p>
+<p id="identity"></p>
+</div>
+<form id="ray">
+<label>Column u<input type="number" id="u" min="0" max="319" step="any" required></label>
+<label>Row v<input type="number" id="v" min="0" max="215" step="any" required></label>
+<button type="submit">Apply p</button>
+</form>
+</div>
+<div class="reference">
+<div><h2>Read the two answers</h2>
+<p>Move a to change the reference camera. Move b to select a new source at p. Move t to evaluate the selected point at another time.</p></div>
+<div class="axes">
+<label for="a">Reference a <span id="a-read"></span></label>
+<input type="range" id="a" min="0" max="80" value="0">
+</div>
+</div>
+<table id="answers">
+<caption id="caption"></caption>
+<thead><tr><th scope="col">Query</th><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead>
+<tbody id="xyz"></tbody>
+</table>
+<dl id="scores">
+<div><dt>Material displacement</dt><dd id="travel"></dd></div>
+<div><dt>Same-pixel error</dt><dd id="error-fixed"></dd></div>
+<div><dt>Base-only error</dt><dd id="error-base"></dd></div>
+</dl>
+<p id="outcome"></p>
+<details id="evidence"><summary>Inspect material coordinates and depths</summary>
+<p id="locations"></p><p id="depths"></p>
+</details>
+<section class="cycle" aria-labelledby="cycle-title">
+<div>
+<h2 id="cycle-title">Would a round trip recover p?</h2>
+<p>Call the projection of the original mark in frame t <strong>q</strong>. Cast a ray at q, take the first visible surface and carry <em>that</em> material back to b. Its projection is p′, even if hidden on return. At an occlusion, q is known only because the simulation knows the hidden position.</p>
+<p id="cycle-query"></p>
+<p id="cycle-result" role="status"></p>
+<div class="round-actions">
+<button type="button" id="grazing">Try frames 16 → 17</button>
+<button type="button" id="reverse">Start from q and reverse time</button>
+</div>
+<p id="reverse-reason"></p>
+</div>
+<div class="cycle-plot">
+<svg viewBox="0 0 300 224" role="img" id="zoom" aria-label="Pixel displacement on return to the source camera" aria-describedby="vector"></svg>
+<p id="vector"></p>
+</div>
+<details id="challenge"><summary>Would a two-pixel tolerance prove a match?</summary>
+<p>Try frames 16 → 17. The ray at q reaches another part of the lid. On return it lands only 1.085 px from p, yet the recovered point is 33.496 mm away in 3D. The small image residual passes a two-pixel check. Two points separated mainly along the viewing direction can project close together. Even an exactly closed loop between two mutually consistent predictions could follow the wrong object. Demand evidence of visibility and identity.</p>
+</details>
+</section>
+<section class="profile" aria-labelledby="profile-title">
+<h2 id="profile-title">What would the endpoint hide?</h2>
+<p>Keep b and p fixed. Scan all evaluation times. The simulator can score a hidden or out-of-view point because it knows the link motion.</p>
+<div class="history-layout">
+<div class="plot">
+<svg viewBox="0 0 560 236" id="curve" aria-labelledby="profile-title" aria-describedby="description" role="img"></svg>
+<p class="plot-key"><span>Same pixel</span><span>Base only</span></p>
+<label for="time">Evaluation t <span id="time-read"></span></label>
+<input id="time" type="range" min="0" max="80" value="40">
+</div>
+<div class="interpret">
+<h3 id="here"></h3><p id="description"></p>
+<button type="button" id="peak">Go to largest base error</button>
+<button type="button" id="end">Go to frame 80</button>
+</div>
+</div>
+<details id="records"><summary>Read all 81 times</summary>
+<div tabindex="0" role="region" aria-label="Frame-by-frame residuals" class="table-wrap">
+<table><caption>Errors in mm · selected time marked</caption><thead>
+<tr><th scope="col">Time</th><th scope="col">Visibility</th><th scope="col">Same pixel</th><th scope="col">Base only</th></tr>
+</thead><tbody id="ledger"></tbody></table>
+</div>
+</details>
+</section>
+<details id="replicate">
+<summary>Reproduce this query in Python</summary>
+<p>Run this command inside the extracted folder. The printed triples use camera a. The two local material records identify the selected points within their respective links.</p>
+<pre id="command"></pre>
+</details>
+<p class="sr" id="live" role="status" aria-atomic="true"></p>
+</section>
+<article id="guide">
+<p class="label">Three labels for a pointmap</p>
+<h2>Hold the source index fixed</h2>
+<p>A pointmap stores one 3D coordinate per image location. To understand a dynamic pointmap, identify the camera frame used for the coordinates, the image that selected the physical point and the time at which its position is requested. Write these indices as M(a,b,t)[p]. A depth image alone cannot identify where its points travel.</p>
+<h3>1 · Pick a material point</h3>
+<p>At pixel p = (u,v) in source frame b, let z be the optical depth of the first surface. The camera center C and camera-to-world rotation R depend on b. Back-project the ray using f = 330 px and principal point (159.5, 107.5). With T mapping local to world coordinates, express the hit in its rigid link L.</p>
+<div class="math">q = ((u − 159.5)/330, (v − 107.5)/330, 1)<br>X = C(b) + z R(b) q<br>m = T<sub>L</sub>(b)⁻¹ X</div>
+<p>Keep both L and m. Two marks on one rigid panel have different material coordinates. The simulator supplies the intersected link and its pose at every time. This is a controlled geometry exercise with known identity.</p>
+<h3>2 · Move the link, then choose coordinates</h3>
+<div class="math">M(a,b,t)[p] = T<sub>camera</sub>(a)⁻¹ T<sub>L</sub>(t) m</div>
+<p>Changing t moves the selected point. Changing a applies a common rigid transform to all entries. That transform can change every component, yet pairwise Euclidean distances stay fixed because translation cancels and rotations preserve length. Replacing b by t casts a fresh ray at p in image t. It may hit a different object.</p>
+<h3>3 · Test the mark on the lid</h3>
+<p>At b = 0 the outer stud projects near (94.3384, 140.1652) px. At t = 4, the same pixel still sees the lid but misses the stud by 32.251 mm in 3D. By t = 40 that pixel sees the post. Expressed in camera 0, the original mark is now (22.681, −113.559, 885.147) mm, while the new ray returns (−54.489, 65.723, 581.949) mm. Their distance is 360.591 mm. The mark is hidden behind the inner face of the lid.</p>
+<p>Base-only transport fixes the original coordinates in the moving base, ignoring hinge motion. For a point at perpendicular radius r from the hinge, an angular change Δθ gives a chord error 2r |sin(Δθ/2)|. For the stud, r = √(104² + 8²) mm. The lid opens through 100°, giving an error of 159.808 mm at frame 40. At frame 80 it is zero. Explain why this recovery says little about the intervening path.</p>
+<h3 id="python">From indexing to tracking</h3>
+<p>Extract the seven files into one folder. Use Python 3.9 or newer. The first two commands run before you implement the three tasks in <code>track.py</code>. Read <code>README.md</code> for the anonymous measurement protocol and report.</p>
+<pre>python3 pointmaps.py --axes 40 --time 40
+python3 follow.py
+python3 checks.py
+python3 follow.py --compare --gate 20 --at 10 --explain base-hold</pre>
+<p class="next-practical"><a href="association.html">Next · Decide which measurement to accept →</a></p>
+<a class="download" href="correspondence.zip" download="correspondence.zip">Download lab 03 · ZIP ↓</a>
+<p>Read <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Figure 3 and the time-dependent pointmap definition</a>. Which output uses the first image as an index for the later time? What must a method infer when a query is hidden? We do not run the paper’s model here.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#correspondence">Return to the case study</a></footer>
+</body></html>

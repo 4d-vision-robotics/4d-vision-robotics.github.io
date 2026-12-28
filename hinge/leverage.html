@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One map, two camera errors · 4D Vision for Robotics</title>
+<meta name="description" content="Construct two bounded landmark errors. Rotate opposite camera queries to see how translation and rotation reinforce or cancel in a planar map.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="leverage.css">
+<script defer src="model.js"></script>
+<script defer src="registration.js"></script>
+<script defer src="leverage-model.js"></script>
+<script defer src="leverage-view.js"></script>
+<script defer src="leverage.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Two-mark investigation">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="align.html">Registration</a><a href="#proof">Derivation</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 04 · Position uncertainty</p><h1>One map, two camera errors</h1></div>
+<p>Fit a rigid map to two noisy, stationary marks. Place two camera positions opposite each other at the same radius. Why does one appear so accurate?</p>
+</div>
+<p id="fallback">Read the <a href="#proof">worked example</a> or try the offline lab. Enable JavaScript to vary the geometry.</p>
+<section id="trial" aria-label="Compare opposite camera positions" hidden>
+<div class="jumps" role="group" aria-label="Examples">
+<button data-case="0"><b>01</b> Unequal misses</button>
+<button data-case="1"><b>02</b> Equal misses</button>
+<button data-case="2"><b>03</b> Shift only</button>
+<button data-case="3"><b>04</b> Turn only</button>
+<button data-case="4"><b>05</b> Lost heading</button>
+</div>
+<div class="settings">
+<label>Mark spacing <strong id="span-val"></strong><input id="span" type="range" min="4" max="40" step="1" value="10"></label>
+<label>Error limit <strong id="noise-val"></strong><input id="noise" type="range" min="0" max="5" step=".5" value="3"></label>
+<label>Camera radius <strong id="radius-val"></strong><input id="radius" type="range" min="0" max="20" step=".5" value="5"></label>
+</div>
+<p id="setup" class="print-only"></p>
+<div class="work">
+<div class="viewer">
+<div class="telemetry"><span>Survey plane · XY</span><span id="scale"></span></div>
+<div class="plots">
+<div class="tile"><div class="metric">A <strong id="a-out"></strong></div><svg id="a-map" aria-hidden="true" viewBox="0 0 320 235"></svg></div>
+<div class="tile"><div class="metric">B <strong id="b-out"></strong></div><svg id="b-map" aria-hidden="true" viewBox="0 0 320 235"></svg></div>
+</div>
+<div class="key" aria-hidden="true"><span><b>＋</b> Exact</span><span><b>○</b> Rotated</span><span><b>◆</b> Mapped</span></div>
+<div class="steer">
+<label for="turn">Rotate both queries <strong id="turn-val"></strong></label>
+<div class="rotate"><button id="start">0°</button><input id="turn" type="range" min="0" max="180" step="1" value="0"><button id="side">90°</button><button id="swap">180°</button></div>
+</div>
+<p id="controls-note" class="viz-note">A and B start on opposite sides of the dashed circle. Follow the arc clockwise, then shift left. Each panel uses the same scale and the same correction.</p>
+</div>
+<div class="readout">
+<p class="label">Distribute the measurement error</p>
+<label for="split">Split angle <strong id="split-val"></strong></label>
+<input id="split" type="range" min="0" max="90" step=".5" value="45">
+<div class="ends"><span>Shift together</span><span>Opposite shifts</span></div>
+<p id="split-note">Changing the split reallocates error between a common shift and a change of heading. The limit applies to each mark. <span class="scale-note">Both bars use the same scale.</span></p>
+<div id="terms">
+<div class="amount"><span>Midpoint shift <i>m</i></span><strong id="mid"></strong></div>
+<div class="meter" aria-hidden="true"><div id="midbar"></div></div>
+<div class="amount"><span>Rotation chord <i>h</i></span><strong id="chord-val"></strong></div>
+<div class="meter" aria-hidden="true"><div id="chordbar"></div></div>
+</div>
+<button id="cancel">Find the cancellation split</button>
+<p id="balance-note"></p>
+</div>
+</div>
+<div class="finding" role="status"><h2 id="verdict"></h2><p id="result"></p></div>
+<div class="print-only worksheet"><h3>Predict the other view</h3><p>What changes if you add 180° to both query bearings? Which numbers must stay fixed?</p>
+<p>Give a condition under which a wrong map can leave one exact query unchanged.</p></div>
+</section>
+<section id="construction" aria-labelledby="construction-title" hidden>
+<p class="label">Inside the construction</p>
+<h2 id="construction-title">How the marks produce this map</h2>
+<div class="pair">
+<div class="card">
+<h3>1 · Perturb the endpoints</h3>
+<svg id="endpoints" viewBox="0 0 400 212" aria-hidden="true"></svg>
+<p id="end-note"></p>
+</div>
+<div class="card">
+<h3>2 · Read the direction</h3>
+<svg id="tangent" viewBox="0 0 400 212" aria-hidden="true"></svg>
+<p id="tangent-note"></p>
+</div>
+</div>
+<div class="pair data">
+<div><h3>3 · Check the coordinates</h3>
+<table><caption>XY in mm · x right, y up</caption>
+<thead><tr><th scope="col">Point</th><th scope="col">Before</th><th scope="col">After</th></tr></thead><tbody id="numbers"></tbody></table>
+<p>Marks go from true to measured. Cameras go from exact to mapped. Values are rounded for display.</p></div>
+<div><h3>4 · Check the prediction</h3>
+<p id="identity"></p>
+<p id="prediction"></p>
+<p id="heading"></p></div>
+</div>
+<p class="print-only" id="copy"></p>
+<div class="print-only worksheet"><h3>Sketch the tangent</h3><p>Which length is the hypotenuse? Explain why two coincident measurements break the construction.</p></div>
+</section>
+<article id="proof">
+<p class="label">Derivation · Two static landmarks</p>
+<h2>Which errors can occur together?</h2>
+<p>Assume a level map with known scale. The two surveyed points are (−L/2, 0) and (L/2, 0) mm. Measure them once, with planar errors e₁ and e₂ of length at most ε each. The survey and the camera queries themselves are exact. We isolate map error at capture.</p>
+<h3>1 · Share a single limit</h3>
+<p>The average of the errors is the displacement c of the measured midpoint. Their half difference δ changes the baseline vector by 2δ. Add the squared endpoint errors to cancel the cross terms.</p>
+<div class="math">c = (e₁ + e₂)/2 &nbsp; δ = (e₂ − e₁)/2<br>‖c‖² + ‖δ‖² = (‖e₁‖² + ‖e₂‖²)/2 ≤ ε²</div>
+<p>Set d = ‖δ‖ = ε sin t. Then ‖c‖ ≤ ε cos t = m. Taking c perpendicular to δ with length m makes both e₁ = c − δ and e₂ = c + δ exactly ε long. The split t is a way to construct measurements. It is distinct from their heading.</p>
+<h3>2 · Make the largest turn for that split</h3>
+<p>The measured vector tip is 2d from (L, 0). For 2ε &lt; L a ray from the origin tangent to this circle gives the largest positive heading α = asin(2d/L). Choose the shift c along that tangent direction and δ along its perpendicular. With 2ε ≥ L, both marks could land at the midpoint. This activity then shows that ambiguous case.</p>
+<p>The rigid fit first subtracts c and then rotates by −α. Equivalently, rotate the query and shift left by m. For a point at radius r the chord from rotation alone has length h = 2r sin(α/2).</p>
+<h3>3 · Turn two queries without touching the marks</h3>
+<p>Start A at bearing α/2 − 90° from +x, and B opposite. Rotating A by −α moves it left by h. B moves right by h. The common shift is left in both cases. Turning the two initial bearings by φ turns both chord vectors by φ while leaving the shift fixed.</p>
+<div class="math">E<sub>A</sub>² = m² + h² + 2mh cos φ<br>E<sub>B</sub>² = m² + h² − 2mh cos φ</div>
+<aside><strong>Worked check.</strong> With L = 10, ε = 3, r = 5 mm and t = 45°, m ≈ 2.1213 and h ≈ 2.1733 mm. At φ = 0° the errors are 4.2946 and 0.0519 mm. At 90° both are 3.0370 mm. The sum of their squares stays fixed.</aside>
+<h3 id="code">4 · Reproduce the pair</h3>
+<p>Extract the complete kit. The first two commands use only standard Python 3.9 or later. Follow LEVERAGE.md to complete budget.py before running the last command. Compare the best sampled error with the continuous maximum.</p>
+<pre>python3 leverage.py --turn 0
+python3 leverage.py --turn 90
+python3 leverage.py --study --steps 32</pre>
+<a class="download" href="registration.zip" download="registration.zip">Download lab 04 · ZIP ↓</a>
+<div class="live-command" hidden><h3>Reproduce this display</h3><pre id="cmd"></pre></div>
+<p class="sheet-link"><a href="bounds.html">How large can the error get? Inspect a grid →</a></p>
+<p><a href="align.html">Return to the measured map →</a></p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#registration">Return to the case study</a></footer>
+</body></html>

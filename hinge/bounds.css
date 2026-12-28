@@ -1,0 +1,133 @@
+.intro h1{font-size:clamp(2rem,3.75vw,3.1rem)}
+.tools,.density,.plot-key,.plot-options,.scan,.scale-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.tools,.scan,.plot-options,.scale-row{justify-content:space-between}
+.tools{font-size:14px;margin-bottom:16px}
+.tools p{color:var(--muted)}
+.density{gap:6px}
+.density select{font-weight:600}
+.work,.cards,.effort{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(330px,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+#chart{cursor:crosshair;width:100%;display:block}
+#chart text{fill:#d9e5eb;font:15px var(--mono);letter-spacing:-.04em}
+#chart polyline{fill:none;stroke-linejoin:round}
+#chart .grid{stroke:#2c4358}
+#chart .band{fill:#41546a;fill-opacity:.55}
+#chart .caps{stroke:var(--orange);stroke-width:2}
+#chart .cap{stroke:#ffceaa;stroke-width:4}
+#chart .profile{stroke:#57ebd3;stroke-width:3}
+#chart .node{fill:#9af8e7;stroke:var(--night)}
+#chart .stem{stroke:white;stroke-dasharray:3 3;stroke-width:1.5}
+#chart .end{fill:white;stroke:var(--night)}
+#chart .best{fill:#ffdb66;stroke:var(--night);stroke-width:1.4}
+.plot-key{gap:2px 20px;margin:12px 0;padding-bottom:12px;border-bottom:1px solid #40596b;font-size:14px}
+.plot-key span,.plot-options label{display:flex;gap:7px;align-items:center}
+.plot-key i{display:inline-block;width:19px;border-top:3px solid #57ebd3}
+.plot-key .top{border-color:var(--orange)}
+.plot-key .point{background:#ffdb66;border:none;width:9px;height:9px;transform:rotate(45deg)}
+.scan,.plot-options{font-size:15px;gap:7px}
+#range{font:650 15px var(--mono);color:var(--orange)}
+input[type=range]{width:100%;min-width:0;margin:0;height:36px}
+.viewer input{accent-color:var(--orange)}
+.viewer button{background:#20374c;border-color:#678397}
+.viewer button:hover:not(.hc-stage,:disabled){background:#325470}
+#zoom{height:18px;width:18px;margin:0}
+#annotation{font-size:14px;color:#d2e2eb;margin-top:10px}
+#bound{font-size:clamp(21px,2.15vw,27px);letter-spacing:-.025em;line-height:1.35;font-weight:630;font-variant-numeric:tabular-nums;margin:0 0 12px}
+#summary{margin:12px 0 6px}
+#audit{margin-top:24px}
+#audit table{margin:12px 0}
+#caption{font-weight:490;font-size:14px}
+.use{font-weight:690;color:#00564d;background:#dff0e8}
+.explanation{background:#e6efed;border-left:4px solid var(--teal);padding:15px 20px;margin-top:22px}
+#transfer{margin-top:52px;padding-top:30px;border-top:1px solid var(--line)}
+#transfer h2{margin:6px 0 16px}
+#transfer h2+p{max-width:82ch}
+.settings{grid-template-columns:1fr 1fr auto auto;align-items:center;gap:22px;margin:24px 0 16px}
+.settings label{grid-template-columns:auto auto;align-items:baseline}
+.settings input{grid-column:1/-1}
+.settings strong{color:var(--teal);font:650 14px/1.45 var(--mono);justify-self:end}
+#snapshot{font-size:15px;font-weight:580}
+.ruler{background:#ebf0f1;border-radius:6px;padding:16px 25px 10px 16px;margin:12px 0}
+.ruler-row{display:grid;grid-template-columns:58px 1fr;align-items:center;font-size:14px;margin-bottom:14px}
+.ruler-row div{height:14px;background:#cedbdd;position:relative}
+.ruler-row i{position:absolute}
+.interval{background:#127567;min-width:2px;height:100%}
+.simple{height:22px;width:2px;background:#1f3a4a;top:-4px}
+.observed{background:#bf4c15;border-radius:50%;height:14px;width:14px;transform:translateX(-50%);box-shadow:0 0 0 2px white}
+.scale-row{margin-left:58px;color:#364e61;font:13px var(--mono)}
+.ruler-key{color:var(--muted);font-size:14px}
+.cards,.effort{grid-template-columns:repeat(2,minmax(0,1fr));font-size:15px;margin:22px 0}
+.cards h3,.effort h3{margin-bottom:12px}
+.cards dl{margin-bottom:10px}
+.effort{padding:23px;background:#e4efeb;border-radius:6px}
+.effort button{margin-top:14px}
+pre{font:14px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;background:#e2ebef;padding:13px}
+.effort pre{background:white}
+@media(max-width:980px){
+ .work{grid-template-columns:minmax(0,1.4fr) minmax(305px,1fr);gap:18px}
+ .settings{gap:12px}
+ .settings label{display:block}
+ .settings strong{display:block}
+}
+@media(max-width:800px){
+ .work,.cards,.effort{grid-template-columns:100%;gap:22px}
+ .settings{grid-template-columns:1fr 1fr;gap:8px 16px}
+ .settings label{display:grid}
+ .tools{gap:7px}
+ #audit{margin-top:18px}
+ .intro h1{font-size:clamp(31px,6.4vw,40px)}
+}
+@media(max-width:540px){
+ .settings label{display:block}
+ .plot-key{gap:4px 12px;font-size:13px}
+ .plot-options,.plot-options button{font-size:14px}
+ #chart text{font-size:15px}
+ .density{display:grid;grid-template-columns:auto 1fr auto;width:100%}
+ .density button{padding:6px 9px}
+ .telemetry{letter-spacing:0}
+ .effort{padding:15px}
+ .explanation{padding:12px 15px;font-size:16px}
+}
+@media(max-width:370px){
+ .plot-options,.plot-options button{font-size:13px}
+ .plot-options button{padding:6px}
+ .plot-key{gap:5px 10px;font-size:12px}
+ .plot-key i{width:12px}
+ .plot-key span{gap:5px}
+ .density select{font-size:14px}
+}
+@media print{
+ @page{size:letter;margin:14mm}
+ .intro{padding:0 0 5pt}
+ .intro h1{font-size:20pt}
+ .intro>p{max-width:none;font-size:10pt}
+ .intro .label,.label{font-size:9pt}
+ .counterexample,.tools,#annotation,.scan,.plot-options,input,button,.download,#witness,.cards a,.effort a{display:none}
+ #trial,#transfer{break-after:page}
+ #print-setup{margin:3pt 0 10pt;font:600 9pt var(--mono)}
+ .work{display:block}
+ .viewer,.ruler,#audit{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .viewer{background:#0c1928;color:white;padding:8pt 11pt}
+ .telemetry{color:white;font-size:8pt;margin-bottom:3pt}
+ #chart{width:415pt;margin:auto}
+ .plot-key{font-size:9pt;margin:5pt 0 0;padding:0;border:0;justify-content:center}
+ .readout,.cards,.effort{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14pt;font-size:9.5pt;margin:13pt 0}
+ .readout #bound{font-size:15pt;margin-bottom:5pt}
+ #summary{margin-top:6pt}
+ #audit,.explanation,#transfer{margin:0}
+ #audit table,#audit p{margin:5pt 0}
+ #caption,.readout dt,dd,#snapshot,.ruler-key,#audit th,#audit td{font-size:9pt}
+ #audit th,#audit td{padding:3pt}
+ .explanation,.effort{padding:7pt;font-size:10pt}
+ #transfer{border:0;padding:0}
+ #snapshot{margin-top:8pt}
+ .worksheet{margin-top:13pt}
+ .worksheet p{margin-top:5pt;border-bottom:1px solid #9ba9b8;padding-bottom:22pt}
+ #transfer .worksheet p{padding-bottom:55pt}
+ h3{font-size:12pt}
+ article{font-size:10pt;line-height:1.31}
+ article h2{font-size:16pt;margin:4pt 0 7pt}
+ article h3{margin:9pt 0 5pt;font-size:12pt}
+ article p:not(.label),article aside{margin:0 0 6pt}
+ article aside,article .math,pre{padding:6pt;margin:6pt 0;font-size:9.5pt}
+ main:has(#trial[hidden]) .intro>p,main:has(#trial[hidden]) article .label{display:none}
+}

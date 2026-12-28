@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which observations would you keep? · 4D Vision for Robotics</title>
+<meta name="description" content="Calibrate an optical-depth visibility test on earlier frames of a synthetic scene, then inspect its mistakes on later frames.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="visibility.css">
+<script defer src="model.js"></script>
+<script defer src="gate-model.js"></script>
+<script defer src="visibility.js"></script>
+</head>
+<body class="gate-page">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Lab navigation">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="index.html#visibility">Case study</a><a href="#guide">Guide</a><a href="#python">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 02 · Dynamic geometry</p><h1>Which points would you keep?</h1></div>
+<p>A predicted track passes behind a post. How close must the camera’s depth reading be to the predicted depth before you count a point as visible?</p>
+</div>
+<p id="fallback">Enable JavaScript to test a rule. The <a href="#guide">worked example</a> and the downloadable Python lab also work offline.</p>
+<section id="calibration" aria-label="Calibrate a depth test" hidden>
+<div class="banner">
+<h2>Development <span>Frames 00–39 · 280 queries</span></h2>
+<strong id="phase">Choose a rule</strong>
+</div>
+<fieldset id="settings">
+<legend class="sr">Rule and error costs</legend>
+<label>Depth sampler
+<select id="family"><option value="nearest">Nearest pixel</option><option value="inverse">Inverse depth</option><option value="adaptive">Adaptive</option></select></label>
+<label>Span limit<select id="limit" disabled>
+<option value="8">8 mm</option><option value="16">16 mm</option><option value="32">32 mm</option><option value="64" selected>64 mm</option><option value="128">128 mm</option><option value="256">256 mm</option>
+</select></label>
+<label>False acceptance cost<select id="a"><option>1</option><option>2</option><option>5</option><option>10</option></select></label>
+<label>False rejection cost<select id="b"><option>1</option><option>2</option><option>5</option><option>10</option></select></label>
+<button id="fit" type="button">Fit this family</button>
+</fieldset>
+<p id="description"></p>
+<div class="dashboard">
+<div class="graph">
+<div class="line-header"><span>Development error rates</span><span>τ in mm</span></div>
+<svg id="trade" viewBox="0 0 560 242" aria-labelledby="alt" role="img"></svg>
+<p id="alt" class="sr"></p>
+<div class="line-key"><span>Hidden accepted</span><span>Visible rejected</span></div>
+<label class="adjust" for="threshold">Threshold τ <span id="read-tau"></span>
+<input id="threshold" aria-describedby="alt" type="range" min="0.5" max="30" value="10" step="0.5"></label>
+</div>
+<div class="decision">
+<h3>Current rule</h3><p id="rule"></p>
+<dl>
+<div><dt>Hidden accepted</dt><dd id="accept"></dd></div>
+<div><dt>Visible rejected</dt><dd id="reject"></dd></div>
+<div><dt>Weighted cost</dt><dd id="loss"></dd></div>
+</dl>
+<p id="fit-info"></p>
+<p id="prompt">Record your prediction before seeing later frames. To compare two rules, <a href="#pair">keep a reference first</a>.</p>
+<button id="reveal" type="button" aria-controls="later">Fix rule &amp; evaluate →</button>
+</div>
+</div>
+<aside id="pair" tabindex="-1" aria-labelledby="pair-title">
+<div class="pair-actions">
+<h3 id="pair-title">Compare two rules</h3>
+<button id="pin" type="button">Keep current rule as reference</button>
+<button id="clear" type="button" hidden>Remove reference</button>
+</div>
+<p id="reference">Optional. Keep one rule, then change settings to test a second. Both will be scored on the same points using the current costs.</p>
+<div id="differences" hidden>
+<p id="dev-diff"></p><p id="eval-diff" hidden></p>
+<p id="pair-guide">A fix turns an error into a correct decision. A new error reverses a correct decision. Use “Disagreements” below to inspect each change.</p>
+</div>
+</aside>
+<div id="later" hidden>
+<h2 id="eval-title" tabindex="-1">Evaluation <span>Frames 40–80 · 287 queries</span></h2>
+<p id="outcome"></p>
+<p id="flow-link"><a href="motion.html" id="motion" target="_blank" rel="noopener">Check motion with this visibility rule (new tab) →</a></p>
+<p id="comparison-jump" hidden><a href="#pair">See the paired cost comparison ↑</a></p>
+</div>
+<table id="ledger">
+<caption>One count per projected point. The positive class is visible.</caption>
+<thead><tr><th scope="col">Split</th><th scope="col">TP</th><th scope="col">FP</th><th scope="col">TN</th><th scope="col">FN</th><th scope="col">Cost / query</th></tr></thead>
+<tbody id="totals"></tbody>
+</table>
+<p id="review-help" hidden>Settings are fixed for this comparison. Editing after seeing later labels makes any subsequent choice exploratory.</p>
+<button id="revise" type="button" hidden>Reopen settings for exploration</button>
+<details id="all-thresholds"><summary>Read all 60 development thresholds</summary>
+<table><caption id="sweep-label"></caption>
+<thead><tr><th scope="col">τ (mm)</th><th scope="col">FP (rate)</th><th scope="col">FN (rate)</th><th scope="col">Cost</th></tr></thead>
+<tbody id="sweep"></tbody></table></details>
+<section class="audit" aria-labelledby="audit-title">
+<h2 id="audit-title">Trace a decision</h2>
+<div class="audit-select">
+<label>Split<select id="split"><option value="dev">Development</option><option id="future" value="eval" disabled>Evaluation</option></select></label>
+<label>Show<select id="filter"><option value="errors">Mistakes</option><option value="FP">False accepts</option><option value="FN">False rejects</option><option id="changed" value="changed" disabled>Disagreements</option><option value="all">All queries</option></select></label>
+<label>Frame and point<select id="example"></select></label>
+</div>
+<p id="none" hidden></p>
+<div id="trace">
+<div class="taps">
+<h3>Four depth readings <span>mm</span></h3>
+<svg id="square" viewBox="0 0 310 194" aria-hidden="true"></svg>
+<p>The ring marks the projection. The four corners are adjacent pixel centers. The highlighted corner is the nearest.</p>
+</div>
+<div class="trace-words">
+<p class="label" id="query-name"></p>
+<h3 id="verdict"></h3>
+<p id="truth"></p>
+<p id="measure"></p>
+<p id="residual"></p>
+<p id="versus" hidden></p>
+<details><summary>Read the four depths as text</summary><p id="tap-text"></p></details>
+<p><a id="locate" href="index.html#lab" target="_blank" rel="noopener">Inspect this point in the scene (new tab) →</a></p>
+</div>
+</div>
+<section id="paired-sheet" hidden aria-labelledby="sheet-title">
+<h3 id="sheet-title">Paired decision worksheet</h3>
+<p id="sheet-context"></p>
+<p>Select a disagreement, or choose All queries if the rules agree everywhere. Print this view or work in your own notes. The two rules must keep their thresholds fixed throughout the comparison.</p>
+<ol>
+<li>Reconstruct this point’s two decisions from the four readings, fractional offsets and predicted depth. If the point is near the threshold, use the unrounded Python values.</li>
+<li>Count transitions for each split. Write FP and FN for a false acceptance and a false rejection. Use TP and TN for correct decisions.</li>
+</ol>
+<table><caption>Reference → current rule</caption>
+<thead><tr><th scope="col">Split</th><th scope="col">FP → TN</th><th scope="col">TN → FP</th><th scope="col">FN → TP</th><th scope="col">TP → FN</th></tr></thead>
+<tbody><tr><th scope="row">Development</th><td></td><td></td><td></td><td></td></tr>
+<tr><th scope="row">Evaluation</th><td></td><td></td><td></td><td></td></tr></tbody></table>
+<ol start="3">
+<li>Let ΔFP and ΔFN mean current minus reference. With false acceptance cost 1, for what positive false rejection cost b would ΔFP + b·ΔFN equal zero? Explain if none exists.</li>
+<li>Does the preferred rule change across splits at your chosen costs? Identify the contributing points. What data from a second scene would you want before transferring this rule?</li>
+</ol>
+</section>
+</section>
+<p class="sr" role="status" id="live" aria-atomic="true"></p>
+</section>
+<article id="guide">
+<p class="label">Reading the experiment</p>
+<h2>One depth check, two ways to be wrong</h2>
+<p>Seven landmarks have known world trajectories in this simulation. For each frame we supply their exact projected pixels and optical depths, including those of hidden points. The camera returns the front surface at integer pixels. Accept a proposed observation when the absolute difference between the sampled depth and the query depth is at most τ. A continuous ray through the exact projection supplies the independent visibility label.</p>
+<p><strong>False acceptance (FP)</strong> means a hidden point was accepted. <strong>False rejection (FN)</strong> means a visible point was discarded. Their rates use different denominators. TP counts visible points retained. TN counts hidden points rejected. A moving point can be visible, and a stationary point can be hidden.</p>
+<h3>Pick the right surface</h3>
+<p>At frame 15, the lid rim is visible at 759.58 mm. The top two neighbors measure 573.09 and 759.35 mm. The bottom two measure 573.70 and 759.48 mm. The projected point lies 0.773 pixels right and 0.762 pixels down from the upper left. Nearest chooses the lower right, within about 0.1 mm of the query. Interpolating inverse depths across the boundary makes the estimate about 52 mm too close.</p>
+<p>At frame 16 the outer stud instead sits on a steep face. Nearest misses by about 16.77 mm, while inverse interpolation recovers the projected point’s depth. See <a href="pixels.html">the subpixel experiment</a> for the relation between inverse depth and the supporting plane. A large depth span alone cannot identify an occlusion.</p>
+<h3>Choose costs before looking ahead</h3>
+<p>Multiply each mistake count by its assigned cost, add them, then divide by the number of queries to compare splits. Each family searches 60 thresholds. Adaptive also tries six span limits. Ties favor fewer false acceptances, then smaller τ, then the first limit in ascending order. The graph connects sampled thresholds on the development split. For adaptive sampling it shows the current span limit.</p>
+<p>Fit nearest with equal costs and keep it as the reference. Set the rejection cost to ten and fit again. Predict which errors will change. Evaluate both rules at the <em>same</em> 1 to 10 costs. Frames come from one synthetic sequence. Earlier and later observations are correlated. There is no independent benchmark or hidden test server.</p>
+<h3 id="python">Reproduce the replay</h3>
+<p>Extract the eight files together. Run the demonstration before editing <code>policy.py</code>. After implementing the three functions, fit both plans, then open the later frames. The saved plans compare the fitted family choices. A manually selected threshold can differ.</p>
+<pre>python3 replay.py
+python3 checks.py
+python3 replay.py fit equal.json
+python3 replay.py fit recall.json --costs 1 10
+python3 replay.py evaluate equal.json --motion
+python3 replay.py evaluate recall.json --motion</pre>
+<a class="download" href="visibility.zip" download="visibility.zip">Download lab 02 · ZIP ↓</a>
+<p>For the final question, read <a href="https://arxiv.org/html/2410.03825v1">MonST3R, Figure 3</a>. How does comparing camera-induced and estimated optical flow help locate likely static regions? Explain why a visibility test alone cannot answer that question. This exercise uses known poses and correspondences.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#visibility">Return to the case study</a></footer>
+</body></html>

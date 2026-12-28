@@ -1,0 +1,17 @@
+button.hc-stage {
+  position:relative;display:block;width:100%;padding:0;margin:0;border:0;
+  aspect-ratio:40/27;cursor:crosshair;background:#e9ece6;color:#173349;
+  border-radius:5px;overflow:hidden;box-sizing:border-box;touch-action:manipulation;
+}
+button.hc-stage:focus-visible {outline:3px solid #005d93;outline-offset:4px;box-shadow:0 0 0 4px #fff}
+button.hc-stage[aria-disabled] {cursor:default}
+.hc-stage :is(svg,canvas) {position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.hc-stage .hc-notice {position:relative;padding:1rem;font:600 .95rem/1.5 system-ui}
+.hc-stage svg {fill:none;stroke:#fff;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.hc-stage .hc-track-border {stroke:#fff;stroke-width:2.6}
+.hc-stage .hc-track {stroke:#074e5a;stroke-width:1.25}
+.hc-stage .hc-visible {stroke:#50fcdd}
+.hc-stage .hc-hidden {stroke:#ffd766}
+.hc-stage .hc-base,.hc-stage .hc-stationary {stroke:#ffa7f2}
+.hc-stage .hc-keyline {stroke:#102237;stroke-width:3.4}
+.hc-stage .hc-cursor {stroke:#fff}

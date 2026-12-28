@@ -1,0 +1,35 @@
+/* Shared scene for optional geometry labs. Frame 40 is the center crop of sheet 4. */
+#hinge{scroll-margin-top:8px;padding-top:32px}
+.hinge-feature{display:grid;grid-template-columns:40% minmax(0,1fr);gap:clamp(20px,3.2vw,44px);align-items:center;padding:26px;background:#0c1928;color:#fff;border-radius:9px}
+.hinge-feature .num{color:#ffae78;margin:0 0 10px;letter-spacing:.06em}
+.hinge-feature h2{text-wrap:balance;font-size:clamp(28px,3vw,36px);margin:0 0 13px}
+.hinge-feature p{line-height:1.5;margin-bottom:14px}
+.hinge-feature a{color:#b3ede1}
+.hinge-feature .hinge-open{font-weight:650;display:inline-block;padding:10px 15px;background:#ffa66c;color:#122538;text-decoration:none;margin:0 14px 6px 0;border-radius:5px}
+.hinge-feature .hinge-open:hover{background:#ffc99c;text-decoration:underline}
+.hinge-feature a:focus-visible{outline-color:#ffbc87}
+.hinge-feature figcaption,.hinge-feature .hinge-tasks{font-size:15px;color:#d0e0ea;margin:0}
+.hinge-feature figcaption{font:13px/1.4 ui-monospace,monospace;margin-top:9px}
+.hinge-frame{position:relative;overflow:hidden;aspect-ratio:320/216;border-radius:5px;background:#223343}
+.hinge-frame img{position:absolute;max-width:none;width:303.75%;height:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
+.hinge-frame svg{position:absolute;inset:0;width:100%;height:100%}
+@media(max-width:810px){
+ .hinge-feature{grid-template-columns:100%;padding:20px;gap:18px}
+ .hinge-feature figure{width:min(100%,480px);margin:auto}
+}
+@media(max-width:500px){
+ .hinge-feature{padding:15px;font-size:16px}
+ .hinge-feature .num{font-size:12px;letter-spacing:.04em}
+ .hinge-feature .hinge-open{margin-bottom:12px}
+}
+@media print{#hinge{display:none}}
+
+.hinge-tasks p{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:baseline;padding:6px 0;border-top:1px solid #3d5062;margin:0;font-size:15px}
+.hinge-tasks b{font:600 13px/1.4 ui-monospace,monospace;color:#ffbc87}
+.hinge-tasks span{display:flex;flex-wrap:wrap;gap:3px 17px}
+.hinge-tasks a{display:inline-block;min-height:25px;text-underline-offset:4px}
+.hinge-tasks a:hover{color:#fff}
+@media(max-width:540px){
+ .hinge-tasks span{gap:4px 14px}
+ .hinge-tasks a{padding:3px 0}
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can a wider gate lose a track? · 4D Vision for Robotics</title>
+<meta name="description" content="Compare six causal trackers, inspect shared samples and test why a larger distance threshold can reduce coverage.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="coverage.css">
+<script defer src="model.js"></script>
+<script defer src="association.js"></script>
+<script defer src="coverage.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<nav aria-label="Evaluation lab">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="association.html">Try a decision</a>
+<a href="#support">Scoring</a>
+<a href="#proof">Proof</a>
+</nav>
+</header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 03 · Evaluation</p><h1>Can a wider gate lose a track?</h1></div>
+<p>Each tracker accepts the nearest 3D measurement within a radius called the gate. Try adding one millimeter. Which later choices change?</p>
+</div>
+<p id="fallback">Enable JavaScript to compare settings. The <a href="#proof">proof and worked example</a> and the offline Python exercise are available below.</p>
+<section id="compare" aria-label="Recompute two tracking runs" hidden>
+<div class="jumps" role="group" aria-label="Load a comparison">
+<button data-pair="0"><b>01</b> Rim reversal</button>
+<button data-pair="1"><b>02</b> Wrong point</button>
+<button data-pair="2"><b>03</b> No overlap</button>
+<button data-pair="3"><b>04</b> Camera hold</button>
+<button data-pair="4"><b>05</b> Deck occlusion</button>
+</div>
+<div class="settings">
+<label>Target<select id="target">
+<option value="stud">Outer stud</option><option value="inner">Inner mark</option><option value="rim">Lid rim</option>
+<option value="base">Base front</option><option value="deck">Deck mark</option><option value="post">Post</option><option value="anchor">Table anchor</option>
+</select></label>
+<label>Model<select id="model">
+<option value="camera-hold">Camera hold</option><option value="camera-slope">Camera slope</option>
+<option value="world-hold">World hold</option><option value="world-slope">World slope</option>
+<option value="base-hold">Base hold</option><option value="base-slope">Base slope</option>
+</select></label>
+<label>Gate A <span id="a-read"></span><input id="a" type="range" min="1" max="80" step="1" value="57"></label>
+<label>Gate B <span id="b-read"></span><input id="b" type="range" min="1" max="80" step="1" value="58"></label>
+</div>
+<div class="bench">
+<div class="viewer">
+<div class="telemetry"><span id="subject"></span><span>Frame counts</span></div>
+<svg id="sweep" role="img" viewBox="0 0 600 356" aria-label="Results at each integer gate" aria-describedby="trend totals"></svg>
+<div class="legend"><span>○ Gate A</span><span>■ Gate B</span><span>Select a gate to move B · mm</span></div>
+<p id="trend"></p>
+</div>
+<div class="find">
+<h2 id="headline">Compare the gates</h2>
+<table id="totals">
+<caption id="denoms"></caption>
+<thead><tr><th scope="col">Outcome</th><th scope="col" id="a-title"></th><th scope="col" id="b-title"></th></tr></thead>
+<tbody id="two"></tbody>
+</table>
+<div id="decision" role="status" aria-atomic="true"></div>
+<a id="open-frame" href="association.html">Inspect gate B →</a>
+</div>
+</div>
+<div class="argument">
+<div><p class="label">Fixed choices · Gate B</p>
+<h2 id="interval"></h2>
+<p id="bounds"></p></div>
+<div>
+<p id="why"></p>
+<div class="actions">
+<button id="swap">Swap A and B</button>
+<button id="prior">Previous pattern</button>
+<button id="next">Next pattern</button>
+</div>
+</div>
+</div>
+<section class="audit" aria-labelledby="audit-title">
+<h3 id="audit-title">Why the next forecast can change</h3>
+<p id="replay"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Decision traces">
+<table><caption id="trace-caption"></caption>
+<thead><tr><th scope="col">Gate</th><th scope="col">Frame</th><th scope="col">Records</th><th scope="col">Nearest</th><th scope="col">Gap mm</th><th scope="col">Action</th></tr></thead>
+<tbody id="trace"></tbody></table>
+</div>
+</section>
+<div class="print-only worksheet">
+<h3>Check your reasoning</h3>
+<p>Explain the role of the recorded frames. Which actions modify them?</p>
+<p id="prompt"></p>
+</div>
+<details id="patterns">
+<summary>Read all 80 integer settings in groups</summary>
+<p>Within each group, this model makes identical choices. “Split” is the first differing frame compared with the previous group. Two neighboring patterns can have the same totals.</p>
+<div class="scroll" role="region" aria-label="Integer gate sweep" tabindex="0">
+<table><caption id="sweep-label"></caption>
+<thead><tr><th scope="col">Gate mm</th><th scope="col">Accepted</th><th scope="col">Correct</th><th scope="col">False</th><th scope="col">Split</th></tr></thead>
+<tbody id="groups"></tbody></table>
+</div>
+</details>
+</section>
+<section id="support" aria-labelledby="support-title">
+<p class="label">Which frames were counted?</p>
+<h2 id="support-title">Compare six trackers on the same target</h2>
+<p>Coverage counts any selection when the target is visible, including wrong identities. Shared error includes only visible times when every method accepted something. A small shared error can describe very few frames.</p>
+<div id="results" hidden>
+<div class="bar-view">
+<div class="telemetry"><span id="cohort"></span><span id="span"></span></div>
+<div class="bars-clip"><svg id="bars" viewBox="0 0 800 278" role="img" aria-label="Outcome totals by model" aria-describedby="summary samples"></svg></div>
+<div class="legend"><span>✓ Correct</span><span>× Wrong</span><span>– Miss</span><span>! False</span><span>· Quiet</span></div>
+</div>
+<p id="summary"></p>
+<div class="scroll wide">
+<table id="scores">
+<caption id="caption"></caption>
+<thead><tr><th scope="col">Model</th><th scope="col">Correct<br>/ visible</th><th scope="col">Accepted<br>/ visible</th><th scope="col">False<br>/ hidden</th><th scope="col">Forecast<br>mm</th><th scope="col">Accepted<br>mm</th><th scope="col">Shared<br>mm</th></tr></thead>
+<tbody id="matrix"></tbody>
+</table>
+</div>
+<div id="compact"></div>
+<p id="samples"></p>
+<p id="metrics">Mean forecast error includes hidden frames. Mean accepted error uses the visible times selected by each method. Shared error uses the intersection above. All distances are measured in the table world. NA indicates an empty sample.</p>
+<details id="sets">
+<summary>Show the exact frame sets</summary>
+<div id="membership"></div>
+</details>
+<h3>Check the original decisions in Python</h3>
+<p>Finish <code>track.py</code> in the extracted lab first. Run the commands below. When the choices differ, compare the measurement histories at the first disagreement.</p>
+<pre id="commands"></pre>
+</div>
+</section>
+<article id="proof">
+<p class="label">Derivation · greedy association</p>
+<h2>One sequence determines an interval of gates</h2>
+<p>Start from a known visible point. Each timestep supplies anonymous detections in pixel order and an exact camera pose. The tracker holds its latest accepted position or extrapolates the slope from its last two accepted records. Camera, world and base coordinates give three choices of motion model. A skip leaves the memory unchanged. The gate only controls the final acceptance test.</p>
+<h3>1 · Write one inequality per decision</h3>
+<p>Call the minimum 3D distance from the forecast to the current candidates dₖ. The nearest candidate wins ties by the lower row index. With gate g ≥ 0, a match requires dₖ ≤ g. A skip with candidates present requires g &lt; dₖ. An empty candidate set constrains nothing. For one complete automatic run define</p>
+<div class="math">L = max({0} ∪ {dₖ for accepted rows})<br>U = min({∞} ∪ {dₖ for nonempty skips})<br>Same decisions precisely when L ≤ g &lt; U.</div>
+<p><strong>Sufficiency.</strong> Begin with the same seed. Assume all earlier actions agree. Both trackers then have the same records, forecast, nearest row and distance. A gate in [L, U) takes the same action, so the next records also agree. Induction carries this to the end.</p>
+<p><strong>Necessity.</strong> If every action agreed for a gate outside this interval, all forecasts and distances would also agree. At least one recorded inequality would fail. This argument requires deterministic ordering and a gate-independent predictor given the records. A model that reweights the velocity by the gate would require a new argument.</p>
+<h3>2 · Find the first disagreement</h3>
+<p>Follow the rim with world slope. At frame 10 the rim is hidden. Both runs still use observations from 8 and 9. The nearest detection belongs to the outer stud at a gap of 57.978841 mm. A 57 mm gate rejects it. A 58 mm gate accepts it, changing the next memory to frames 9 and 10.</p>
+<p>By frame 11 the nearest gaps differ, approximately 58.292 and 57.701 mm. A wider gate accepts at least as much for a <em>fixed</em> forecast, but here it changed the forecast. Across 75 visible frames the smaller gate selects correctly 75 times. The larger selects 12 times, including two wrong identities. Both report near-zero shared error on just nine earlier frames.</p>
+<h3>3 · Test the explanation</h3>
+<p>Extract the seven files and follow the README using Python 3.9 or later. Run this after implementing the tracker. Does skipping one observation recover the sequence at 57 mm? Compare each choice, since equal totals alone cannot settle the question.</p>
+<pre>python3 follow.py --compare --target rim --gate 58 --at 10 --explain world-slope --try-row skip</pre>
+<a class="download" href="correspondence.zip" download="correspondence.zip">Download lab 03 · ZIP ↓</a>
+<p>Compare this controlled test with <a href="https://arxiv.org/html/2504.13152v1">St4RTrack’s time-dependent pointmaps</a>. Which quantities identify the original physical point? Exact poses, perfect visible detections and the gate rule are assumptions of this exercise.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#correspondence">Return to the case study</a></footer>
+</body></html>

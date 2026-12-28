@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Half a pixel away · 4D Vision for Robotics</title>
+<meta name="description" content="Use a calibrated ray grid to see how a depth estimate fails at a surface boundary. Includes a CPU-only Python lab.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="pixels.css">
+<script defer src="model.js"></script>
+<script defer src="patch-grid.js"></script>
+<script defer src="pixels.js"></script>
+</head>
+<body class="pixels-page">
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Lab navigation">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="index.html#pixels">Case study</a><a href="#guide">Guide</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 01 · Camera geometry</p><h1>Half a pixel away</h1></div>
+<p>Can a depth fit a plane and still come from another face? Shift the ray and compare its first hit with the prediction.</p>
+</div>
+<p id="fallback">Enable JavaScript for the adjustable grid. The <a href="#guide">worked example</a> and the offline Python lab below cover the same measurements.</p>
+<section id="study" aria-label="Depth neighborhood" hidden>
+<p class="print-only" id="snapshot"></p>
+<div class="options">
+<div role="group" aria-label="Center and frame" id="cases" class="jumps">
+<button data-case="0">Stud · 00</button><button data-case="1">Stud · 15</button>
+<button data-case="2">Stud · 16</button><button data-case="3">Deck · 72</button>
+</div>
+<label>Half width<select id="half">
+<option value="0.125">0.125 px</option><option value="0.25">0.25 px</option>
+<option value="0.5" selected>0.5 px</option><option value="1">1 px</option>
+</select></label>
+<label>Grid<select id="size"><option value="9">9 × 9</option><option value="17">17 × 17</option></select></label>
+<label>Slice<select id="axis"><option value="v">Vertical</option><option value="u">Horizontal</option></select></label>
+</div>
+<p id="brief"></p>
+<div class="plots" id="plots">
+<figure class="field">
+<figcaption>Offset grid <span>Δu → &nbsp; Δv ↓ &nbsp; px</span></figcaption>
+<svg id="grid" viewBox="0 0 368 330" aria-hidden="true"></svg>
+<p id="grid-key"><span>● Same face</span><span>◆ Changed, inside</span><span>■ Changed, outside</span></p>
+</figure>
+<div class="slice">
+<figure>
+<figcaption>Depth change <span id="line-name"></span></figcaption>
+<svg id="plot" viewBox="0 0 464 200" role="img" aria-labelledby="plot-alt"></svg>
+<p class="lines"><span>Measured</span><span>Infinite plane</span><span>Tangent</span></p>
+<p class="sr" id="plot-alt"></p>
+</figure>
+<div class="verdict">
+<p id="chosen" class="label"></p>
+<h2 id="state"></h2>
+<p id="reason"></p>
+<dl>
+<div><dt>Measured</dt><dd id="observed"></dd></div>
+<div><dt>Plane</dt><dd id="planar"></dd></div>
+<div><dt>Tangent</dt><dd id="linear"></dd></div>
+</dl>
+</div>
+</div>
+</div>
+<div class="moves" id="moves">
+<label for="u">Horizontal <span id="u-val"></span><input id="u" type="range" min="-4" max="4" step="1" value="0"></label>
+<label for="v">Vertical <span id="v-val"></span><input id="v" type="range" min="-4" max="4" step="1" value="4"></label>
+<button id="center">Center</button><button id="edge">Find a change</button>
+</div>
+<p id="instructions">Tap a dot or use the two sliders. Arrow keys move by one grid step. Positive u goes right and positive v goes down. A ring marks the current ray.</p>
+<p class="sr" role="status" aria-atomic="true" id="announce"></p>
+<div class="summary">
+<p id="center-info"></p><p id="results"></p>
+</div>
+<section class="residual" aria-labelledby="breakdown">
+<h2 id="breakdown">Why the predictions differ</h2>
+<div><span>Plane − tangent</span><b id="curve"></b></div>
+<div><span>Hit − plane</span><b id="surface"></b></div>
+<div><span>Hit − tangent</span><b id="total"></b></div>
+<p id="account"></p>
+</section>
+<details id="values"><summary>Read the selected slice as a table</summary>
+<table><caption id="slice-title"></caption>
+<thead><tr><th scope="col">Offset</th><th scope="col">Hit</th><th scope="col">Plane</th><th scope="col">Tangent</th><th scope="col">Face</th></tr></thead>
+<tbody id="table"></tbody></table>
+<p>“In” means a changed face with a depth inside the interval. “Out” means a changed face with a depth outside. The selected offset is bold.</p></details>
+</section>
+<article id="guide">
+<p class="label">Reading the experiment</p>
+<h2>Three depths for one ray</h2>
+<p>Start with the outer stud at frame 16. Its optical depth is 782.025 mm. Keep the camera fixed and move half a pixel down. First predict whether the ray will remain on the same face. Then compare three changes, each measured from the center depth.</p>
+<table>
+<caption>Frame 16 · Δu = 0, Δv = +0.5 px</caption>
+<thead><tr><th scope="col">Model</th><th scope="col">Change</th><th scope="col">Assumption</th></tr></thead>
+<tbody>
+<tr><th scope="row">Tangent</th><td>−42.25 mm</td><td>Constant slope</td></tr>
+<tr><th scope="row">Plane</th><td>−40.09 mm</td><td>Infinite extent</td></tr>
+<tr><th scope="row">First hit</th><td>−33.42 mm</td><td>Finite surfaces</td></tr>
+</tbody>
+</table>
+<p>The tangent extrapolates the local derivative. The infinite plane accounts for perspective curvature. Its prediction differs from the tangent by 2.16 mm. The remaining 6.67 mm difference between the plane and the first hit has a different cause. The ray has crossed from the painted face onto the rim.</p>
+<h3>What the interval guarantees</h3>
+<p>For a fixed world plane, inverse optical depth is affine in pixel coordinates. It reaches its extrema at corners of the rectangular neighborhood. When all four corner inverse depths are positive, reciprocating in reverse order gives the full depth interval on that plane. The simulator evaluates those corner rays against the unbounded plane. A nearby face can still appear anywhere inside this interval.</p>
+<p>For the stud at 16, the half-pixel box gives 734.75 to 835.80 mm. On a 9 × 9 grid, 11 rays land on a different face and all 11 pass the interval test. The deck at 72 has a much tighter interval of 802.64 to 806.64 mm. Its 30 changed rays all fall outside. A narrow interval is useful only under its geometric assumptions.</p>
+<h3>A comparison to try</h3>
+<ol>
+<li>Return to the stud at 16. Reduce the half width from 0.5 to 0.25 px. Check whether the set of sampled faces changes.</li>
+<li>Halve the width again. Compare the mean absolute tangent error on the original face. Why might the error shrink by roughly four?</li>
+<li>Choose the deck at 72, restore 0.5 px and switch to 17 × 17. Compare the <em>fraction</em> of changed rays. Can a denser grid prove that an unsampled region contains no thin occluder?</li>
+</ol>
+<p>The samples are equally spaced and include both boundaries. They describe a deterministic perturbation test. A probabilistic error estimate would require a specified distribution over localization errors. The true surface labels and normals here come from the synthetic simulator.</p>
+<section id="code">
+<h2>Reproduce the grid in Python</h2>
+<p>Extract the six files together. From the extracted folder, run the first command with Python 3.9 or newer. After implementing the three functions in <code>patch.py</code>, run the second command to check the current configuration.</p>
+<pre><code id="commands">python3 experiment.py --target stud --frame 16
+python3 experiment.py --study --target stud --frame 16</code></pre>
+<a class="download" href="pixels.zip" download="pixels.zip">Download lab 01 · ZIP ↓</a>
+<p>In your report, give one changed-face ray that passes the interval test. Include the frame, offset, measured depth and both endpoints. Explain what a real depth camera would need to infer.</p>
+</section>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#pixels">Return to the case study</a></footer>
+</body></html>

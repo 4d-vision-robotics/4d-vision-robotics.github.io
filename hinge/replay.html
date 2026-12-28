@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When should the map change? · 4D Vision for Robotics</title>
+<meta name="description" content="Replay 48 seconds of simulated camera motion. Follow delayed landmarks from capture to delivery, withhold one packet and audit the effect on later estimates.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="replay.css">
+<script defer src="model.js"></script>
+<script defer src="registration.js"></script>
+<script defer src="replay-model.js"></script>
+<script defer src="replay-plot.js"></script>
+<script defer src="replay.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Registration replay">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="align.html">Single fit</a><a href="#method">Method</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 04 · A map over time</p><h1>When should the map change?</h1></div>
+<p>Follow one packet from a moving camera. It can arrive late, pass a geometric check and still move the estimated camera hundreds of millimeters.</p>
+</div>
+<p id="fallback">Read the <a href="#method">worked replay</a> and try the Python lab below. Enable JavaScript for the interactive time series.</p>
+<div id="experiment" hidden>
+<section id="trial" aria-labelledby="experiment-title">
+<h2 id="experiment-title" class="sr">Change the trajectory settings</h2>
+<div class="jumps" role="group" aria-label="Reproduce a scenario">
+<button data-scene="0"><b>01</b> Bad fit set</button>
+<button data-scene="1"><b>02</b> Post veto</button>
+<button data-scene="2"><b>03</b> Too old</button>
+<button data-scene="3"><b>04</b> Still useful</button>
+<button data-scene="4"><b>05</b> Hidden peak</button>
+<button data-scene="5"><b>06</b> Lost packet</button>
+</div>
+<div class="settings">
+<label>Landmarks<select id="group">
+<option value="case">Moving carrier</option><option value="wide">Front pads</option><option value="short">Short probes</option>
+<option value="back">Back pads</option><option value="four">All visible pads</option><option value="raw">Raw odometry</option>
+</select></label>
+<label>Admission<select id="rule"><option value="fit">Fit only</option><option value="post">Fit + post</option></select></label>
+<label>Delivery<select id="clock"><option value="fixed">Fixed</option><option value="burst">Burst</option></select></label>
+<label>Base lag <strong id="lag-out"></strong><input id="lag" type="range" min="0" max="40" value="4"></label>
+<label>Noise limit <strong id="noise-out"></strong><input id="noise" type="range" min="0" max="5" value="0" step=".5"></label>
+</div>
+<p id="setup" class="print-only"></p>
+<div class="bench">
+<div class="viewer">
+<div class="telemetry"><span>Camera error · mm</span><span id="time"></span></div>
+<svg id="chart" aria-hidden="true"></svg>
+<div class="legend">
+<span><i class="line"></i> Issued</span><span><i class="ring"></i> Before update</span><span id="stud-key"><i class="dash"></i> Stud</span>
+<span id="ref-key"><i class="ref"></i> Intact run</span>
+</div>
+<div class="scrub">
+<button id="play">Play</button><label class="sr" for="at">Issue tick</label>
+<input id="at" aria-describedby="current" type="range" min="0" max="960" step="1" value="64">
+<span aria-hidden="true" id="position"></span>
+</div>
+<div class="move">
+<button id="prev">← Previous arrival</button><button id="next">Next arrival →</button>
+<label><input type="checkbox" id="full"> All 48 s</label>
+<label><input type="checkbox" id="stud"> Stud</label>
+</div>
+<p id="chart-note"></p>
+</div>
+<div class="readout">
+<div id="decision" role="status" aria-atomic="true"><p class="label" id="issue"></p><h2 id="status"></h2><p id="why"></p></div>
+<dl class="measures" id="current"></dl>
+<p class="jump-links"><a id="direct" href="align.html">Inspect this capture →</a> <a href="#loss">Withhold a packet ↓</a></p>
+</div>
+</div>
+<div class="takeaway"><strong id="comparison"></strong><p id="detail"></p></div>
+<div class="print-only worksheet"><h3>Make the decision</h3><p>Which information was available at the issue? Identify one value used only to evaluate the result.</p></div>
+</section>
+<section id="delivery" aria-labelledby="delivery-title">
+<p class="label">Packet order</p><h2 id="delivery-title">Which measurement arrived first?</h2>
+<div id="route">
+<div class="pair">
+<div>
+<p>Follow the lines from capture to scheduled arrival. Horizontal position gives rank among these five packets. Read the numbers for ticks. Dashed lines mark a missing or out-of-range delivery.</p>
+<svg id="order" aria-hidden="true"></svg>
+<p id="order-note"></p>
+</div>
+<div>
+<table id="nearby"><caption>Local schedule in delivery order</caption>
+<thead><tr><th scope="col">Capture</th><th scope="col">Due</th><th scope="col">Decision</th><th scope="col">Active</th></tr></thead>
+<tbody id="deliveries"></tbody></table>
+<p>Choose a due tick to inspect it. Active gives the latest accepted capture after that issue. Even captures outside these five can affect it. A dash means no issue in range. <strong>I</strong> means the identity map.</p>
+</div></div>
+</div>
+<p id="raw-note" hidden>Raw odometry has no survey packets. Select landmarks above to investigate the delivery schedule.</p>
+<section id="record" aria-labelledby="record-title">
+<h3 id="record-title">All 961 issues · 20 Hz</h3>
+<div class="pair">
+<div><dl class="measures" id="peaks"></dl>
+<div class="peak-jumps"><button id="peak">Issued peak</button><button id="both">Either side</button><button id="target">Stud peak</button></div>
+</div>
+<div><p id="received"></p><dl class="measures" id="counts"></dl></div>
+</div>
+<p class="note">The stud is an ideal query transformed by the active map, including when hidden. Its XY error isolates map drift. The replay does not attempt to detect a hidden stud.</p>
+</section>
+<div class="print-only worksheet"><h3>Audit a peak</h3><p>Would you report the largest issued error or the maximum on either side of an update? Name the consumer of that measurement.</p></div>
+</section>
+<section id="loss" aria-labelledby="loss-title">
+<p class="label">Controlled comparison</p><h2 id="loss-title">What if one measurement never arrived?</h2>
+<p>Remove one scheduled capture. Both runs keep the same camera path, noise and future delivery times. Watch for a different decision on a <em>later arrival</em>.</p>
+<div class="omit-tools">
+<label>Withhold capture<select id="omit"><option value="">None · intact run</option></select></label>
+<button id="example">Try losing capture 40</button>
+<button id="restore">Restore all</button>
+</div>
+<p id="loss-result" role="status"></p>
+<div id="paired" hidden>
+<table><caption id="pair-title"></caption>
+<thead><tr><th scope="col">At this issue</th><th scope="col">Intact</th><th scope="col">Withheld</th></tr></thead>
+<tbody id="difference"></tbody></table>
+<p id="join-note"></p>
+<div class="loss-jumps"><button id="first">First changed stamp</button><button id="altered">Changed decision</button><button id="rejoin">First reunion</button></div>
+</div>
+<p id="practice">Predict the first affected issue with front pads, the post check, burst delivery, lag 4 and zero noise. Now change only the landmarks to the carrier. Do the runs agree again at the same tick?</p>
+</section>
+<section class="reproduce" aria-labelledby="lab-title">
+<div><h3 id="lab-title">Keep the evidence</h3><p>Download this full-precision log and check it with audit.py in the <a href="registration.zip" download="registration.zip">Python kit</a>. Use one file per run.</p>
+<div class="exports"><button id="csv">Current CSV ↓</button><button id="intact">Intact CSV ↓</button><a id="permalink" href="replay.html">Link to this issue</a></div></div>
+<div><h3>Reproduce the current issue</h3><pre id="cli"></pre><pre id="audit-cli"></pre>
+<p>Complete fit.py for measured replays. The audit works before you implement the fit. Put the downloaded files beside audit.py with the names shown.</p></div>
+</section>
+<div class="print-only worksheet"><h3>Report the intervention</h3><p>Give the two denominators for comparing the runs. Does agreement imply an accurate camera pose?</p></div>
+</div>
+<article id="method">
+<p class="label">Lab notes · Arrival and acceptance</p>
+<h2>Keep the map on the right clock</h2>
+<p>Start with <a href="align.html">a direct planar fit</a> and the distinction between object motion and camera motion. By the end, you should be able to reconstruct the map active at an issue, evaluate an update using a held-out query and predict which later decisions a lost packet can change.</p>
+<h3>1 · Capture, delivery and issue</h3>
+<p>The simulation repeats 81 poses of the hinged carrier in alternating directions. Twelve traversals give ticks 0 through 960 at 20 Hz. A camera pose is issued every tick. The clip can go backward while the clock and odometry drift keep advancing. These 961 queries are correlated.</p>
+<p>Capture a packet at s = 0, 20, …, 960. Its delivery time is s plus the base lag. Burst mode adds 28 ticks to captures 20, 80, 140 and so on. With lag 4, captures 0, 20 and 40 arrive at 4, 52 and 44. The estimator sees each packet only at delivery.</p>
+<h3>2 · Use one current query</h3>
+<p>Start with identity and no accepted stamp. At issue n, keep the old map if no packet arrives. Otherwise reject stale captures at or before the last accepted stamp, unusable geometry and fits with landmark RMS above 2 mm, in that order. The post rule also rejects a control error above 8 mm. Only acceptance replaces the map and stamp. These are teaching thresholds.</p>
+<div class="math">Before = ‖H<sub>old</sub>(qₙ) − xₙ‖<br>Issued = ‖H<sub>active</sub>(qₙ) − xₙ‖<br>Age = n − last accepted capture</div>
+<p>Both errors compare the same raw camera qₙ to its true coordinate xₙ. The prior map acts on the current query. The preceding issue used a different query. Age is unavailable before the first acceptance.</p>
+<aside><strong>Work one delivery.</strong> With the moving pair and zero noise, capture 60 has zero fit residual to rounding. At issue 64 the active map from 40 gives 2.8621 mm camera error. Installing the proposal gives 288.0870 mm. The post misses by 164.7601 mm at capture. The post rule retains 40, so age is 24 ticks or 1.2 seconds. Neither policy uses the true camera error to decide.</aside>
+<h3>3 · Challenge the rule</h3>
+<p>With the same pair, zero noise and burst delivery, try the post rule. Capture 220 fails at issue 224. Capture 200 then arrives at 232. The last acceptance is 120. Explain why the older packet still qualifies, and why a packet at 52 can be stale under the very same rule. Never revise earlier issued outputs.</p>
+<p>Read <a href="https://arxiv.org/html/2603.03269v1">LoGeR, Figure 2 and Section 4</a>. Which parts carry local information and longer-term context? Propose a boundary and drift evaluation in one coordinate system. This synthetic control uses surveyed landmarks and explicit delivery delays. It runs no learned model.</p>
+<h3 id="code">4 · Audit a route</h3>
+<p>Use Python 3.9 or newer. Extract the entire kit. Start with the raw demo. Read README.md, implement fit.py and run the checks before the measured replay. Use section 6 for the optional omission study.</p>
+<pre>python3 replay.py
+python3 checks.py
+python3 replay.py --group case --noise 0 --at 64</pre>
+<a class="download" href="registration.zip" download="registration.zip">Download lab 04 · ZIP ↓</a>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#registration">Return to the case study</a></footer>
+</body></html>

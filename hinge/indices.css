@@ -1,0 +1,141 @@
+#study{font-size:15px}
+.frames,.choose-ray,.reference,.history-layout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.viewer{padding:16px 18px 12px}
+.shot{min-width:0}
+.telemetry span{color:var(--orange)}
+.shot p{font-size:14px;line-height:1.45}
+.shot input,#time,#a{width:100%;margin:2px 0;height:36px}
+.shot input,#time{accent-color:#92e4d6}
+.shot input:focus-visible,#time:focus-visible{outline-color:#ffbe80}
+.legend{gap:4px 22px;border-top:1px solid #475b6c;padding-top:6px;margin-top:12px}
+.legend span:nth-child(3) i{color:#ffa7f2}
+#cursor{color:white;margin:0}
+.choose-ray,.reference{grid-template-columns:minmax(0,1.5fr) minmax(310px,1fr);align-items:center;gap:26px;margin:20px 0}
+#identity{color:var(--teal);font-size:14px;margin-top:5px}
+#ray{display:grid;grid-template-columns:1fr 1fr auto}
+#ray input{max-width:none}
+#ray label{min-width:0}
+#ray button{min-height:42px}
+.reference{border-top:1px solid var(--line);padding-top:22px}
+#study h2{font-size:1.58rem;margin-bottom:8px}
+.axes label,.plot label{display:flex;gap:5px;flex-wrap:wrap;justify-content:space-between;font-weight:630;font-size:15px}
+.axes label span,.plot label span{font:600 14px/1.5 var(--mono)}
+.axes label span{color:var(--teal)}
+#xyz th span{font:14px var(--mono);margin-left:8px}
+#xyz tr:nth-child(2){background:#dbeee9}
+#scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#scores div{background:#e9efef;padding:14px}
+#scores dd{text-align:left;font-size:clamp(16px,2.1vw,23px);font-weight:630;color:var(--teal)}
+#outcome{margin:14px 0}
+#evidence p,#replicate p{margin-top:10px}
+.profile{margin:30px 0 16px;padding-top:24px;border-top:1px solid var(--line)}
+.profile>p{margin-bottom:15px;max-width:72ch}
+.history-layout{grid-template-columns:minmax(0,1.55fr) minmax(280px,1fr);gap:24px;margin-bottom:16px;align-items:center}
+.plot{padding:14px 20px 9px;background:var(--night);color:white;border-radius:7px}
+#curve{display:block;width:100%;cursor:crosshair}
+.plot-key{display:flex;gap:10px 20px;flex-wrap:wrap;justify-content:center;font-size:14px;font-weight:600;margin-bottom:12px}
+.plot-key span:first-child{color:#6be4d1}
+.plot-key span+span{color:#ffb27e}
+.plot-key span:before{content:"";display:inline-block;width:23px;margin-right:6px;border-top:3px solid;vertical-align:middle}
+.plot-key span+span:before{border-top-style:dashed}
+.interpret p{margin:10px 0}
+.interpret button{margin:2px 3px 5px 0}
+.table-wrap{overflow:auto;max-height:345px}
+.table-wrap thead{position:sticky;top:0}
+#ledger [aria-current=true]{background:#13595b;color:white}
+pre{font:14px/1.65 var(--mono);background:#e5efed;padding:12px;overflow-wrap:anywhere;white-space:pre-wrap}
+#replicate pre{background:white;margin-bottom:0}
+@media(max-width:960px){
+ .frames{gap:13px}
+ .viewer{padding:12px}
+ .reference,.choose-ray{gap:16px}
+ #scores div{padding:9px}
+}
+@media(max-width:800px){
+ .choose-ray,.reference,.history-layout{grid-template-columns:100%;gap:12px}
+ .jumps button{flex-basis:29%}
+ .legend{gap:0 14px}
+ #ray{max-width:450px}
+ .telemetry{font-size:11px}
+}
+@media(max-width:620px){
+ .frames{grid-template-columns:100%;gap:17px}
+ .viewer{padding:12px}
+ .legend{font-size:13px;column-gap:12px}
+ #scores{grid-template-columns:100%;gap:5px}
+ #scores div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+ #scores dt{font-size:14px}
+ #scores dd{font-size:15px}
+ #xyz th span{display:block;font-size:12px;margin:0}
+ th,td{padding:7px 3px}
+ table{font-size:13px}
+ .plot{padding:12px 10px 7px}
+ #curve text{font-size:20px}
+ .plot label,.plot-key,.plot label span{font-size:13px}
+ pre{font-size:13px}
+ #records{padding:10px}
+}
+@media(max-width:380px){
+ .jumps button{font-size:13px}
+ #ray{grid-template-columns:1fr 1fr}
+ #ray button{grid-column:1/-1}
+ #answers td{font-size:12px}
+ #answers th,#answers td{padding-inline:2px}
+}
+@media print{
+ :focus-visible{outline:none!important;box-shadow:none!important}
+ .intro .label,.intro>p,.choose-ray,#evidence,#records,#replicate,.axes,.interpret button,.plot label,input[type=range],.hc-cursor{display:none!important}
+ #study{font-size:9.2pt;line-height:1.33}
+ .intro{padding-bottom:4pt}
+ h1{font-size:20pt}
+ .viewer{padding:0}
+ .telemetry{margin-bottom:3pt}
+ .telemetry span{color:var(--ink)}
+ .frames{grid-template-columns:1fr 1fr;gap:10pt}
+ .shot p{margin-top:2pt;font-size:9pt}
+ #study h2{font-size:13pt;margin:0 0 3pt}
+ .reference,.profile{display:block;margin:8pt 0;padding-top:6pt}
+ #scores{grid-template-columns:repeat(3,minmax(0,1fr));gap:8pt}
+ #scores div{display:block;padding:4pt;border:1px solid var(--line)}
+ #scores dd{font-size:10pt}
+ #outcome{margin:5pt 0}
+ #answers{font-size:9pt;margin:5pt 0}
+ #xyz th span{display:inline;font-size:9pt}
+ #answers th,#answers td{padding:2pt}
+ .profile>p{display:none}
+ .history-layout{grid-template-columns:1.25fr 1fr;gap:10pt;margin:0}
+ .plot{padding:5pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .plot-key{margin:0;font-size:8pt}
+ #here{font-size:11pt}
+ .interpret p{margin-bottom:0}
+ #main:has(#study:not([hidden])) article{break-before:page}
+ #main:has(#study[hidden]) article>.label{display:none}
+ article{font-size:10pt;line-height:1.28}
+ article h2{font-size:16pt;margin:4pt 0 6pt}
+ article h3{font-size:12pt;margin:9pt 0 4pt}
+ article p:not(.label){margin-bottom:6pt}
+ .math,pre{font-size:9pt;line-height:1.32;margin:5pt 0;padding:5pt}
+ .download{display:none}
+}
+
+.cycle{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,31%);gap:16px 32px;align-items:center;margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
+.cycle p+p,.cycle details p{margin-top:10px}
+#cycle-result{font-weight:580;color:#14595a}
+.cycle-plot{padding:14px;background:#0c1928;color:white;border-radius:7px}
+#zoom{width:100%;display:block}
+#vector{font-size:14px}
+.round-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:15px}
+#reverse-reason:not(:empty){margin-top:6px;font-size:14px}
+#challenge{grid-column:1/-1}
+@media(max-width:730px){
+ .cycle{grid-template-columns:100%}
+ .cycle-plot{width:100%;max-width:370px}
+}
+@media print{
+ .cycle{display:block;margin-top:6pt;padding-top:6pt}
+ .cycle-plot,.round-actions,#reverse-reason,#challenge{display:none!important}
+ .cycle p+p{margin-top:3pt}
+ .cycle>div>p:first-of-type{display:none}
+}
+
+@media print{.next-practical{display:none}}

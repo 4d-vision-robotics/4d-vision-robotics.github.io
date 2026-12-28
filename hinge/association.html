@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Would you take this match? · 4D Vision for Robotics</title>
+<meta name="description" content="Try a tracking decision using anonymous 3D measurements. Change one action, replay the sequence and inspect its consequences.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="matcher.css">
+<script defer src="model.js"></script>
+<script defer src="association.js"></script>
+<script defer src="detection-view.js"></script>
+<script defer src="matcher.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<nav aria-label="Tracking workshop">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="indices.html">Pointmaps</a>
+<a href="#method">Method</a>
+<a href="#python">Python lab</a>
+</nav>
+</header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 03 · Tracking decisions</p><h1>Would you take this match?</h1></div>
+<p>Follow one landmark through a moving scene. Choose a detection or skip this frame. Replay the rest of the sequence to see how one choice changes the track.</p>
+</div>
+<p id="fallback">To make a decision on screen, enable JavaScript. Read the <a href="#method">worked example</a> or try it offline in Python.</p>
+<section id="work" aria-label="Single-frame intervention" hidden>
+<div class="jumps" role="group" aria-label="Worked scenarios">
+<button data-case="0"><b>01</b> Return</button>
+<button data-case="1"><b>02</b> Slope</button>
+<button data-case="2"><b>03</b> Rim</button>
+<button data-case="3"><b>04</b> Wider gate</button>
+<button data-case="4"><b>05</b> Deck</button>
+<button data-case="5"><b>06</b> Last frame</button>
+</div>
+<div class="settings">
+<label>Target<select id="target">
+<option value="stud">Outer stud</option><option value="inner">Inner mark</option><option value="rim">Lid rim</option>
+<option value="base">Base front</option><option value="deck">Deck mark</option><option value="post">Post</option><option value="anchor">Table anchor</option>
+</select></label>
+<label>Coordinates<select id="basis"><option value="base">Base</option><option value="world">World</option><option value="camera">Camera</option></select></label>
+<label>Forecast<select id="law"><option value="hold">Hold</option><option value="slope">Slope</option></select></label>
+<label>Gate <span id="limit"></span><input id="gate" type="range" min="1" max="80" value="20" aria-describedby="rule"></label>
+</div>
+<p class="print-only" id="context"></p>
+<div class="bench">
+<section class="viewer" aria-label="Detector and forecast">
+<div class="telemetry"><span id="clock"></span><span id="seed"></span></div>
+<div id="scene">
+<canvas width="640" height="432" aria-hidden="true"></canvas>
+<svg viewBox="0 0 640 432" role="img" aria-label="Numbered measurements and predicted image position" aria-describedby="location options"></svg>
+<span role="status"></span>
+</div>
+<div class="transport">
+<button type="button" id="back" aria-label="Previous scored frame">−1</button>
+<label for="frame" class="sr">Decision frame</label>
+<input id="frame" type="range" min="1" max="80" value="10">
+<button type="button" id="forward" aria-label="Next scored frame">+1</button>
+</div>
+<p id="location"></p>
+</section>
+<section class="choices" aria-labelledby="decide">
+<h2 id="decide">Choose one row</h2>
+<p id="rule">The automatic rule takes the closest 3D point within the gate. The row numbers apply only to this frame. Choose a row or skip once, then see the identities.</p>
+<table id="options">
+<caption>Anonymous detections · gap to forecast</caption>
+<thead><tr><th scope="col">Row</th><th scope="col">u px</th><th scope="col">v px</th><th scope="col">z mm</th><th scope="col">Gap mm</th></tr></thead>
+<tbody id="candidates"></tbody>
+</table>
+<div class="actions">
+<button id="skip" aria-pressed="false">Skip update</button>
+<button id="accept">Use auto rule</button>
+<button id="reset" hidden>Hide result</button>
+</div>
+<p id="decision" role="status" aria-atomic="true"></p>
+<a id="jump" hidden href="#trial">Inspect the replay ↓</a>
+</section>
+</div>
+<section class="print-only worksheet"><h3>Reconstruct the decision</h3>
+<p id="print-past"></p>
+<p>Compute the forecast in model coordinates.</p>
+<p>Identify the nearest row. State whether it passes the gate and why.</p>
+<p id="worksheet-end"></p></section>
+<details id="math">
+<summary id="past">Check the forecast before deciding</summary>
+<p id="memory"></p><pre id="equation"></pre>
+<div class="scroll" tabindex="0" role="region" aria-label="Coordinates used for association">
+<table><caption id="units"></caption>
+<thead><tr><th scope="col">Record</th><th scope="col">x</th><th scope="col">y</th><th scope="col">z</th></tr></thead>
+<tbody id="vectors"></tbody></table>
+</div>
+<p id="gap"></p>
+</details>
+<section id="trial" aria-labelledby="effect" hidden>
+<p class="label">After the decision</p>
+<h2 id="effect">What changed downstream?</h2>
+<p id="identity"></p><p id="automatic"></p>
+<div class="difference">
+<div><h3>Automatic rule</h3><p id="ordinary"></p></div>
+<div><h3>Your trial</h3><p id="edited"></p></div>
+</div>
+<p id="conclusion"></p>
+<div class="timeline">
+<div class="telemetry"><span>Two runs · same sequence</span><span id="range"></span></div>
+<div class="timeline-scroll" tabindex="0" role="region" aria-label="Scored timeline"><svg id="strip" viewBox="0 0 860 158" role="img" aria-label="Automatic and edited sequence" aria-describedby="conclusion paired"></svg></div>
+<div class="legend"><span>✓ Correct</span><span>× Wrong</span><span>– Miss</span><span>! False</span><span>· Quiet</span></div>
+<label for="audit-time">Inspect frame <span id="cursor-read"></span></label>
+<input type="range" id="audit-time" min="10" max="80" value="10">
+<p id="sample" role="status"></p>
+</div>
+<p id="paired"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Matched trial results">
+<table id="comparison">
+<caption id="totals"></caption>
+<thead><tr><th scope="col">Scored frames</th><th scope="col">Automatic</th><th scope="col">Your trial</th></tr></thead>
+<tbody id="counts"></tbody></table>
+</div>
+<details id="all"><summary>Inspect every frame in this trial</summary>
+<div class="scroll limit" tabindex="0" role="region" aria-label="Frame-level trial records">
+<table><caption>Accepted identities and pre-update errors in mm</caption>
+<thead><tr><th scope="col">Frame</th><th scope="col">Target</th><th scope="col">Auto</th><th scope="col">Trial</th><th scope="col">Auto error</th><th scope="col">Trial error</th></tr></thead><tbody id="ledger"></tbody></table>
+</div>
+</details>
+<h3>Reproduce your intervention</h3>
+<p>Run this inside the extracted lab after finishing <code>track.py</code>. The initial summary covers all six original methods. The trial block at the end uses these two runs only.</p>
+<pre id="command"></pre>
+<p class="trace-link"><a href="coverage.html">Compare six models and sweep the gate →</a></p>
+<p id="comparison-note">A forced row may lie outside the gate. Once identities have been revealed, use edits to investigate sensitivity. They cannot establish automatic performance.</p>
+</section>
+</section>
+<article id="method">
+<p class="label">Worked example · outer stud</p>
+<h2>When the closest point belongs to something else</h2>
+<p>After frame 4 a moving mark passes behind a post. Frames 5 through 9 offer no direct observation of it. A detector returns several points at frame 10. Can we use the last two records to find the mark again?</p>
+<h3>1 · Lift each measurement into a common basis</h3>
+<p>Every visible landmark supplies a calibrated measurement (u, v, z), with optical depth z in mm. Rows are sorted by image coordinates, so a row number has no persistent identity. Let Cₖ and Bₖ map the current camera and model coordinates into the table world. Lift each candidate into the chosen basis with</p>
+<div class="math">q = ((u − 159.5)/330, (v − 107.5)/330, 1)<br>x = Bₖ⁻¹ Cₖ (z q)</div>
+<p>For world coordinates Bₖ is the identity. For the moving base or camera it changes with time. Extrapolating in these axes assumes a particular relative motion. A point bolted to the base stays constant in base coordinates. An opening lid violates that model.</p>
+<h3>2 · Propagate the accepted records</h3>
+<p>Given positions A and B at accepted frames i and j, hold predicts B. Slope predicts B + (k − j)(B − A)/(j − i). Both use the last record alone at initialization. At 20 Hz, a gap of six frames represents 0.30 s. A rejected detection leaves the previous timestamps untouched.</p>
+<p>In base coordinates the stud’s last measurements at 3 and 4 are approximately (60, −35.777, 45.505) and (60, −35.564, 47.433) mm. Hold reuses the second. Slope carries it forward by six increments to (60, −34.284, 59.003) mm.</p>
+<h3>3 · Compare distance to the forecast with error to truth</h3>
+<p>Choose the closest 3D row if its gap is at most 20 mm. Exact ties go to the lower index. The hold forecast is 15.624 mm from the deck and 22.164 mm from the stud. Choosing the deck makes a 37.766 mm error to the requested point. At frame 11 the deck is still in the same base coordinates. Its gap is effectively zero while the target error is 42.955 mm. Slope chooses the stud at frame 10. Neither model receives true identities to guide the next update.</p>
+<h3 id="python">Test a different action</h3>
+<p>Extract the lab into a new folder. Run the demo with Python 3.9 or later, then complete the three functions in <code>track.py</code> using the README. Repeat the last line with <code>skip</code> in place of <code>2</code>. Compare the next forecast and the next chosen row.</p>
+<pre>python3 follow.py
+python3 checks.py
+python3 follow.py --compare --target stud --gate 20 --at 10 --explain base-hold --try-row 2</pre>
+<p class="trace-link"><a href="coverage.html">Next · Compare coverage across models →</a></p>
+<a class="download" download="correspondence.zip" href="correspondence.zip">Download lab 03 · ZIP ↓</a>
+<p>Read <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Figure 3</a>. Which observation would distinguish correspondence from a new geometric sample? This synthetic example uses an ideal visible-point detector and exact poses. It does not run the paper’s model.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#correspondence">Return to the case study</a></footer>
+</body></html>
