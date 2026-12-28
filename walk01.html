@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walkthrough 01 · From pixels to robot coordinates | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="walk.css"></head>
+<body><a href="#main" class="skip">Skip to walkthrough</a>
+<header><div class="shell"><a href="index.html#course">4D Vision for Robotics</a>
+<a href="01.html">Lesson 01 notes <span aria-hidden="true">↗</span></a></div></header>
+<main id="main" class="shell">
+<h1>Walkthrough 01 · From pixels to robot coordinates</h1>
+<nav aria-label="Walkthrough controls" hidden>
+<button type="button" id="prev">← Previous</button>
+<output id="count" aria-live="polite">1 of 8</output>
+<button type="button" id="next">Next →</button>
+<button type="button" id="mode">Read all</button>
+</nav>
+<div class="meter" hidden></div>
+<noscript><p>Read all eight steps in sequence. Open each explanation after making your prediction.</p></noscript>
+<details class="contents"><summary>Jump to a step</summary><ol><li><a href="#step-1">One pixel, two possible targets</a></li><li><a href="#step-2">Undo the camera’s pixel coordinates</a></li><li><a href="#step-3">A range sensor measures the slanted side</a></li><li><a href="#step-4">Rotate the point, then place the camera</a></li><li><a href="#step-5">A correct pose at the wrong instant</a></li><li><a href="#step-6">Two lenses pass the same round trip</a></li><li><a href="#step-7">Which marks can change the fit?</a></li><li><a href="#step-8">Take the camera beyond its calibration board</a></li></ol></details>
+<section class="step" id="step-1" aria-labelledby="title-1">
+<div class="step-top">
+<p class="kicker">01 / 01 &nbsp;·&nbsp; The inverse problem</p>
+<h2 id="title-1" tabindex="-1">One pixel, two possible targets</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-1" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-1">Point A has depth 2 m and lateral offset 0.2 m. Point B has depth 4 m and offset 0.4 m. Both lie on one ray. The axes use different scales.</title><text x="26" y="30" fill="#466376" text-anchor="start" font-size="19" font-weight="480">X (m)</text><text x="455" y="30" fill="#466376" text-anchor="end" font-size="17" font-weight="480">camera frame</text><path d="M55 47 L55 249" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="55" y="274" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">0</text><path d="M149 47 L149 249" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="149" y="274" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">1</text><path d="M243 47 L243 249" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="243" y="274" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">2</text><path d="M337 47 L337 249" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="337" y="274" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">3</text><path d="M431 47 L431 249" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="431" y="274" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">4</text><path d="M55 245 L449 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="251" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0.0</text><path d="M55 160 L449 160" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="166" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0.2</text><path d="M55 75 L449 75" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="81" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0.4</text><path d="M55 245 L451 245" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M451 245 L442.13005077220714 249.61779175541483" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M451 245 L442.13005077220714 240.38220824458517" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M55 245 L55 49" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M55 49 L59.61779175541483 57.869949227792844" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M55 49 L50.38220824458517 57.869949227792844" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><text x="407" y="300" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Depth Z (m)</text><path d="M55 245 L431 75" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="55" cy="245" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><circle cx="243" cy="160" r="7" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="431" cy="75" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="236" y="140" fill="#ad4016" text-anchor="middle" font-size="21" font-weight="650">A</text><text x="407" y="64" fill="#ad4016" text-anchor="middle" font-size="21" font-weight="650">B</text><text x="65" y="298" fill="#102d43" text-anchor="start" font-size="17" font-weight="480">Pinhole</text><path d="M243 169 L243 245" fill="none" stroke="#ad4016" stroke-width="2" stroke-dasharray="4 5"/><path d="M431 84 L431 245" fill="none" stroke="#ad4016" stroke-width="2" stroke-dasharray="4 5"/></svg>
+<figcaption>Point A has depth 2 m and lateral offset 0.2 m. Point B has depth 4 m and offset 0.4 m. Both lie on one ray. The axes use different scales.</figcaption>
+</figure>
+<div class="reason">
+<p>A wrist camera sees a mark at column 370. The principal column is 320 and the focal length is 500 px. The horizontal offset tells us a ratio.</p>
+<p class="math">X / Z = (370 − 320) / 500 = 0.10</p>
+<p class="question">A detector identifies the correct pixel. Can you send the robot a unique lateral position?</p>
+<details><summary>Check your reasoning</summary><p>Both candidates project to column 370. At an aligned camera center of 0.3 m their world x positions are 0.5 m and 0.7 m. A calibrated depth measurement or another view with known baseline and a valid match could resolve the ambiguity.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>A grasp point lies on this ray. A depth sensor bounds Z between 1.8 and 2.2 m. Is the entire lateral interval inside a gripper window of 0.20 ± 0.015 m?</p>
+<details><summary>Compare your result</summary><p>X = 0.10Z spans 0.18 to 0.22 m. Each endpoint exceeds the allowed deviation by 5 mm. The central estimate fits, but the bound does not certify the grasp.</p></details>
+</div>
+<a class="try" href="01.html#explore">Compare depths in the model <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">Step 2 →</a></div>
+</section>
+<section class="step" id="step-2" aria-labelledby="title-2">
+<div class="step-top">
+<p class="kicker">01 / 02 &nbsp;·&nbsp; Intrinsics</p>
+<h2 id="title-2" tabindex="-1">Undo the camera’s pixel coordinates</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-2" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-2">The mark is 50 pixels right of the principal point and 25 pixels above it. The positive row direction points down.</title><rect x="38" y="38" width="405" height="225" rx="2" fill="#fff" stroke="#8fa8b4"/><path d="M71 40 L71 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M104 40 L104 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M137 40 L137 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M170 40 L170 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M203 40 L203 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M236 40 L236 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M269 40 L269 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M302 40 L302 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M335 40 L335 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M368 40 L368 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M401 40 L401 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M434 40 L434 261" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 54 L442 54" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 87 L442 87" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 120 L442 120" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 153 L442 153" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 186 L442 186" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 219 L442 219" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M40 252 L442 252" fill="none" stroke="#dfebec" stroke-width="1" stroke-dasharray="none"/><path d="M118 163 L423 163" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M423 163 L414.13005077220714 167.61779175541483" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M423 163 L414.13005077220714 158.38220824458517" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M184 62 L184 246" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M184 246 L179.38220824458517 237.13005077220717" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M184 246 L188.61779175541483 237.13005077220717" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M184 163 L316 163" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><path d="M316 163 L316 97" fill="none" stroke="#ad4016" stroke-width="4" stroke-dasharray="none"/><circle cx="184" cy="163" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="316" cy="97" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="233" y="190" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">+50 px</text><text x="330" y="137" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">−25 px</text><text x="173" y="148" fill="#035f87" text-anchor="end" font-size="17" font-weight="480">(320, 240)</text><text x="317" y="76" fill="#ad4016" text-anchor="middle" font-size="18" font-weight="650">(370, 215)</text><text x="415" y="190" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">u</text><text x="205" y="244" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">v</text><text x="240" y="293" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Rectified image · local crop</text></svg>
+<figcaption>The mark is 50 pixels right of the principal point and 25 pixels above it. The positive row direction points down.</figcaption>
+</figure>
+<div class="reason">
+<p>Now use row 215 with a principal row of 240. The optical axes point right, down and forward. Use focal lengths of 500 px in both directions and optical depth Z = 2 m.</p>
+<p class="math">d = (50/500, −25/500, 1)
+P = Z d = (0.20, −0.10, 2) m</p>
+<p class="question">Why is the second component negative, and what changes if the row is 240?</p>
+<details><summary>Check your reasoning</summary><p>A smaller row is above the principal point, giving negative camera Y. At row 240, Y becomes zero. X and Z stay fixed in this rectified model. The command-line camera example uses that central row.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>The image is cropped by 40 columns on the left and 15 rows at the top. For the pixel (370, 215), principal point (320, 240) and f = 500 px, what changes in the 2 m reconstruction?</p>
+<details><summary>Compare your result</summary><p>Use (330, 200) and (280, 225). The offsets remain (50, −25) px, so the point stays at (0.20, −0.10, 2) m. A crop without resizing leaves f unchanged.</p></details>
+</div>
+<a class="try" href="01.html#theory">Follow the matrix derivation <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-1">← Step 1</a><a href="#step-3">Step 3 →</a></div>
+</section>
+<section class="step" id="step-3" aria-labelledby="title-3">
+<div class="step-top">
+<p class="kicker">01 / 03 &nbsp;·&nbsp; Depth conventions</p>
+<h2 id="title-3" tabindex="-1">A range sensor measures the slanted side</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-3" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-3">The horizontal leg is 2 m of optical depth. The vertical leg is 1.5 m of camera X. The slanted segment has length 2.5 m.</title><path d="M81 249 L81 47" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M81 249 L353 249" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><polyline points="81.000,68.000 323.000,68.000 323.000,249.000" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><polyline points="310.000,68.000 310.000,81.000 323.000,81.000" fill="none" stroke="#035f87" stroke-width="2" stroke-dasharray="none"/><path d="M81 249 L323 68" fill="none" stroke="#ad4016" stroke-width="4" stroke-dasharray="none"/><circle cx="81" cy="249" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><circle cx="323" cy="68" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="204" y="49" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Z = 2.0 m</text><text x="338" y="157" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">X = 1.5 m</text><text x="240" y="201" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">ρ = 2.5 m</text><text x="81" y="278" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">Camera</text><text x="337" y="63" fill="#ad4016" text-anchor="start" font-size="22" font-weight="650">P</text><text x="443" y="278" fill="#466376" text-anchor="end" font-size="16" font-weight="480">top view</text></svg>
+<figcaption>The horizontal leg is 2 m of optical depth. The vertical leg is 1.5 m of camera X. The slanted segment has length 2.5 m.</figcaption>
+</figure>
+<div class="reason">
+<p>Use a new horizontal ray with slope 0.75. A range device reports ρ = 2.5 m from the camera center to the target. The ray vector has length 1.25.</p>
+<p class="math">d = (0.75, 0, 1)
+P = ρ d / ‖d‖ = (1.5, 0, 2) m</p>
+<p class="question">What lateral error follows from using the range as optical depth?</p>
+<details><summary>Check your reasoning</summary><p>Multiplying 0.75 by 2.5 gives 1.875 m. The lateral error is +0.375 m. Both points have the same X/Z, so comparing their projected pixels misses the error. An on-axis test would also miss the convention mismatch.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>A second ray is d = (0.6, 0.8, 1). With range 2√2 m, how large is the optical depth? Find the vertical error if the range is used as depth.</p>
+<details><summary>Compare your result</summary><p>The norm is √2. Depth is 2 m and Y is 1.6 m. The incorrect Y is 1.6√2 m, an excess of about 0.663 m. The error has the sign of this ray’s vertical component.</p></details>
+</div>
+<a class="try" href="01.html#theory">Review range normalization <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">← Step 2</a><a href="#step-4">Step 4 →</a></div>
+</section>
+<section class="step" id="step-4" aria-labelledby="title-4">
+<div class="step-top">
+<p class="kicker">01 / 04 &nbsp;·&nbsp; Extrinsics</p>
+<h2 id="title-4" tabindex="-1">Rotate the point, then place the camera</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-4" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-4">The point starts at camera (0.2, 0, 2) m. A quarter turn takes the forward component to the right and the lateral component to negative world Z. C is the translated origin.</title><text x="25" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Same point, two coordinate systems</text><path d="M240 51 L240 267" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><path d="M55 211 L203 211" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M203 211 L194.13005077220717 215.61779175541483" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M203 211 L194.13005077220717 206.38220824458517" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M55 211 L55 56" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M55 56 L59.61779175541483 64.86994922779284" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M55 56 L50.38220824458517 64.86994922779284" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M55 211 L68 81" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="68" cy="81" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="55" cy="211" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><text x="80" y="88" fill="#035f87" text-anchor="start" font-size="21" font-weight="650">P</text><text x="44" y="65" fill="#466376" text-anchor="end" font-size="19" font-weight="480">Z</text><text x="198" y="236" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">X</text><text x="120" y="282" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Camera axes</text><path d="M272 175 L456 175" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M456 175 L447.13005077220714 179.61779175541483" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M456 175 L447.13005077220714 170.38220824458517" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M272 175 L272 55" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M272 55 L276.6177917554148 63.869949227792844" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M272 55 L267.3822082445852 63.869949227792844" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><text x="282" y="65" fill="#466376" text-anchor="start" font-size="19" font-weight="480">Z</text><text x="453" y="158" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">X</text><path d="M272 175 L291.5 175" fill="none" stroke="#102d43" stroke-width="4" stroke-dasharray="none"/><circle cx="272" cy="175" r="4" stroke="#102d43" stroke-width="2" fill="#102d43"/><path d="M291.5 175 L421.5 188" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="291.5" cy="175" r="5" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="421.5" cy="188" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="288" y="207" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">C</text><text x="424" y="216" fill="#ad4016" text-anchor="middle" font-size="21" font-weight="650">P</text><text x="362" y="282" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">World axes</text><text x="359" y="107" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">+90° about Y</text></svg>
+<figcaption>The point starts at camera (0.2, 0, 2) m. A quarter turn takes the forward component to the right and the lateral component to negative world Z. C is the translated origin.</figcaption>
+</figure>
+<div class="reason">
+<p>Return to column 370 on the center row. The camera center C lies at world x = 0.3 m. Rotate camera coordinates by +90° around Y. Camera forward now points along world +X.</p>
+<p class="math">(X, Y, Z) → (Z, Y, −X)
+Pworld = (2.3, 0, −0.2) m</p>
+<p class="question">To recover camera coordinates, which operation must happen first?</p>
+<details><summary>Check your reasoning</summary><p>Subtract the world camera center, then apply the transpose rotation. This gives camera depth +2 m even though world Z is negative. Visibility uses camera depth. A direction vector rotates without a translation.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Keep this rotation. The camera center is (0.3, 0, 0) m. A world point is (1.8, −0.2, 0.4) m. What point should the camera measure? Check which side of its principal column it occupies.</p>
+<details><summary>Compare your result</summary><p>Subtract the center to get (1.5, −0.2, 0.4). Undo the rotation to get (−0.4, −0.2, 1.5) m. Positive depth and negative camera X put the projection on the left.</p></details>
+</div>
+<a class="try" href="mount.html">Investigate the wrist mount <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-3">← Step 3</a><a href="#step-5">Step 5 →</a></div>
+</section>
+<section class="step" id="step-5" aria-labelledby="title-5">
+<div class="step-top">
+<p class="kicker">01 / 05 &nbsp;·&nbsp; Synchronization</p>
+<h2 id="title-5" tabindex="-1">A correct pose at the wrong instant</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-5" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-5">The reported center is 0.280 m. At the exposure it has moved right to 0.300 m. The stale center is 20 mm too far left.</title><text x="22" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Pose timestamp</text><text x="240" y="79" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">50 ms</text><path d="M105 93 L375 93" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M105 83 L105 254" fill="none" stroke="#035f87" stroke-width="2" stroke-dasharray="5 5"/><circle cx="105" cy="156" r="7" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="105" y="58" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Reported pose</text><text x="105" y="281" fill="#035f87" text-anchor="middle" font-size="21" font-weight="650">0.280 m</text><path d="M375 83 L375 254" fill="none" stroke="#ad4016" stroke-width="2" stroke-dasharray="5 5"/><circle cx="375" cy="156" r="7" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="375" y="58" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Image</text><text x="375" y="281" fill="#ad4016" text-anchor="middle" font-size="21" font-weight="650">0.300 m</text><path d="M117 156 L363 156" fill="none" stroke="#006853" stroke-width="4" stroke-dasharray="none"/><path d="M363 156 L354.13005077220714 160.61779175541483" fill="none" stroke="#006853" stroke-width="4" stroke-dasharray="none"/><path d="M363 156 L354.13005077220714 151.38220824458517" fill="none" stroke="#006853" stroke-width="4" stroke-dasharray="none"/><text x="240" y="138" fill="#006853" text-anchor="middle" font-size="19" font-weight="480">+0.4 m/s</text><path d="M105 219 L375 219" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><text x="240" y="208" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">20 mm</text></svg>
+<figcaption>The reported center is 0.280 m. At the exposure it has moved right to 0.300 m. The stale center is 20 mm too far left.</figcaption>
+</figure>
+<div class="reason">
+<p>The camera translates along world +X at 0.4 m/s. The image exposure occurs 50 ms after the available pose sample. Assume a fixed orientation, constant velocity and negligible exposure duration.</p>
+<p class="math">ΔC = 0.4 m/s × 0.050 s = 0.020 m</p>
+<p class="question">What signed world-position error comes from adding the stale pose to a correct camera point?</p>
+<details><summary>Check your reasoning</summary><p>Estimated minus true position is −20 mm. Holding the camera still removes this translational timing effect. Reversing velocity reverses its sign. Check the clock offset before fitting a new camera calibration.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>A new camera moves along world x at −0.3 m/s. Its center report is 80 ms ahead of the exposure. Find the signed error. Could the sign alone prove a lag?</p>
+<details><summary>Compare your result</summary><p>The center used minus the correct center is −0.3 × 0.08 = −0.024 m. A stale center during positive motion could give the same sign. Check the clocks and velocity.</p></details>
+</div>
+<a class="try" href="shield.html#frames">Compare pose ages in a sequence <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-4">← Step 4</a><a href="#step-6">Step 6 →</a></div>
+</section>
+<section class="step" id="step-6" aria-labelledby="title-6">
+<div class="step-top">
+<p class="kicker">01 / 06 &nbsp;·&nbsp; Calibration evidence</p>
+<h2 id="title-6" tabindex="-1">Two lenses pass the same round trip</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-6" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-6">At five board marks, filled dots show residuals 101, 49, −1, −25 and −74 px at f = 250. Rings show 1, −1, −1, 0 and 1 px at f = 500. Marks are equally spaced by index.</title><text x="20" y="28" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Predicted − measured (px)</text><path d="M65 236.0 L454 236.0" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="55" y="242.0" fill="#466376" text-anchor="end" font-size="17" font-weight="480">-100</text><path d="M65 146.0 L454 146.0" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="55" y="152.0" fill="#466376" text-anchor="end" font-size="17" font-weight="480">0</text><path d="M65 56.0 L454 56.0" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="55" y="62.0" fill="#466376" text-anchor="end" font-size="17" font-weight="480">100</text><path d="M78 146 L78 55.099999999999994" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="78" cy="55.099999999999994" r="5" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M92 146 L92 145.1" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="92" cy="145.1" r="5" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="85" y="261" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">-0.4</text><path d="M163 146 L163 101.9" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="163" cy="101.9" r="5" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M177 146 L177 146.9" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="177" cy="146.9" r="5" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="170" y="261" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">-0.2</text><path d="M248 146 L248 146.9" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="248" cy="146.9" r="5" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M262 146 L262 146.9" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="262" cy="146.9" r="5" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="255" y="261" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">0</text><path d="M333 146 L333 168.5" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="333" cy="168.5" r="5" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M347 146 L347 146.0" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="347" cy="146.0" r="5" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="340" y="261" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">0.1</text><path d="M418 146 L418 212.60000000000002" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="418" cy="212.60000000000002" r="5" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M432 146 L432 145.1" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="432" cy="145.1" r="5" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="425" y="261" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">0.3</text><circle cx="55" cy="291" r="5" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="69" y="297" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">250 px</text><circle cx="181" cy="291" r="5" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="195" y="297" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">500 px</text><text x="451" y="297" fill="#466376" text-anchor="end" font-size="17" font-weight="480">Slope X/Z</text></svg>
+<figcaption>At five board marks, filled dots show residuals 101, 49, −1, −25 and −74 px at f = 250. Rings show 1, −1, −1, 0 and 1 px at f = 500. Marks are equally spaced by index.</figcaption>
+</figure>
+<div class="reason">
+<p>Lift column 370 at depth 2 m and project the result with the same focal length. Both 250 px and 500 px return 370. Now compare predictions against a separate board with surveyed slopes.</p>
+<p class="math">u′ = 320 + f [(370 − 320) / f]
+residual = 320 + f s − u_measured</p>
+<p class="question">Which test can tell the two proposed focal lengths apart?</p>
+<details><summary>Check your reasoning</summary><p>The board introduces independent information about X/Z. At slope −0.4 the measured column is 119. The two predictions are 220 and 120. The shared-model round trip tests algebra and frame consistency only.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>On a surveyed target with slope 0.25, two lenses predict using f = 480 or 520 px and c = 320 px. An independent reading is 449 ± 2 px. Which lens survives this bounded test?</p>
+<details><summary>Compare your result</summary><p>The predicted columns are 440 and 450 px. Only 450 falls in [447, 451]. This tests a known ray with a fixed principal point. A wrong survey can still bias the choice.</p></details>
+</div>
+<a class="try" href="01.html#practice">Run both focal lengths <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-5">← Step 5</a><a href="#step-7">Step 7 →</a></div>
+</section>
+<section class="step" id="step-7" aria-labelledby="title-7">
+<div class="step-top">
+<p class="kicker">01 / 07 &nbsp;·&nbsp; Estimation</p>
+<h2 id="title-7" tabindex="-1">Which marks can change the fit?</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-7" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-7">The five contributions to the denominator are 0.16, 0.04, 0, 0.01 and 0.09. Their sum is 0.30. The largest contribution comes from slope −0.4.</title><text x="23" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Contribution to Σ s²</text><text x="80" y="71" fill="#466376" text-anchor="end" font-size="19" font-weight="480">-0.4</text><path d="M101 65 L379 65" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><rect x="101" y="54" width="265.6" height="22" rx="2" fill="#ad4016" stroke="#ad4016"/><text x="436" y="71" fill="#ad4016" text-anchor="end" font-size="19" font-weight="480">0.16</text><text x="80" y="115" fill="#466376" text-anchor="end" font-size="19" font-weight="480">-0.2</text><path d="M101 109 L379 109" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><rect x="101" y="98" width="66.4" height="22" rx="2" fill="#035f87" stroke="#035f87"/><text x="436" y="115" fill="#035f87" text-anchor="end" font-size="19" font-weight="480">0.04</text><text x="80" y="159" fill="#466376" text-anchor="end" font-size="19" font-weight="480">0</text><path d="M101 153 L379 153" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><circle cx="101" cy="153" r="4" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="436" y="159" fill="#035f87" text-anchor="end" font-size="19" font-weight="480">0.00</text><text x="80" y="203" fill="#466376" text-anchor="end" font-size="19" font-weight="480">0.1</text><path d="M101 197 L379 197" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><rect x="101" y="186" width="16.6" height="22" rx="2" fill="#035f87" stroke="#035f87"/><text x="436" y="203" fill="#035f87" text-anchor="end" font-size="19" font-weight="480">0.01</text><text x="80" y="247" fill="#466376" text-anchor="end" font-size="19" font-weight="480">0.3</text><path d="M101 241 L379 241" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><rect x="101" y="230" width="149.4" height="22" rx="2" fill="#035f87" stroke="#035f87"/><text x="436" y="247" fill="#035f87" text-anchor="end" font-size="19" font-weight="480">0.09</text><text x="83" y="292" fill="#102d43" text-anchor="end" font-size="19" font-weight="480">Slope</text><text x="439" y="292" fill="#102d43" text-anchor="end" font-size="19" font-weight="480">Squared slope</text></svg>
+<figcaption>The five contributions to the denominator are 0.16, 0.04, 0, 0.01 and 0.09. Their sum is 0.30. The largest contribution comes from slope −0.4.</figcaption>
+</figure>
+<div class="reason">
+<p>Keep the principal column fixed. Write s for a surveyed slope and y for measured column minus 320. Minimize the sum of squared discrepancies between f s and y.</p>
+<p class="math">Σ s (f s − y) = 0
+f = Σ(s y) / Σ(s²)</p>
+<p class="question">If the measured column at slope −0.4 increases by 10 px, which way does the fitted focal length move?</p>
+<details><summary>Check your reasoning</summary><p>The numerator decreases by 4 while the denominator stays 0.30. The fit moves down by 13.33 px. Moving only the central observation leaves this one-parameter fit unchanged. A board with all slopes zero cannot identify f.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Fit both f and c from observations at slopes −0.4 and +0.4. A new detector adds 6 px to both readings. What changes in the fit?</p>
+<details><summary>Compare your result</summary><p>Their difference is unchanged, so dividing it by 0.8 gives the same f. Their mean gives c, which rises by 6 px. This common shift would be easy to miss in a residual plot.</p></details>
+</div>
+<a class="try" href="01.html#practice">Implement the focal fit <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-6">← Step 6</a><a href="#step-8">Step 8 →</a></div>
+</section>
+<section class="step" id="step-8" aria-labelledby="title-8">
+<div class="step-top">
+<p class="kicker">01 / 08 &nbsp;·&nbsp; Validation</p>
+<h2 id="title-8" tabindex="-1">Take the camera beyond its calibration board</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-8" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-8">With a fixed center the board and probe RMS errors are 1.08 and 11.11 px. A joint fit gives 0.94 and 3.94 px. The probe set includes both sides of the image.</title><text x="18" y="30" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Board fit and unseen rays</text><text x="16" y="103" fill="#102d43" text-anchor="start" font-size="18" font-weight="480">Board</text><rect x="102" y="73" width="24.794" height="20" rx="2" fill="#ad4016" stroke="#ad4016"/><text x="136.794" y="90" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">1.08</text><rect x="102" y="107" width="21.573999999999998" height="20" rx="2" fill="#035f87" stroke="#035f87"/><text x="133.574" y="124" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">0.94</text><text x="16" y="211" fill="#102d43" text-anchor="start" font-size="18" font-weight="480">Probes</text><rect x="102" y="181" width="255.507" height="20" rx="2" fill="#ad4016" stroke="#ad4016"/><text x="367.507" y="198" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">11.11</text><rect x="102" y="215" width="90.574" height="20" rx="2" fill="#035f87" stroke="#035f87"/><text x="202.574" y="232" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">3.94</text><rect x="23" y="270" width="16" height="16" rx="2" fill="#ad4016" stroke="#ad4016"/><text x="49" y="285" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">Fixed</text><rect x="145" y="270" width="16" height="16" rx="2" fill="#035f87" stroke="#035f87"/><text x="171" y="285" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">Joint</text><text x="453" y="285" fill="#466376" text-anchor="end" font-size="19" font-weight="480">RMS (px)</text></svg>
+<figcaption>With a fixed center the board and probe RMS errors are 1.08 and 11.11 px. A joint fit gives 0.94 and 3.94 px. The probe set includes both sides of the image.</figcaption>
+</figure>
+<div class="reason">
+<p>Switch to a new synthetic board covering slopes 0.20 to 0.30. The principal column has shifted by 6 px. Compare a fixed center with a joint fit of slope and intercept. Check both on clean probes at −0.5, 0 and 0.5.</p>
+<p class="math">RMS = √[Σ(error²) / count]</p>
+<p class="question">Would a one-pixel board residual justify relying on the lens near the other edge?</p>
+<details><summary>Check your reasoning</summary><p>Both fits look plausible on the narrow board. Off the board, errors grow sharply. Test held-out rays across the intended field of view and vary the board geometry before choosing a calibration. The probe errors concern this synthetic run only.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Nine independent test marks have zero residual. A tenth has error −8 px. The acceptance limits are RMS ≤ 3 px and maximum absolute error ≤ 6 px. Does this lens pass?</p>
+<details><summary>Compare your result</summary><p>RMS = 8/√10 ≈ 2.53 px, but the peak is 8 px. The second criterion fails. Record the failed mark’s image location and check neighboring rays before widening the usable field.</p></details>
+</div>
+<a class="try" href="01.html#study">Test a wider calibration board <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-7">← Step 7</a><a href="01.html#practice">Start the lab →</a></div>
+</section>
+<div class="end"><p class="help" hidden>Use ← and → to change steps. Home and End jump to the first and last. Print for the eight original examples.</p>
+<a href="workbook.pdf">Illustrated workbook with all 40 extra cases (PDF)</a>
+<a href="#main">Back to top ↑</a></div>
+</main>
+<footer class="shell">Independent learning materials · Synthetic labs and cited research · Recordings have not been made</footer>
+<script src="walk.js"></script></body></html>

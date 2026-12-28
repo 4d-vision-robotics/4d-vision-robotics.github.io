@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two planes and a moving wrist | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#paired{color:#edf7ff}
+#paired [hidden]{display:none}
+#paired .picker,#paired .display,#paired .measure{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#paired .picker label{display:block;font-size:15px}
+#paired select{width:100%;display:block;margin-top:6px;padding:9px 6px;border:1px solid #8fb1c3;border-radius:5px;font:16px system-ui;color:#142b3b;background:#eef8fd}
+#paired .display{margin-top:16px}
+#paired .screen{position:relative;background-size:100% 100%;image-rendering:pixelated;aspect-ratio:128/88}
+#paired .screen svg{display:block;width:100%;margin:0}
+#paired .mode{display:flex;align-items:center;gap:10px;min-height:42px}
+#paired #usefit{width:19px;height:19px;margin:0}
+#paired .params{margin:14px 0 4px}
+#paired .picker>*{min-width:0}
+#paired .stats{grid-template-columns:repeat(4,1fr);gap:12px}
+#paired .stats strong{font-size:16px;font-variant-numeric:tabular-nums}
+#paired .measure strong{display:block;font:600 16px/1.5 ui-monospace,monospace}
+#paired .measure{font-size:14px;margin:12px 0;gap:9px}
+#paired p,#paired figcaption,#paired pre,#paired label{font-size:15px;line-height:1.5}
+#paired p{margin:10px 0}
+#paired pre,#paired details{background:#1d394e;color:#effaff;padding:10px 13px}
+#paired details{font-size:15px;margin:12px 0}
+#paired h3{font-size:17px;margin:12px 0 7px}
+#paired #residuals{display:block;width:100%;max-width:620px}
+#paired dl{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+#paired dd{margin:4px 0 0;font:600 19px ui-monospace,monospace;color:#ffbf8d}
+@media(max-width:670px){
+ #paired .stats{grid-template-columns:1fr 1fr}
+ #paired .display{grid-template-columns:1fr}
+ #paired .measure strong{font-size:15px}
+}
+@media(max-width:500px){
+ #paired .picker,#paired .measure{grid-template-columns:1fr}
+ #paired #residuals text{font:16px system-ui,sans-serif}
+ #paired .measure{gap:6px}
+ #paired .measure div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ #paired dl>div{width:46%}
+}
+@media print{
+ #paired{print-color-adjust:exact;break-inside:auto}
+ #paired .screen{print-color-adjust:exact}
+ #paired .mode,#paired .picker{display:none}
+ #paired .display{grid-template-columns:1fr 1fr;max-width:145mm;margin:auto}
+ #paired .display,#paired .stats,#paired #chart-area{break-inside:avoid}
+ #paired #residuals{max-height:48mm}
+}
+#bd-panel .bd-views{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#bd-panel svg{font-size:14px;max-width:430px}
+#bd-panel .stats strong{font-size:17px}
+#bd-panel .stats{margin:12px auto}
+#bd-panel .bd-check{display:flex;align-items:center;gap:10px;font-size:16px;margin:14px 0}
+#bd-mirror{height:22px;width:22px;margin:0}
+#bd-panel p{font-size:15px;line-height:1.5}
+#bd-panel #bd-result{border-left:3px solid #ffaf7b;padding-left:13px;font-size:16px}
+#bd-panel details{background:#162d43;padding:10px;margin:14px 0 0}
+#bd-panel .bd-scroll{overflow:auto}
+#bd-panel table{font-size:14px;font-variant-numeric:tabular-nums}
+#bd-panel :is(td,th){white-space:nowrap;padding:6px;background:transparent;border-color:#506881}
+#bd-panel caption{text-align:left;color:#c5e4f3;margin-bottom:8px}
+@media(max-width:720px){
+ #bd-panel .bd-views{display:block}
+ #bd-panel .stats{grid-template-columns:1fr 1fr}
+ #bd-panel .stats strong{font-size:15px}
+ #bd-panel .params label{font-size:14px}
+ #bd-panel :is(td,th){padding:5px 3px}
+ #bd-panel table{font-size:13px}
+}
+@media print{#bd-panel,#bd-run{display:none}#board{break-before:page}}
+</style></head><body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="01.html">← Camera geometry</a> · <a href="02.html">Dynamic geometry →</a>
+<p class="num">Image lab · Lessons 01 and 02</p>
+<h1>Two planes and a moving wrist</h1>
+<p>A stationary wall seems to slide 29 pixels across an image. How much motion remains after accounting for the wrist camera? First estimate its focal length and depth scale. Then test which observations a stationary world can explain.</p>
+<p>You need the pinhole model, matrix transposes and least squares. Use the same 21-frame synthetic clip as <a href="raster.html">Depth at the edge</a>. This experiment supplies matched pixels for six selected points. It isolates calibration from correspondence errors.</p>
+<div class="toc"><a href="#paired">Experiment</a><a href="#fit">Plane fit</a><a href="#transfer">Validation</a><a href="#move">Motion</a><a href="#practice">Python lab</a><a href="#board">Board calibration</a></div>
+<figure class="bench" id="paired">
+<noscript><strong>Frame 0 → 20 · Upper wall</strong>
+<p>The fitted scale is 0.999970. Focal length is 117.993 px. The world-fixed model predicts (91.815, 9.388) px compared with a matched (91.8125, 9.375) px. Changing the training survey by +20 mm produces a false alarm. Use the calculations below or run the Python lab.</p></noscript>
+<div id="model" hidden>
+<div class="bench-head"><strong>Calibrate, then predict</strong><button type="button" id="reset" data-mode="mixed,0,100,0,20">Reset</button></div>
+<div class="presets">
+<button type="button" data-mode="row,0,100,0,20">One row</button>
+<button type="button" data-mode="table,20,100,0,20">Perfect fit?</button>
+<button type="button" data-mode="mixed,20,100,0,20">False alarm</button>
+<button type="button" data-mode="mixed,0,110,0,20">Gain error</button>
+<button type="button" data-mode="mixed,0,100,3,20">Moving part</button>
+<button type="button" data-mode="mixed,0,100,3,10">Occlusion</button>
+</div>
+<div class="picker">
+<label>Fitting samples<select id="planes"><option value="mixed">Wall and table</option><option value="table">Table only</option><option value="wall">Wall only</option><option value="row">One table row</option></select></label>
+<label>Tracked point<select id="pick"><option value="0">0 · Upper wall</option><option value="1">1 · Table</option><option value="2">2 · Lower wall</option><option value="3">3 · Orange center</option><option value="4">4 · Orange edge</option><option value="5">5 · Blue screen</option></select></label>
+</div>
+<div class="display">
+<div><h3>Frame 0 · Source</h3><div class="screen" id="src-pic"><svg viewBox="-0.5 -0.5 128 88" id="src-layer" role="img" aria-label="Source point marked by a ring and calibration rays marked by squares" aria-describedby="source fit-note"></svg></div></div>
+<div><h3 id="dst-name">Target</h3><div class="screen" id="dst-pic"><svg viewBox="-0.5 -0.5 128 88" id="dst-layer" role="img" aria-label="Stationary prediction and observed match, if visible" aria-describedby="prediction observation status"></svg></div></div>
+</div>
+<p>Squares show the fitting rays. A ring marks the tracked point. A cross gives the static prediction. The connecting line is the residual. A missing ring means no target match.</p>
+<div class="params">
+<label for="end">Target frame <span id="end-read" class="reading" aria-hidden="true"></span><input id="end" type="range" min="1" max="20" value="20"></label>
+<label for="gain">Raw depth gain <span id="gain-read" class="reading" aria-hidden="true"></span><input id="gain" type="range" min="80" max="120" value="100"></label>
+<label for="shift">Table survey error <span id="shift-read" class="reading" aria-hidden="true"></span><input id="shift" type="range" min="-30" max="30" value="0"></label>
+<label for="tau">Motion threshold <span id="tau-read" class="reading" aria-hidden="true"></span><input id="tau" type="range" min="0" max="60" value="10"></label>
+</div>
+<label class="mode"><input type="checkbox" checked id="usefit">Use the fitted calibration</label>
+<p id="fit-note"></p>
+<div class="stats">
+<div>Depth scale<strong id="scale"></strong></div><div>Focal (px)<strong id="focal"></strong></div>
+<div>Fit RMS (mm)<strong id="train"></strong></div><div>Test RMS (mm)<strong id="test"></strong></div>
+</div>
+<details id="split"><summary>What does the test RMS hide?</summary>
+<p id="rank"></p>
+<p id="separate"></p>
+<p>Each plane contributes 16 test rays. The combined RMS squares both plane values, averages those squares and takes their square root. A low training error can hide a large test error on the other surface.</p>
+</details>
+<div class="measure">
+<div>Source (px · depth before gain)<strong id="source"></strong></div>
+<div>Static prediction (px)<strong id="prediction"></strong></div>
+<div>Observed match (px)<strong id="observation"></strong></div>
+<div>Residual norm (px)<strong id="residual"></strong></div>
+</div>
+<p role="status"><strong id="decision"></strong> · <span id="status"></span></p>
+<div id="chart-area"><h3>Residual norm (px) by target frame</h3>
+<svg viewBox="-10 0 452 184" role="img" id="residuals" aria-label="Residuals over the twenty target frames" aria-describedby="sequence"></svg>
+<p>The dashed line is the threshold. Crosses mark missing matches. The vertical line marks the chosen frame. The vertical scale adapts to the point.</p>
+<details><summary>Read the 20 residuals in pixels</summary><p id="sequence"></p></details></div>
+<h3>All six tracks · 120 target observations</h3>
+<dl><div><dt>Static flagged</dt><dd id="n0"></dd></div><div><dt>Static quiet</dt><dd id="n1"></dd></div><div><dt>Motion caught</dt><dd id="n2"></dd></div><div><dt>Motion missed</dt><dd id="n3"></dd></div><div><dt>Missing</dt><dd id="n4"></dd></div></dl>
+<pre id="command"></pre></div>
+<figcaption>All camera poses are supplied. Source depths are from the original 16-bit images. Matches use exact synthetic identities rounded to 1/16 px. Validation always uses frame 20 and its original plane survey.</figcaption>
+</figure>
+<h2 id="fit">01 · Recover two camera parameters from planes</h2>
+<p>A rigid camera has known poses and principal point (63.5, 43.5) px. A common focal length f applies to both axes. Its recorded optical depth d is in meters after unit conversion and the optional gain. Let s be the correction needed to recover Z = sd. Keep the depth gain and the focal length constant across all frames.</p>
+<p>The base frame has y down and z forward when the camera has zero rotation. The surveyed table is y = 0.22 m and the wall is z = 2.70 m. Express either plane as nᵀP = H with unit normal n. Set x = u − 63.5 and y = v − 43.5 for the image offsets. A camera-to-base rotation R and camera center C place the ray in that frame.</p>
+<pre>P = C + sd R (x/f, y/f, 1)ᵀ
+nᵀ(P − C) = H − nᵀC</pre>
+<p>Separate the component along the optical axis from the two image offsets. Define g = 100s/f. The factor of 100 px keeps the numerical scales of the two unknowns comparable. Each sample now gives a linear equation.</p>
+<pre>A = d nᵀR (0, 0, 1)ᵀ
+B = d nᵀR (x/100, y/100, 0)ᵀ
+h = H − nᵀC
+
+A s + B g ≈ h     f = 100s/g</pre>
+<p>Check one ray by hand. Frame 0 has Cᵧ = −0.22 m and pitch −0.145 rad. At (8, 84) the measured table depth is 909 mm before gain. The y row of R is (0, cos(pitch), −sin(pitch)). At unit gain and an accurate survey, h = 0.44 m.</p>
+<pre>A = 0.909 × sin(0.145) ≈ 0.131344 m
+B = 0.909 × cos(0.145) × 0.405 ≈ 0.364282 m</pre>
+<p>Set s = 1 and g = 100/118. The two contributions add to about 0.44006 m. The small discrepancy is consistent with quantized depth. Assigning an independent unknown depth to every ray would lose the common scale that makes this fit possible.</p>
+<h3>When eight readings give one constraint</h3>
+<p>Select <strong>One row</strong>. Every table sample on that row shares the same y offset. The table normal eliminates x from both coefficients, so B/A is constant for any nonzero reading. Repeating that row at other columns cannot identify both s and g. A second row changes the ratio. A wall viewed obliquely supplies another direction.</p>
+<details><summary>Would another noisy reading on the same row restore rank?</summary><p>A different depth multiplies A and B by the same scalar. Their ratio stays fixed. It can change a residual or a statistical weight, but the columns remain proportional. Contrast a physical change in viewing direction with repeating a measurement.</p></details>
+<h2 id="transfer">02 · Test a calibration on a different view</h2>
+<p>Freeze the fit from frame 0. The test uses 16 table and 16 wall rays in frame 20, with the original surveyed planes. Compute signed normal discrepancies nᵀP − H, square them, average and take the square root. Report the result in millimeters. Using unit normals gives physical point-to-plane distances.</p>
+<table><thead><tr><th>Frame 0 sample set</th><th>Fit RMS (mm)</th><th>Test RMS (mm)</th></tr></thead><tbody>
+<tr><td>Two planes</td><td>0.213</td><td>0.178</td></tr>
+<tr><td>Two table rows</td><td>≈ 0</td><td>5.535</td></tr>
+<tr><td>Two table rows, +20 mm survey shift</td><td>≈ 0</td><td>94.082</td></tr>
+</tbody></table>
+<p>Why can two rows be misleading? Each table scanline repeats one rounded depth across eight columns. With two effective equations and two coefficients, a fit can absorb quantization and a survey error. Select <strong>Perfect fit?</strong> and compare the inferred scale with the test result. Open <strong>What does the test RMS hide?</strong> The table error is 20.000 mm while the wall error is 131.540 mm. Both contribute to the 94.082 mm result. A fit can absorb the wrong distance to a single plane and still fail on a second surface.</p>
+<p class="aside">Changing the training survey is a stress test. In a real experiment the test reference would need an independently checked survey. Reusing the same wrong reference can make both training and validation look good.</p>
+<h3>What can a depth scale absorb?</h3>
+<p>Choose <strong>Gain error</strong>. A 10% gain applied to every recorded depth multiplies both design columns by 1.1. The least-squares coefficients both shrink by the factor 1/1.1, leaving their ratio and f unchanged. The corrected depths stay fixed. Turn off the fit to compare with a camera that still assumes its nominal scale.</p>
+<details><summary>Does an additive depth offset cancel the same way?</summary><p>No. A +10 mm offset changes a 1 m reading by 1% and a 2 m reading by 0.5%. A common scale cannot generally remove both effects. A useful extension is to group residuals by measured depth and look for a trend.</p></details>
+<h2 id="move">03 · Separate image motion from scene motion</h2>
+<p>Take an integer source pixel p in frame 0. Lift its measured depth into the base frame with the fitted camera. Predict where the same point would project in frame k if fixed in space. A supplied target match q is a separate observation. Use the inverse pose in the correct order.</p>
+<pre>P = C₀ + R₀ Z₀ K⁻¹ [u, v, 1]ᵀ
+D = Rₖᵀ (P − Cₖ)
+q_static = (f D[x]/D[z] + cₓ, f D[y]/D[z] + cᵧ)
+
+flow = q − p
+residual = (q − p) − (q_static − p)
+         = q − q_static</pre>
+<p>Use Euclidean norm in pixels and flag only when the norm is strictly above the threshold. A flag challenges the joint assumptions about the camera, depth, timing and rigidity. It cannot uniquely diagnose which assumption failed.</p>
+<p>At the default settings the upper wall source is (63, 10) with depth 2,666 mm. At frame 20 the observed match is (91.8125, 9.375). The static prediction is (91.815, 9.388). Its residual norm is about 0.013 px despite almost 29 px of raw motion.</p>
+<p>Choose <strong>False alarm</strong>. A +20 mm table survey error pushes the fitted focal length to about 111.526 px. The same match now differs from the static prediction by 1.507 px. At a 1 px threshold, 14 of 54 valid static matches are flagged. The motion of the scene has not changed.</p>
+<p>Choose <strong>Moving part</strong> and compare a residual of about 65.374 px at frame 20. Then choose <strong>Occlusion</strong>. The model can still predict a pixel. Without a match we cannot form an observed displacement. Retain a missing value for this timestamp.</p>
+<details><summary>What is the link to motion masking in reconstruction?</summary><p><a href="https://arxiv.org/html/2410.03825v1">MonST3R v1, Figure 3 and §3</a> compares camera-induced and estimated optical flow when identifying static regions. This exercise supplies perfect associations when visible, rounded to a pixel fraction, and a known pose sequence. The threshold and the six tracks are teaching choices. They provide no benchmark of a learned system. See also the <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV projection convention</a>.</p></details>
+<h2 id="practice">04 · Fit the lens in Python</h2>
+<p><a download href="labs/reproject.py">Standalone script</a> · <a download href="labs/reproject.ipynb">Notebook</a> · <a download href="labs/rgbd.zip">Original image clip</a>. The script and notebook embed the sampled measurements. The archive includes camera poses and original depth images. Its separate 41-point visibility task belongs to <a href="raster.html">Depth at the edge</a>. These six controlled tracks are supplied in <code>DATA["tracks"]</code> inside this lab.</p>
+<pre>python3 reproject.py --test
+python3 reproject.py --gain 1.1
+python3 reproject.py --track 3 --frame 10</pre>
+<p>The first experiment without a fitted correction uses s = 1 and f = 118 px. With gain 1.1 and a threshold of 1 px, expect 15 false alarms among static observations. The final command should print a static pixel and two missing values.</p>
+<ol>
+<li>Implement <code>solve_lens(rows)</code>. Accept a single-pass iterable of (A, B, h) triples. Reject every nonfinite entry with <code>ValueError</code>. Accumulate the five sums needed for unweighted least squares with no intercept.</li>
+<li>Write aa = ΣA², ab = ΣAB and bb = ΣB². Return <code>None</code> when aa·bb − ab² ≤ 10⁻¹⁰ aa·bb, including empty and zero-column cases. Otherwise solve the two normal equations. Return <code>None</code> if either coefficient is nonpositive. Return (s, 100s/g) for a valid fit.</li>
+<li>Run the comparison below. The CSV export uses a new filename, writes all 120 target rows and leaves missing match fields blank. Frame 0 is the source and is excluded from the counts.</li></ol>
+<pre>python3 reproject.py --grade
+python3 reproject.py --fit --planes row
+python3 reproject.py --fit --planes table --survey 20
+python3 reproject.py --fit --gain 1.1
+python3 reproject.py --fit --survey 20 --export shift.csv</pre>
+<details><summary>Why check a relative determinant?</summary><p>For nonzero columns, the determinant divided by aa·bb is the squared sine of the angle between the two columns. A common unit change does not change this ratio. Tiny values warn that the two effects are hard to distinguish. The criterion is a teaching threshold. For demanding numerical work, inspect singular values and use a stable factorization.</p></details>
+<h3>Optional report</h3>
+<p>Submit a table for all four sample sets at table errors of 0 and +20 mm. Include both RMS values, fitted parameters and the number of static false alarms. Explain any undefined result. Use the six-track time series to illustrate one real motion, one false alarm and one missing match. Label your axes and distinguish moving points from camera motion. Supply your code and one regression test showing why a repeated row cannot fix a rank deficiency.</p>
+<p>Finally, explain how the same gain could cancel in the corrected depths yet change the motion mask if fitted calibration is disabled. Identify one additional check needed before drawing conclusions about a physical camera.</p>
+<h2 id="board">Can a flat board tell you the focal length?</h2>
+<p>You have a rectangular pattern of known dimensions but no depth camera or survey of the board pose. Move the pattern closer and its image grows. Increase the focal length and its image also grows. How can a single image distinguish those changes?</p>
+<p>This experiment starts a <strong>separate camera setup</strong> for lesson 01. It uses a 640 × 480 ideal camera with square pixels, zero skew, no lens distortion and a supplied principal point. The focal length is the only unknown intrinsic. The solver receives four ordered board corners and their image measurements. Neither tilt nor board distance is provided to the solver.</p>
+<p class="aside"><strong>Before starting.</strong> Review homogeneous image coordinates, dot products and scalar least squares. You will extract constraints from a plane, distinguish rotation within the plane from changing its normal, and check your estimate against a separate physical target.</p>
+<h3>Why a head-on view is ambiguous</h3>
+<p>The board is 400 mm wide and 300 mm high. In a centered frontal view its measured width of 200 px implies f/D = 0.5 px/mm. Two possible cameras have (f, D) = (600 px, 1200 mm) or (800 px, 1600 mm). Each projects every board mark identically. Spinning the frontal board within its plane preserves the same ambiguity. Try Frontal spin and move the trial focal slider.</p>
+<h3>Recover the plane mapping</h3>
+<p>For board coordinates (X, Y, 0), a rigid transformation into camera coordinates has the form r₁X + r₂Y + t. The vectors r₁ and r₂ are the first two columns of a rotation. Subtract the assumed principal point from the observed pixel to get (u′, v′). With centered calibration K = diag(f, f, 1), the plane mapping is a 3 × 3 homography H.</p>
+<pre>λ [u′, v′, 1]ᵀ = H [X, Y, 1]ᵀ
+H ∝ K [r₁  r₂  t]
+
+Set H₃₃ = 1 for this board. Each corner gives
+X H₁₁ + Y H₁₂ + H₁₃ = u′ (X H₃₁ + Y H₃₂ + 1)
+X H₂₁ + Y H₂₂ + H₂₃ = v′ (X H₃₁ + Y H₃₂ + 1)</pre>
+<p>These are eight linear equations in the eight remaining entries. The Python control solves them by elimination with pivoting. Here the board origin is in front of the camera and no three corners are collinear. Four exact correspondences determine the map, leaving no independent corner for validation. A physical calibration should use redundant observations and account for lens distortion and measurement uncertainty.</p>
+<h3>Eliminate the unknown board pose</h3>
+<p>Call the first two columns of H (x, y, z) and (u, v, w). Applying K⁻¹ to those columns gives vectors proportional to r₁ and r₂ with the same scale factor. Their dot product must vanish and their squared lengths must match. Multiply each equality by f² to eliminate divisions.</p>
+<pre>xu + yv + f²zw = 0
+x² + y² − u² − v² + f²(z² − w²) = 0</pre>
+<p>Use g = (f/U)² with U = 500 px, a numerical reference. Double the first equation so that the two residuals have the same scale under rotation of the board axes. Divide each row by the same positive per-view quantity M. This cancels the arbitrary scale of each homography, even if different views have different multipliers.</p>
+<pre>M = x² + y² + u² + v² + U²(z² + w²)
+(a₁, b₁) = (2(xu + yv), 2U²zw) / M
+(a₂, b₂) = (x² + y² − u² − v², U²(z² − w²)) / M
+
+J(g) = Σ (a + bg)²   over both rows of all views
+ĝ = −Σ ab / Σ b²      f̂ = U √ĝ</pre>
+<p>Differentiate J to check the sign. The display reports strength √(Σ b² / number of views). Reject strength ≤ 10⁻⁷ or a nonpositive ĝ. This numerical cutoff is specific to the exercise. A positive result may still be very sensitive to perturbations.</p>
+<figure class="bench" id="bd-panel" hidden>
+<figcaption>Blue lines show the clean board, with labels 0–3 on measured corners. The plus sign is the assumed center. A second tilt adds a dashed outline. The loss plot uses an independent vertical scale for each trial. Compare numeric strength across trials.</figcaption>
+<div class="bench-head"><strong>Change the board orientation</strong><button type="button">Reset</button></div>
+<div class="presets"><button type="button">Frontal spin</button><button type="button">Dot constraint</button><button type="button">Shallow tilt</button><button type="button">Steep tilt</button><button type="button">Wrong center</button><button type="button">Opposite views</button></div>
+<div class="params"><label for="bd-tilt">Tilt<span class="reading" id="bd-tilt-v" aria-hidden="true"></span><input id="bd-tilt" type="range" min="0" max="65" step="1" value="30"></label>
+<label for="bd-spin">In-plane spin<span class="reading" id="bd-spin-v" aria-hidden="true"></span><input id="bd-spin" type="range" min="0" max="90" step="5" value="0"></label>
+<label for="bd-shift">Assumed center shift<span class="reading" id="bd-shift-v" aria-hidden="true"></span><input id="bd-shift" type="range" min="-12" max="12" step="1" value="0"></label>
+<label for="bd-kick">Corner 0 error<span class="reading" id="bd-kick-v" aria-hidden="true"></span><input id="bd-kick" type="range" min="-2" max="2" step="0.25" value="0"></label>
+<label for="bd-hyp">Trial focal length<span class="reading" id="bd-hyp-v" aria-hidden="true"></span><input id="bd-hyp" type="range" min="300" max="1000" step="10" value="800"></label></div>
+<label class="bd-check" for="bd-mirror"><input id="bd-mirror" type="checkbox">Add a view with opposite tilt</label>
+<div class="bd-views">
+<div><svg viewBox="0 0 360 340" id="bd-project" role="img" aria-label="Board projection"></svg><p>The orange corner receives a horizontal error in pixels. An extra view receives the same perturbation at its own corner 0.</p></div>
+<div><svg viewBox="0 0 360 340" id="bd-cost" role="img" aria-label="Normalized constraint loss"></svg><p>Orange circle · trial focal. Green square · fitted minimum when resolved and within the plotted range. Zero loss is the lower axis.</p></div></div>
+<div class="stats"><div>Focal estimate<strong id="bd-focal"></strong></div><div>Test X error<strong id="bd-error"></strong></div><div>Strength<strong id="bd-signal"></strong></div></div>
+<p id="bd-result" role="status"></p>
+<details id="bd-detail"><summary>Read the measurements, constraint rows and trial errors</summary>
+<div class="bd-scroll" tabindex="0" role="region" aria-label="Board measurement and loss tables">
+<table><caption>Measured image coordinates before centering</caption><thead><tr><th scope="col">View</th><th scope="col">Corner</th><th scope="col">u (px)</th><th scope="col">v (px)</th></tr></thead><tbody id="bd-rows"></tbody></table>
+<table><caption>Each row has the form a + bg = 0</caption><thead><tr><th scope="col">View</th><th scope="col">Row</th><th scope="col">a</th><th scope="col">b</th></tr></thead><tbody id="bd-equations"></tbody></table>
+<table><caption>Independent test for each trial focal length</caption><thead><tr><th scope="col">f (px)</th><th scope="col">Loss</th><th scope="col">X error (mm)</th></tr></thead><tbody id="bd-samples"></tbody></table>
+</div></details></figure>
+<p>Reproduce the fit with the following command. The trial focal slider probes the objective without changing the fitted parameters.</p>
+<pre id="bd-run">python3 reproject.py --board --tilt 30 --spin 0 --shift-px 0 --kick-px 0</pre>
+<h3>Which row carries the information?</h3>
+<p>The simulator places the center of the board at (0, 0, 1200) mm. First rotate it by the spin angle in its own plane. Next rotate about camera y so the positive x side comes closer for positive tilt θ. The true camera uses f = 600 px and principal point (320, 240). The corner order is top left, top right, bottom right, bottom left before rotation.</p>
+<p>With spin zero and correct centering, the two columns are proportional to (f cos θ, 0, −sin θ) and (0, f, 0). The dot equation vanishes identically. The length equation gives f² when sin θ is nonzero. Spin the board by 45° while keeping the tilt. Now z² = w², so the length row loses its focal term. The dot row carries it instead.</p>
+<pre>(2zw)² + (z² − w²)² = (z² + w²)²</pre>
+<p>For exact data this identity explains why a spin can redistribute information between rows without creating sensitivity in a frontal board. With a fixed rotation scale and centered camera, the coefficient magnitude grows with sin² θ before normalization. Near zero tilt, even a small change to a measured corner can have a large effect.</p>
+<h3>Check a point that was never used to fit the board</h3>
+<p>A separate survey locates a test point at X = 420 mm and Z = 1400 mm. Its measured column is 500 px. Compute X̂ = 1400(500 − ĉₓ)/f̂. The reported error is X̂ − 420 mm. An independently known depth makes this check sensitive to a wrong choice of scale.</p>
+<table><caption>One board · zero spin, 1 px added at corner 0</caption><thead><tr><th scope="col">Tilt</th><th scope="col">Fitted f (px)</th><th scope="col">Test error (mm)</th></tr></thead><tbody>
+<tr><td>5°</td><td>804.618</td><td>−106.808</td></tr>
+<tr><td>45°</td><td>600.963</td><td>−0.673</td></tr></tbody></table>
+<details><summary>Why can a nearly correct focal length still fail the metric check?</summary><p>At 5° tilt with a +6 px principal-point shift and exact corners, the estimated focal length is 526.942 px and the test error is +42.290 mm. Add the opposite view. The fitted focal length becomes 600.089 px, yet the error is −14.060 mm. The two views largely cancel the focal bias while both inversions still subtract the wrong principal point. Even at exactly 600 px the center shift alone would cause −14 mm.</p></details>
+<details><summary>Can you predict the wrong-center result without solving eight equations?</summary><p>Let δ be the assumed horizontal center minus the true center. At zero spin the centered x entry of the first column becomes proportional to f cos θ + δ sin θ. Insert that term in the equal-length equation. With the second column unchanged, the single-view estimate satisfies f̂² = f² − 2fδ cot θ − δ² for nonzero tilt and exact measured corners. At 1° with δ = 12 px this expression is negative. Reject the result. Taking its absolute value would hide the inconsistency.</p></details>
+<h3>Reading and implementation</h3>
+<p><a href="board.pdf" download>Download the two-page calibration worksheet (PDF)</a>. Recover the same focal length from two different constraints. Plot the four test errors and predict the effect of changing the assumed center on a new view.</p>
+<details><summary>Complete the worksheet in text</summary>
+<h4>1 · Explain the frontal image</h4>
+<p>For a 400 mm board spanning 200 px, give two focal length and distance pairs. Predict the effect of spinning the frontal board on identifiability.</p>
+<h4>2 · Find the informative row</h4>
+<p>Use the dot and length constraints above with the f² term on the left and all other terms on the right. For view B, use p = (0.4, 0, −0.0005) and q = (0, 0.5, 0). For view C, use p + q and q − p. These columns include the same scale on both axes. Give the coefficient of f² and the right side for each equation, solve for f in each view and explain the limitation of retaining only the length row.</p>
+<h4>3 · Check four calibrations on the independent target</h4>
+<p>For the test point at X = 420 mm, Z = 1400 mm and column 500 px, compute the four signed errors. Order them from smallest to largest signed value and identify the values in [−10, 10] mm. The tolerance is hypothetical.</p>
+<table><caption>Inputs for the transfer check</caption><thead><tr><th scope="col">Tilt</th><th scope="col">Center (px)</th><th scope="col">Focal (px)</th></tr></thead><tbody>
+<tr><td>5°</td><td>320</td><td>804.618</td></tr>
+<tr><td>45°</td><td>320</td><td>600.963</td></tr>
+<tr><td>5°</td><td>326</td><td>526.942</td></tr>
+<tr><td>±5°</td><td>326</td><td>600.089</td></tr></tbody></table>
+<p>Replace the last focal estimate by 600 px. Explain any error that remains.</p>
+<h4>4 · Make a prediction</h4>
+<p>For B from step 2, the assumed principal column changes from 320 to 326 px. Replace x by x − 6z in p. Predict the fitted focal and the signed test error. Check with <code>python3 reproject.py --board --tilt 36.86989765 --shift-px 6</code>. Choose another physical location to check and justify the choice.</p>
+</details>
+<p>Compare with Zhengyou Zhang, <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">A Flexible New Technique for Camera Calibration, Sections 2.2–2.3, Equations 2–4 and Section 4</a>. Identify the two independent rotation constraints and the degeneracy of repeated parallel planes. The full calibration problem has additional unknowns. One view works here only after we supply strong intrinsic assumptions. The weighting by M, exact corner solver and independent test are our teaching choices.</p>
+<p>Use <a download href="labs/reproject.py">reproject.py</a> or <a download href="labs/reproject.ipynb">the notebook, section 7</a>. Implement <code>focal_from_columns</code> directly on a one-pass iterable of column pairs. Validate each pair, normalize its two equations, then accumulate Σ ab and Σ b². Return <code>None</code> for empty, unresolved or nonphysical fits. An invalid column pair raises <code>ValueError</code>. This task is independent of the depth calibration function.</p>
+<pre>python3 reproject.py --board --tilt 0 --spin 45
+python3 reproject.py --board --tilt 5 --kick-px 1
+python3 reproject.py --board --tilt 5 --shift-px 6 --mirror
+python3 reproject.py --board --export corners.csv
+python3 reproject.py --grade-board
+python3 reproject.py --board --mine --tilt 30 --spin 45</pre>
+<p>The first four commands run as supplied. Export to a new filename. The CSV records board and image coordinates and the assumed principal point. Keep the independently surveyed target out of the fit. As an additional regression, multiply one view’s two columns by −7 and the next view’s two columns by 0.03. Explain why the answer must remain unchanged.</p>
+<p><strong>Optional report.</strong> Give a frontal scale ambiguity, a spin that exchanges the roles of the two rows, and a tilt sweep under a fixed corner error. Report a rejected result and a positive but inaccurate fit. Propose two physical observations that would test your intrinsic assumptions before a robot uses the recovered distances.</p>
+<p><a href="01.html">Return to camera geometry</a> · <a href="02.html">Return to dynamic geometry</a> · <a href="raster.html">Continue to depth sampling and occlusion</a></p>
+</article></main><footer>4D Vision for Robotics · Synthetic measurements · Independent learning materials</footer>
+<script src="pair-clip.js"></script><script src="reproject.js"></script><script src="board.js"></script></body></html>

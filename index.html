@@ -1,0 +1,301 @@
+<!doctype html><html lang=en>
+<meta charset=utf-8>
+<meta name="author" content="Junyi Zhang">
+<meta name=viewport content="width=device-width,initial-scale=1">
+<link rel=stylesheet href="style.css"><link rel="stylesheet" href="hinge/feature.css"><title>4D Vision for Robotics</title><body><a class=skip href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header><main id=main>
+<div class=dark>
+<div class="wrap hero">
+<div><span class=tag>Short course &nbsp; / &nbsp; 5 modules</span>
+<h1>4D Vision<br>for Robotics</h1>
+<div class="course-author">By <a rel="author" href="https://www.junyi42.com/">Junyi Zhang</a></div>
+<p>How can a robot tell what moved when its own camera is moving? Build a world model from pixels, depth and time.</p><a class=cta href="01.html">Start lesson 01 &nbsp; →</a></div>
+<figure class="hero-scene"><img src="arm.png" width="1280" height="860" alt="Point-cloud robot arm above a moving orange block. Five outlines show its trajectory toward the gripper."><canvas width=1280 height=860 aria-label="Synthetic point cloud of a robot arm. A block moves up and toward the open gripper over two seconds."></canvas><figcaption class=controls><label for=t>Block trajectory</label><input id=t type=range min=0 max=100 value=65 step=1><output for=t></output></figcaption></figure></div></div>
+<div class=wrap>
+<section id="course">
+<p class="num">Core sequence</p>
+<h2>Course syllabus</h2>
+<p class="lead">For advanced undergraduates and graduate students familiar with vectors, matrices and Python. Start with a camera ray, follow a physical point through occlusion, then audit a robot’s estimates against a surveyed landmark.</p>
+<div class="jump" aria-label="Course resources">
+<a href="checkin.html">Concept check</a><a href="#submissions">Core assignments</a><a href="#studies">Model checks</a><a href="#hinge">Articulated case</a><a href="#extensions">Find a lab</a><a href="#reading">Primary reading</a>
+</div>
+<details class="start-path" id="start"><summary>First visit? Choose a starting point</summary>
+<p><strong>Here for one example?</strong> <a href="01.html#part">Follow one part through five decisions</a>. Start with a single pixel and end with a recommendation about delayed measurements. Each stop has a sketch, a calculation and a worked answer. No installation is needed. <a href="part.pdf" download>Print the two-sided handout (PDF)</a>.</p>
+<p><strong>Working through the course?</strong> Read each lesson in order. Start with its interactive model and notes, then do the lab and review the rubric. The <a href="labs/portfolio.zip" download>core ZIP</a> contains the five assignments and report templates. Use Python 3.9 or later, or a Python notebook kernel. All data are synthetic.</p>
+<p><strong>Returning to a lab?</strong> Go straight to the implementation or check what to hand in. The last column offers independent practice.</p>
+<table><caption>Five core tasks and optional questions</caption><thead><tr><th scope="col">Implementation</th><th scope="col">Core submission</th><th scope="col">Optional experiment</th></tr></thead><tbody><tr><th scope="row"><a href="01.html#implementation">01 · estimate_focal()</a></th><td><a href="01.html#submit">Calibration fit and coordinate audit</a></td><td><a href="reproject.html#board">What if the board pose is unknown?</a></td></tr><tr><th scope="row"><a href="02.html#implementation">02 · score()</a></th><td><a href="02.html#submit">Visibility and threshold study</a></td><td><a href="consensus.html#refine">What if the pose chooses its own static pixels?</a></td></tr><tr><th scope="row"><a href="03.html#implementation">03 · predict()</a></th><td><a href="03.html#submit">Trajectory and coverage analysis</a></td><td><a href="pose.html#world-check">Can a good scene score hide a poor reach?</a></td></tr><tr><th scope="row"><a href="04.html#implementation">04 · comparisons()</a></th><td><a href="04.html#submit">Drift trials and attention cost</a></td><td><a href="memory.html#timing">How much delay does a chunk introduce?</a></td></tr><tr><th scope="row"><a href="05.html#implementation">05 · corrected()</a></th><td><a href="05.html#submit">Code, plot, metrics and decision memo</a></td><td><a href="witness.html#dropout">Where could the part be during a gap?</a></td></tr></tbody></table>
+<p>Worked cases and self-checks can be revisited at any point. Only the four 10-point assignments and the 60-point project count toward the practice portfolio. Save your own files locally. The site has no submission server.</p></details>
+<a class="row" href="01.html"><b class="num">01</b><span><strong>From pixels to robot coordinates</strong><em>Recover a 3D point and check the direction of a transform.</em></span><small>Lesson + lab</small><span class="arrow" aria-hidden="true">→</span></a>
+<a class="row" href="02.html"><b class="num">02</b><span><strong>Reconstructing a moving scene</strong><em>Separate camera-induced flow from candidate object motion.</em></span><small>Lesson + lab</small><span class="arrow" aria-hidden="true">→</span></a>
+<a class="row" href="03.html"><b class="num">03</b><span><strong>Tracking the same point over time</strong><em>Distinguish a changing surface from a persistent physical identity.</em></span><small>Lesson + lab</small><span class="arrow" aria-hidden="true">→</span></a>
+<a class="row" href="04.html"><b class="num">04</b><span><strong>Long sequences and map drift</strong><em>Measure accumulated error and test a reference correction.</em></span><small>Lesson + lab</small><span class="arrow" aria-hidden="true">→</span></a>
+<a class="row" href="05.html"><b class="num">05</b><span><strong>The moving workbench</strong><em>Audit a wrist camera using a synthetic sequence.</em></span><small>Capstone</small><span class="arrow" aria-hidden="true">→</span></a>
+</section>
+<section id="hinge" aria-labelledby="hinge-title">
+<div class="hinge-feature">
+<figure>
+<div class="hinge-frame">
+<img src="hinge/rgb/case-4.webp" loading="lazy" alt="An open case beyond a striped post. A diamond marks the projected location of the stud near the upper right corner of the lid." width="1944" height="1320">
+<svg viewBox="0 0 320 216" aria-hidden="true"><path d="M179.227 56.827l9 9-9 9-9-9Z" fill="none" stroke="#122538" stroke-width="3.5" stroke-linejoin="round"/><path d="M179.227 56.827l9 9-9 9-9-9Z" fill="none" stroke="#ffbf46" stroke-width="1.7" stroke-linejoin="round"/></svg>
+</div>
+<figcaption>Frame 40 · 2.00 s · Simulation</figcaption>
+</figure>
+<div>
+<p class="num">Optional · Articulated motion</p>
+<h2 id="hinge-title">Where did the stud go?</h2>
+<p>A case slides behind a post as its lid opens. The diamond shows where one marked point projects. What surface will the camera actually see?</p>
+<p><a class="hinge-open" href="hinge/index.html">Explore all 81 frames →</a> <a href="hinge/handout.pdf">Observation sheet (PDF)</a></p>
+<div class="hinge-tasks" role="group" aria-label="Case exercises by lesson">
+<p><b>01</b><span><a href="hinge/pixels.html">Subpixel depth</a></span></p>
+<p><b>02</b><span><a href="hinge/visibility.html">Visibility</a><a href="hinge/motion.html">Camera motion</a></span></p>
+<p><b>03</b><span><a href="hinge/indices.html">Pointmap queries</a><a href="hinge/association.html">Tracking decisions</a><a href="hinge/coverage.html">Gate comparison</a></span></p>
+<p><b>04</b><span><a href="hinge/align.html">Map registration</a><a href="hinge/leverage.html">Opposite cameras</a><a href="hinge/bounds.html">Error bounds</a><a href="hinge/replay.html">Delayed updates</a></span></p>
+</div>
+</div>
+</div>
+</section>
+<section id="labs">
+<p class="num">Student resources</p>
+<h2>Notes and assignments</h2>
+<div class="books"><div><a href="notes.pdf">Coursebook (PDF)</a><p>Use the lab index on page 2 to find the code tasks, rubrics and record sheets. Each chapter ends with a four-page investigation.</p></div>
+<div><a href="practice.pdf">Numerical practice (PDF)</a><p>Three ungraded sets. Work on pages 1–15, then compare your reasoning on pages 16–20.</p></div></div>
+<h3>Guided walkthroughs</h3>
+<p><a href="films.html">Watch the five animated experiments</a> · Each 48-second silent clip has timed text, a frame control and a question to solve before continuing.</p>
+<p><a href="workbook.pdf">Illustrated workbook (PDF)</a> · Follow each example with a new problem. Print pages 3–42 for the cases, 43–47 for the keys and 48 for peer review. The workbench data are on page 2.</p>
+<p class="lead">Eight illustrated questions per lesson. Use the arrow keys to step through them, or choose Read all. Each step includes an explanation and a link to its lab or reading.</p>
+<div class="jump"><a href="walk01.html">01 · Camera rays</a><a href="walk02.html">02 · Motion</a><a href="walk03.html">03 · Identity</a><a href="walk04.html">04 · Drift</a><a href="walk05.html">05 · Workbench rehearsal</a></div>
+<h3 id="submissions">Core submissions</h3>
+<p class="lead">Complete the four lab reports and the capstone for a 100-point portfolio. For each of the first four labs, submit a script or notebook, a table of trials, a regression test and 150 words on a failure case. Connect that case to a passage in a primary reading. Use the final project rubric for the memo.</p>
+<p><a class="pack-link" href="labs/portfolio.zip" download>Download all five core labs (.zip)</a> · Includes scripts, notebooks, prediction sheets and editable report templates. Extract to a new folder and open <code>START.md</code>.</p>
+<ul class="core-files"><li><div><a href="01.html#practice">01 · Calibration fit and coordinate audit</a><span>10 points</span><p>Fit the board twice with different target support. Explain the effect of moving one measurement by 10 px.</p><a class="submission" href="01.html#submit">Submission and rubric →</a></div><div class="files"><a download href="labs/camera.py" aria-label="camera.py — Python script">.py</a><a download href="labs/camera.ipynb" aria-label="camera.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li><div><a href="02.html#practice">02 · Visibility and threshold study</a><span>10 points</span><p>Tabulate the depth and threshold sweep. Account for missing matches and the pure-rotation control.</p><a class="submission" href="02.html#submit">Submission and rubric →</a></div><div class="files"><a download href="labs/motion.py" aria-label="motion.py — Python script">.py</a><a download href="labs/motion.ipynb" aria-label="motion.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li><div><a href="03.html#practice">03 · Trajectory and coverage analysis</a><span>10 points</span><p>Compare hold and velocity at three gaps. Trace the first disagreement and separate bounce from pose drift.</p><a class="submission" href="03.html#submit">Submission and rubric →</a></div><div class="files"><a download href="labs/tracks.py" aria-label="tracks.py — Python script">.py</a><a download href="labs/tracks.ipynb" aria-label="tracks.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li><div><a href="04.html#practice">04 · Drift trials and attention cost</a><span>10 points</span><p>Draw the 5 × 5 attention mask. Compare endpoint RMS with and without bias across three route lengths.</p><a class="submission" href="04.html#submit">Submission and rubric →</a></div><div class="files"><a download href="labs/drift.py" aria-label="drift.py — Python script">.py</a><a download href="labs/drift.ipynb" aria-label="drift.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li><div><a href="05.html#practice">05 · Code, plot, metrics and decision memo</a><span>60 points</span><p>Compare three estimators. Hand in a labeled plot, a metric table, the period decision and a two-page memo.</p><a class="submission" href="05.html#submit">Submission and rubric →</a></div><div class="files"><a download href="labs/audit.py" aria-label="audit.py — Python script">.py</a><a download href="labs/audit.ipynb" aria-label="audit.ipynb — Jupyter notebook">.ipynb</a></div></li></ul>
+<details class="setup"><summary>How to run your first lab</summary>
+<p>Save <a href="labs/camera.py" download>camera.py</a>. From its folder, use Python 3.9 or newer to run the three commands in order. On Windows, replace <code>python3</code> with <code>py -3</code> if needed.</p>
+<pre>python3 camera.py
+python3 camera.py --test
+python3 camera.py --grade</pre>
+<p>The first command prints a reference experiment. The second checks the supplied model. The last identifies the function you need to implement. Edit a copy and rerun the checks. Record one input that exposes a failure of an assumption.</p>
+<p>For Jupyter, open the downloaded <code>.ipynb</code> file with a Python kernel and run the cells from the top. The model and data are embedded. Restart the kernel and run all cells before sharing your work. The experiments use synthetic measurements and only the Python standard library. No accelerator is required.</p>
+</details>
+<details class="setup" id="test-pairs"><summary>How to design a test for your own program</summary>
+<p>Predict how a second run should differ from the first. Reveal the faulty program’s response, then rerun both cases with your implementation. Use the <a href="relations.pdf">five printable sheets</a> for predictions. All five notebooks include these optional tests.</p>
+<div class="jump"><a href="01.html#relations">01 · Board errors</a><a href="02.html#relations">02 · Flow direction</a><a href="03.html#relations">03 · Clock rate</a><a href="04.html#relations">04 · Extra keys</a><a href="05.html#relations">05 · Marker updates</a></div>
+</details>
+<aside class="project-links"><b>Workbench project</b><a href="cloud.html">Build a moving 3D map</a><a href="sync.html">Interpolate a wrist pose</a><a href="tip.html">Measure tool error</a><a href="registration.html">Fit a pose from matches</a><a href="pipeline.html">Run all five labs together</a><a href="witness.html">Test an independent reference</a><a href="viewer.html">Inspect a CSV and save a plot</a><a href="labs/memo.md" download>Memo template (.md)</a></aside>
+<h3 id="studies">Five questions to test your model</h3>
+<p class="lead">Each study continues a core lesson. Make a prediction, try an alternative explanation in the interactive figure, then check your reasoning in section 7 of the same notebook. These optional investigations are separate from the 100-point portfolio.</p>
+<ul class="study-index">
+<li><a href="01.html#study">01 · When does a good calibration fail at the edge?</a><span>Test the leftmost ray on an unseen board.</span></li>
+<li><a href="02.html#study">02 · Can motion imitate a change in depth?</a><span>Plan a camera maneuver to distinguish two identical tracks.</span></li>
+<li><a href="03.html#study">03 · Should six matching tags change the decision?</a><span>Weigh a delayed answer against a wrong identity.</span></li>
+<li><a href="04.html#study">04 · How much should you trust a familiar marker?</a><span>Choose a correction gain when repeated observations share the same survey.</span></li>
+<li><a href="05.html#study">05 · Does the band cover a whole pass?</a><span>Recheck a claim about visible trajectories when the reference starts moving.</span></li>
+</ul>
+<p class="recordings">The five animations use synthetic measurements. Lecture recordings are still planned.</p>
+</section>
+<section id="extensions">
+<p class="num">Lab directory</p>
+<h2>Find a coding experiment</h2>
+<div class="field-link"><a href="paired.html">Work through five cases online</a> <a href="paired.pdf">Paired investigations (PDF)</a> <a href="labs/fieldcheck.py" download>fieldcheck.py</a>
+<p>Combine two experiments in a new case. Enter your work here or print three double-sided sheets per lesson. Check two results in your browser or with Python 3.9 or newer.</p></div>
+<p class="lead" id="directory-intro">The five core labs make up the 100-point portfolio. Explore 20 optional labs and 17 follow-up tasks within the collection. Each lab includes a Python script and a self-contained notebook. Paper names link simplified examples to the research they illustrate.</p>
+<aside class="project-links"><b>Compare 15 optional labs</b><a href="routes.html">Five investigation routes</a><a href="routes.pdf">Print lab sheets (PDF)</a></aside>
+<div class="finder" id="finder" hidden>
+<div class="filters">
+<label>Assignment<select id="kind"><option value="">All labs</option><option value="core">Core portfolio</option><option value="optional">Optional only</option></select></label>
+<label>Related lesson<select id="related"><option value="">All lessons</option><option value="01">01 · Camera geometry</option><option value="02">02 · Dynamic scenes</option><option value="03">03 · Tracking</option><option value="04">04 · Long sequences</option><option value="05">05 · Workbench</option></select></label>
+<label>Investigation<select id="level"><option value="">All tasks</option><option value="follow">Follow-ups</option><option value="paper">With worksheet</option></select></label>
+<label>Topic, paper or function<input type="search" id="match" placeholder="Try RGB-D or LoGeR" aria-describedby="finder-help" spellcheck="false"></label>
+<button type="button" id="clear-finder">Reset</button>
+</div>
+<p id="finder-help">Search a function, file or topic. Follow-ups are optional tasks in notebook sections 7–9. Choose “With worksheet” for those with a dedicated PDF.</p>
+<p id="match-count" role="status" aria-atomic="true"></p>
+</div><ul class="extension-list">
+<li data-kind="core" data-lessons="01" data-terms="camera intrinsics focal length ray projection calibration board residual yaw"><div><span class="num">Core 01 · 10 points</span><h3><a href="01.html">From pixels to robot coordinates</a></h3><p>Recover a 3D point and check the direction of a transform.</p><a class="task-link" data-function="estimate_focal" href="01.html#practice">Implement <code>estimate_focal()</code></a><details class="follow-task" data-terms="probe rays holdout target support board design intrinsics" data-function="fit_intrinsics">
+<summary><span>Optional · §7</span> Can a good board fit fail on a new ray?</summary>
+<div class="follow-body"><p>Compare fitting only focal length with also estimating the principal point. Which strategy reduces error on the distant probe?</p>
+<div class="follow-links"><a href="01.html#study" aria-label="Open experiment for fit_intrinsics">Open experiment</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>camera.py</code>.</p>
+<pre><code>python3 camera.py <span>--design</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for fit_intrinsics">Check the control run</summary><p>The joint fit gives 3.94 px probe RMS. Keeping the principal point fixed gives 11.11 px.</p></details>
+<p>Implement <code>fit_intrinsics()</code> and run the checks.</p>
+<pre><code>python3 camera.py <span>--grade-design</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/camera.py" aria-label="camera.py — Python script">.py</a><a download href="labs/camera.ipynb" aria-label="camera.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="core" data-lessons="02" data-terms="motion MonST3R static optical flow threshold confusion precision recall occlusion"><div><span class="num">Core 02 · 10 points</span><h3><a href="02.html">Reconstructing a moving scene</a></h3><p>Separate camera-induced flow from candidate object motion.</p><a class="task-link" data-function="score" href="02.html#practice">Implement <code>score()</code></a><details class="follow-task" data-terms="sweep belt parallax reverse pass identifiability speed" data-function="fit_motion">
+<summary><span>Optional · §7</span> Can motion imitate a static point?</summary>
+<div class="follow-body"><p>Fit the forward measurements and predict the reverse pass. Should a zero residual settle the motion question?</p>
+<div class="follow-links"><a href="02.html#study" aria-label="Open experiment for fit_motion">Open experiment</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>motion.py</code>.</p>
+<pre><code>python3 motion.py <span>--sweep</span> <span>--arc</span> <span>.04</span> <span>--object-arc</span> <span>.02</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for fit_motion">Check the control run</summary><p>A perfect forward fit leaves a signed reverse error of −25 px. The fitted depth is 4 m.</p></details>
+<p>Implement <code>fit_motion()</code> and run the checks.</p>
+<pre><code>python3 motion.py <span>--grade-sweep</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/motion.py" aria-label="motion.py — Python script">.py</a><a download href="labs/motion.ipynb" aria-label="motion.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="core" data-lessons="03" data-terms="tracks St4RTrack identity correspondence visibility occlusion velocity crossing association"><div><span class="num">Core 03 · 10 points</span><h3><a href="03.html">Tracking the same point over time</a></h3><p>Distinguish a changing surface from a persistent physical identity.</p><a class="task-link" data-function="predict" href="03.html#practice">Implement <code>predict()</code></a><details class="follow-task" data-terms="Bayes probability dependence shared flip uncertainty cues bounce abstain" data-function="posterior">
+<summary><span>Optional · §7</span> Are six agreeing reads independent?</summary>
+<div class="follow-body"><p>Compare six pass cues with and without a shared failure. Decide whether to commit to one trajectory.</p>
+<div class="follow-links"><a href="03.html#study" aria-label="Open experiment for posterior">Open experiment</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>tracks.py</code>.</p>
+<pre><code>python3 tracks.py <span>--cues</span> <span>PPPPPP</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for posterior">Check the control run</summary><p>The shared model defers at 0.84983. Treating each flip as fresh favors pass at 0.99538.</p></details>
+<p>Implement <code>posterior()</code> and run the checks.</p>
+<pre><code>python3 tracks.py <span>--grade-cues</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/tracks.py" aria-label="tracks.py — Python script">.py</a><a download href="labs/tracks.ipynb" aria-label="tracks.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="core" data-lessons="04" data-terms="drift LoGeR attention local window memory trajectory reset noise odometry"><div><span class="num">Core 04 · 10 points</span><h3><a href="04.html">Long sequences and map drift</a></h3><p>Measure accumulated error and test a reference correction.</p><a class="task-link" data-function="comparisons" href="04.html#practice">Implement <code>comparisons()</code></a><details class="follow-task" data-terms="fusion repeated observation survey correlation uncertainty landmark gain" data-function="moments">
+<summary><span>Optional · §7</span> What happens when the same survey is reused?</summary>
+<div class="follow-body"><p>Compare the two post-update RMS columns at steps 6 and 12. Explain when the errors first differ.</p>
+<div class="follow-links"><a href="04.html#study" aria-label="Open experiment for moments">Open experiment</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>drift.py</code>.</p>
+<pre><code>python3 drift.py <span>--fusion</span> <span>--survey</span> <span>20</span> <span>--gain</span> <span>.21</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for moments">Check the control run</summary><p>Both show 5.746 mm at step 6. At step 12, shared and fresh give 9.027 and 7.323 mm.</p></details>
+<p>Implement <code>moments()</code> and run the checks.</p>
+<pre><code>python3 drift.py <span>--grade-fusion</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/drift.py" aria-label="drift.py — Python script">.py</a><a download href="labs/drift.ipynb" aria-label="drift.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="core" data-lessons="05" data-terms="audit MonST3R St4RTrack project workbench surveyed reference pose block velocity decision memo dropout reachable intervals missing minimax dropout_set"><div><span class="num">Core 05 · 60 points</span><h3><a href="05.html">The moving workbench</a></h3><p>Audit a wrist camera using a synthetic sequence.</p><a class="task-link" data-function="corrected" href="05.html#practice">Implement <code>corrected()</code></a><details class="follow-task" data-terms="conformal calibration holdout trajectory confidence coverage rank exchangeability" data-function="holdouts">
+<summary><span>Optional · §7</span> Does a band still cover a changed installation?</summary>
+<div class="follow-body"><p>Hold out one run at a time. Change the marker speed on that run. Count whole passes inside each band.</p>
+<div class="follow-links"><a href="05.html#study" aria-label="Open experiment for holdouts">Open experiment</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>audit.py</code>.</p>
+<pre><code>python3 audit.py <span>--band</span> <span>--spacing</span> <span>10</span> <span>--shift</span> <span>6</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for holdouts">Check the control run</summary><p>The run band covers 10 of 20 passes and the pooled band covers 5. The test speed changed.</p></details>
+<p>Implement <code>holdouts()</code> and run the checks.</p>
+<pre><code>python3 audit.py <span>--grade-band</span></code></pre></div>
+</details>
+<details class="follow-task" data-terms="witness extra marker anchor moving landmark bias ambiguity identical" data-function="witness_interval">
+<summary><span>Optional · §8</span> Which observation separates two possible worlds?</summary>
+<div class="follow-body"><p>Compare the two logs before using an independent marker. Predict the final position difference.</p>
+<div class="follow-links"><a href="witness.html#twins" aria-label="Open experiment for witness_interval">Open experiment</a></div>
+<p>Use notebook §8 or run this from the folder containing <code>audit.py</code>.</p>
+<pre><code>python3 audit.py <span>--worlds</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for witness_interval">Check the control run</summary><p>All 101 input records agree, yet the final block centers differ by 100 mm.</p></details>
+<p>Implement <code>witness_interval()</code> and run the checks.</p>
+<pre><code>python3 audit.py <span>--grade-witness</span></code></pre></div>
+</details>
+<details class="follow-task" data-terms="dropout minimax reachable missing causal cutoff outage intervals" data-function="dropout_set">
+<summary><span>Optional · §9</span> Where can a hidden part be?</summary>
+<div class="follow-body"><p>Reconstruct frame 45 using measurements available through frame 50. Identify the smallest worst-case error.</p>
+<div class="follow-links"><a href="witness.html#dropout" aria-label="Open experiment for dropout_set">Open experiment</a><a class="follow-paper" href="dropout.pdf" aria-label="Worksheet (PDF) for dropout_set">Worksheet (PDF)</a></div>
+<p>Use notebook §9 or run this from the folder containing <code>audit.py</code>.</p>
+<pre><code>python3 audit.py <span>--dropout</span> <span>--query</span> <span>45</span> <span>--cutoff</span> <span>50</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for dropout_set">Check the control run</summary><p>Possible positions span 358–384 mm. Their midpoint is 371 mm with a 13 mm worst-case error.</p></details>
+<p>Implement <code>dropout_set()</code> and run the checks.</p>
+<pre><code>python3 audit.py <span>--grade-dropout</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/audit.py" aria-label="audit.py — Python script">.py</a><a download href="labs/audit.ipynb" aria-label="audit.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="01" data-terms="mount extrinsics calibration hand eye axis condition observability offset"><div><span class="num">Optional · After 01</span><h3><a href="mount.html">Where is the camera on the wrist?</a></h3><p>Test which mounting offsets can be recovered from a set of wrist poses.</p><a class="task-link" data-function="sensitivity" href="mount.html#lab">Implement <code>sensitivity()</code></a><details class="follow-task" data-terms="axes hand eye rotations twist degeneracy excitation parallel wrist SE3" data-function="align_axes">
+<summary><span>Optional · §7</span> Can two nearly parallel turns calibrate a wrist?</summary>
+<div class="follow-body"><p>Compare the fit residual with the held-out probe error. Then widen the angle between the axes.</p>
+<div class="follow-links"><a href="mount.html#axes" aria-label="Open experiment for align_axes">Open experiment</a><a class="follow-paper" href="axes.pdf" aria-label="Worksheet (PDF) for align_axes">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>mount.py</code>.</p>
+<pre><code>python3 mount.py <span>--axes</span> <span>--separation</span> <span>1</span> <span>--tilt</span> <span>1</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for align_axes">Check the control run</summary><p>With 1° separation, the translation RMS is under 0.5 mm while the probe misses by about 277 mm.</p></details>
+<p>Implement <code>align_axes()</code> and run the checks.</p>
+<pre><code>python3 mount.py <span>--grade-axes</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/mount.py" aria-label="mount.py — Python script">.py</a><a download href="labs/mount.ipynb" aria-label="mount.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="01" data-terms="ellipse propagation covariance correlation Gaussian camera tolerance jaws variance noise probability projection"><div><span class="num">Optional · After 01</span><h3><a href="ellipse.html">How wide is a point?</a></h3><p>Turn a gripper across a tilted uncertainty ellipse and check the difference between directional and joint coverage.</p><a class="task-link" data-function="axis_sigma" href="ellipse.html#lab">Implement <code>axis_sigma()</code></a></div><div class="files"><a download href="labs/ellipse.py" aria-label="ellipse.py — Python script">.py</a><a download href="labs/ellipse.ipynb" aria-label="ellipse.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="01 02" data-terms="reproject MonST3R calibration reprojection depth focal intrinsics gain residual tilt board homography Zhang focal_from_columns principal point"><div><span class="num">Optional · After 01–02</span><h3><a href="reproject.html">Two planes and a moving wrist</a></h3><p>Recover focal length and depth scale from a table and wall. Test whether a calibration error can imitate object motion.</p><a class="task-link" data-function="solve_lens" href="reproject.html#practice">Implement <code>solve_lens()</code></a><details class="follow-task" data-terms="plane homography principal point orthogonality Zhang board tilt calibration" data-function="focal_from_columns">
+<summary><span>Optional · §7</span> Can one tilted plane recover focal length?</summary>
+<div class="follow-body"><p>Use the two column constraints on the board image. Repeat with zero tilt and identify the lost constraint.</p>
+<div class="follow-links"><a href="reproject.html#board" aria-label="Open experiment for focal_from_columns">Open experiment</a><a class="follow-paper" href="board.pdf" aria-label="Worksheet (PDF) for focal_from_columns">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>reproject.py</code>.</p>
+<pre><code>python3 reproject.py <span>--board</span> <span>--tilt</span> <span>30</span> <span>--spin</span> <span>0</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for focal_from_columns">Check the control run</summary><p>A 30° tilt gives 600 px and zero signed error on the independent test point.</p></details>
+<p>Implement <code>focal_from_columns()</code> and run the checks.</p>
+<pre><code>python3 reproject.py <span>--grade-board</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/reproject.py" aria-label="reproject.py — Python script">.py</a><a download href="labs/reproject.ipynb" aria-label="reproject.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="01 02" data-terms="scan readout delay exposure sensor synchronization time velocity calibration"><div><span class="num">Optional · After 01–02</span><h3><a href="scan.html">When was this pixel measured?</a></h3><p>Fit the timing of a rolling shutter from static controls. Test a moving query and expose a misleading zero-error calibration.</p><a class="task-link" data-function="solve_clock" href="scan.html#lab">Implement <code>solve_clock()</code></a></div><div class="files"><a download href="labs/scan.py" aria-label="scan.py — Python script">.py</a><a download href="labs/scan.ipynb" aria-label="scan.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="01 02" data-terms="sync quaternion slerp ROS tf2 time cache yaw clock timestamp delay rotation camera poses"><div><span class="num">Optional · After 01–02</span><h3><a href="sync.html">Which pose belongs to this pixel?</a></h3><p>Compare wrist and camera interpolation. Reverse the turn to test an apparent clock correction.</p><a class="task-link" data-function="short_arc" href="sync.html#code">Implement <code>short_arc()</code></a></div><div class="files"><a download href="labs/sync.py" aria-label="sync.py — Python script">.py</a><a download href="labs/sync.ipynb" aria-label="sync.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="02" data-terms="epipolar MonST3R Yang Ramanan rigid segmentation two view motion yaw fundamental matrix ambiguity flow disparity rotation"><div><span class="num">Optional · After 02</span><h3><a href="epipolar.html">On the line, still moving</a></h3><p>Test a correspondence against an epipolar line, bound its possible static depths and add a simultaneous second view.</p><a class="task-link" data-function="depth_interval" href="epipolar.html#lab">Implement <code>depth_interval()</code></a><details class="follow-task" data-terms="optical expansion patch area yaw scale height depth interval silhouette" data-function="patch_bounds">
+<summary><span>Optional · §7</span> Can an approaching object look smaller?</summary>
+<div class="follow-body"><p>Compare the depth inferred from image area with the estimate from both vertical edges.</p>
+<div class="follow-links"><a href="epipolar.html#expansion" aria-label="Open experiment for patch_bounds">Open experiment</a><a class="follow-paper" href="patch.pdf" aria-label="Worksheet (PDF) for patch_bounds">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>epipolar.py</code>.</p>
+<pre><code>python3 epipolar.py <span>--patch</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for patch_bounds">Check the control run</summary><p>Area suggests 2114.25 mm. The height pair gives a depth-to-size ratio of 1500 mm.</p></details>
+<p>Implement <code>patch_bounds()</code> and run the checks.</p>
+<pre><code>python3 epipolar.py <span>--grade-patch</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/epipolar.py" aria-label="epipolar.py — Python script">.py</a><a download href="labs/epipolar.ipynb" aria-label="epipolar.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="02" data-terms="consensus MonST3R background flow support robust translation motion foreground mask refit encoder iterative capped loss"><div><span class="num">Optional · After 02</span><h3><a href="consensus.html">Which surface defines the camera motion?</a></h3><p>Use conflicting flow measurements to find every best-supported translation.</p><a class="task-link" data-function="consensus" href="consensus.html#lab">Implement <code>consensus()</code></a><details class="follow-task" data-terms="pose mask initialization robust trimming inliers refit local minimum" data-function="refit">
+<summary><span>Optional · §7</span> Will a stable inlier mask give the best pose?</summary>
+<div class="follow-body"><p>Track which points survive each update. Compare the fixed estimate to the global capped-loss minimum.</p>
+<div class="follow-links"><a href="consensus.html#refine" aria-label="Open experiment for refit">Open experiment</a><a class="follow-paper" href="refine.pdf" aria-label="Worksheet (PDF) for refit">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>consensus.py</code>.</p>
+<pre><code>python3 consensus.py <span>--refine</span> <span>--start-mm</span> <span>77</span> <span>--noise</span> <span>3</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for refit">Check the control run</summary><p>Iteration stops at 95.625 mm. The first global minimizer is about 97.857 mm.</p></details>
+<p>Implement <code>refit()</code> and run the checks.</p>
+<pre><code>python3 consensus.py <span>--grade-refit</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/consensus.py" aria-label="consensus.py — Python script">.py</a><a download href="labs/consensus.ipynb" aria-label="consensus.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="02 03" data-terms="pointmaps MonST3R St4RTrack visibility trajectory geometry correspondence identity flow"><div><span class="num">Optional · After 02–03</span><h3><a href="pointmaps.html">When geometry loses identity</a></h3><p>Track a material point through two dense pointmaps and diagnose occlusion.</p><a class="task-link" data-function="evaluate_static" href="pointmaps.html#experiment">Implement <code>evaluate_static()</code></a></div><div class="files"><a download href="labs/pointmaps.py" aria-label="pointmaps.py — Python script">.py</a><a download href="labs/pointmaps.ipynb" aria-label="pointmaps.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="02 03" data-terms="cloud point cloud reconstruction occlusion rgbd rgb d geometry tracking identity visibility PLY"><div><span class="num">Optional · After 02–03</span><h3><a href="cloud.html">Build a moving 3D map</a></h3><p>Accumulate RGB-D samples, follow a moving surface and distinguish a good geometric fit from visibility.</p><a class="task-link" data-function="carry" href="cloud.html#lab">Implement <code>carry()</code></a></div><div class="files"><a download href="labs/cloud.py" aria-label="cloud.py — Python script">.py</a><a download href="labs/cloud.ipynb" aria-label="cloud.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="02 03" data-terms="registration camera pose consensus refit point cloud sparse matches correspondence rigid rotation RGBD RGB D"><div><span class="num">Optional · After 02–03</span><h3><a href="registration.html">How many matches make a pose?</a></h3><p>Estimate a rigid motion from sparse pairs. Check an unseen corner after a label reversal.</p><a class="task-link" data-function="fit_yaw" href="registration.html#code">Implement <code>fit_yaw()</code></a></div><div class="files"><a download href="labs/registration.py" aria-label="registration.py — Python script">.py</a><a download href="labs/registration.ipynb" aria-label="registration.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="03" data-terms="association St4RTrack SORT matching multiple target identity trajectories clutter ambiguity dynamic programming"><div><span class="num">Optional · After 03</span><h3><a href="association.html">Which query owns the measurement?</a></h3><p>Assign detections at a crossing, count optimal paths and audit missed and false calls over eleven frames.</p><a class="task-link" data-function="assign" href="association.html#code">Implement <code>assign()</code></a><details class="follow-task" data-terms="marginals probability conditional uncertainty temperature exclusivity Bayes" data-function="marginals">
+<summary><span>Optional · §7</span> Should we optimize the whole assignment or each row?</summary>
+<div class="follow-body"><p>Compare the joint winner with the legal decision that maximizes expected row agreements.</p>
+<div class="follow-links"><a href="association.html#belief" aria-label="Open experiment for marginals">Open experiment</a><a class="follow-paper" href="mass.pdf" aria-label="Worksheet (PDF) for marginals">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>association.py</code>.</p>
+<pre><code>python3 association.py <span>--mass</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for marginals">Check the control run</summary><p>The joint winner is (1, skip). The expected row score favors (0, skip).</p></details>
+<p>Implement <code>marginals()</code> and run the checks.</p>
+<pre><code>python3 association.py <span>--grade-mass</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/association.py" aria-label="association.py — Python script">.py</a><a download href="labs/association.ipynb" aria-label="association.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="03" data-terms="raster occlusion visibility rgb d pixels sampling nearest bilinear interpolation"><div><span class="num">Optional · After 03</span><h3><a href="raster.html">Depth at the edge</a></h3><p>Inspect 21 rendered RGB-D pairs and test subpixel visibility where two moving surfaces meet.</p><a class="task-link" data-function="guarded_depth" href="raster.html#task">Implement <code>guarded_depth()</code></a></div><div class="files"><a download href="labs/raster.py" aria-label="raster.py — Python script">.py</a><a download href="labs/raster.ipynb" aria-label="raster.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="03" data-terms="pose St4RTrack reprojection depth optimization ray correspondence yaw pose within_counts APD WorldTrack background ranking thresholds"><div><span class="num">Optional · After 03</span><h3><a href="pose.html">Can a pixel verify a 3D track?</a></h3><p>Recover camera pose, expose two invisible projection errors and compare all-point and moving-point scores.</p><a class="task-link" data-function="jacobian" href="pose.html#lab">Implement <code>jacobian()</code></a><details class="follow-task" data-terms="WorldTrack APD threshold pose ranking background imbalance" data-function="within_counts">
+<summary><span>Optional · §7</span> Can static points hide a moving-part failure?</summary>
+<div class="follow-body"><p>Compare the hold and follow strategies across all points, then isolate the moving query.</p>
+<div class="follow-links"><a href="pose.html#world-check" aria-label="Open experiment for within_counts">Open experiment</a><a class="follow-paper" href="world.pdf" aria-label="Worksheet (PDF) for within_counts">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>pose.py</code>.</p>
+<pre><code>python3 pose.py <span>--world</span> <span>--background</span> <span>8</span> <span>--travel</span> <span>20</span> <span>--offset</span> <span>20</span> <span>--gain</span> <span>125</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for within_counts">Check the control run</summary><p>Hold scores 93.012% across the scene but 37.109% on the query. Check the separate 30 mm task count.</p></details>
+<p>Implement <code>within_counts()</code> and run the checks.</p>
+<pre><code>python3 pose.py <span>--grade-counts</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/pose.py" aria-label="pose.py — Python script">.py</a><a download href="labs/pose.ipynb" aria-label="pose.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="04" data-terms="alignment LoGeR scale rotation translation drift span overlap similarity relative_rms absolute trajectory evaluation scoring calibration"><div><span class="num">Optional · After 04</span><h3><a href="alignment.html">Stitch a route from local maps</a></h3><p>Fit planar similarities and compare local residuals with global drift.</p><a class="task-link" data-function="weighted_spread" href="alignment.html#code">Implement <code>weighted_spread()</code></a><details class="follow-task" data-terms="relative trajectory lag scoring drift alignment RPE jump block" data-function="relative_rms">
+<summary><span>Optional · §7</span> What does a local alignment erase?</summary>
+<div class="follow-body"><p>Inject an 80 mm jump. Compare one-step relative errors inside each block and across block boundaries.</p>
+<div class="follow-links"><a href="alignment.html#protocol" aria-label="Open experiment for relative_rms">Open experiment</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>alignment.py</code>.</p>
+<pre><code>python3 alignment.py <span>--protocol</span> <span>--scale-pct</span> <span>100</span> <span>--jump-mm</span> <span>80</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for relative_rms">Check the control run</summary><p>The 20 interior pairs give zero RMS. The four boundary pairs give 80 mm RMS.</p></details>
+<p>Implement <code>relative_rms()</code> and run the checks.</p>
+<pre><code>python3 alignment.py <span>--grade-relative</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/alignment.py" aria-label="alignment.py — Python script">.py</a><a download href="labs/alignment.ipynb" aria-label="alignment.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="04" data-terms="memory LoGeR attention interference keys eviction capacity cache weights timeline chunk lookahead queue delay latency causality deadline scheduling"><div><span class="num">Optional · After 04</span><h3><a href="memory.html">When a new observation changes an old answer</a></h3><p>Trace a fast-weight update and separate cache eviction from interference.</p><a class="task-link" data-function="read_then_write" href="memory.html#lab">Implement <code>read_then_write()</code></a><details class="follow-task" data-terms="lookahead latency queue causal inference chunk timing stalling" data-function="timeline">
+<summary><span>Optional · §7</span> When can the robot use frame 10?</summary>
+<div class="follow-body"><p>Separate the time to fill a chunk from the time spent waiting for computation.</p>
+<div class="follow-links"><a href="memory.html#timing" aria-label="Open experiment for timeline">Open experiment</a><a class="follow-paper" href="timing.pdf" aria-label="Worksheet (PDF) for timeline">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>memory.py</code>.</p>
+<pre><code>python3 memory.py <span>--timing</span> <span>--stall-ms</span> <span>180</span> <span>--frame</span> <span>10</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for timeline">Check the control run</summary><p>The 260 ms delay includes 80 ms of fill, 120 ms of queueing and 60 ms of computation.</p></details>
+<p>Implement <code>timeline()</code> and run the checks.</p>
+<pre><code>python3 memory.py <span>--grade-timing</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/memory.py" aria-label="memory.py — Python script">.py</a><a download href="labs/memory.ipynb" aria-label="memory.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="04 05" data-terms="loops LoGeR false closure online batch drift robustness optimization"><div><span class="num">Optional · After 04–05</span><h3><a href="loops.html">Two returns, one false match</a></h3><p>Solve eight competing loop-closure fits. Check how a false match changes a map and a real-time log.</p><a class="task-link" data-function="choose_branch" href="loops.html#task">Implement <code>choose_branch()</code></a><details class="follow-task" data-terms="turn geometry survey rhombus diagonal shape drift yaw loop closure" data-function="fit_turns">
+<summary><span>Optional · §7</span> Does a closed path have the right shape?</summary>
+<div class="follow-body"><p>Project four turns onto a closed map. Test what a separate distance survey changes.</p>
+<div class="follow-links"><a href="loops.html#turns" aria-label="Open experiment for fit_turns">Open experiment</a><a class="follow-paper" href="turns.pdf" aria-label="Worksheet (PDF) for fit_turns">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>loops.py</code>.</p>
+<pre><code>python3 loops.py <span>--turns</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for fit_turns">Check the control run</summary><p>The closed estimate returns to the dock but misses by 209.27 mm elsewhere. Adding the survey reduces this to 132.15 mm.</p></details>
+<p>Implement <code>fit_turns()</code> and run the checks.</p>
+<pre><code>python3 loops.py <span>--grade-turns</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/loops.py" aria-label="loops.py — Python script">.py</a><a download href="labs/loops.ipynb" aria-label="loops.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="04 05" data-terms="tip angle wrap trajectory evaluation RPE relative pose missing data heading tool displacement"><div><span class="num">Optional · After 04–05</span><h3><a href="tip.html">A perfect path and a misplaced tool</a></h3><p>Compare wrist and tool error. Change the lag and audit the pairs that survive a missing interval.</p><a class="task-link" data-function="score" href="tip.html#code">Implement <code>score()</code></a><details class="follow-task" data-terms="continuous motion arc collision clearance contact sweep safety sagitta rotation" data-function="arc_window">
+<summary><span>Optional · §7</span> Can contact occur between two perfect poses?</summary>
+<div class="follow-body"><p>Compare snapshots, the chord and the circular path. Find the interval of contact in milliseconds.</p>
+<div class="follow-links"><a href="tip.html#sweep" aria-label="Open experiment for arc_window">Open experiment</a><a class="follow-paper" href="arc.pdf" aria-label="Worksheet (PDF) for arc_window">Worksheet (PDF)</a></div>
+<p>Use notebook §7 or run this from the folder containing <code>tip.py</code>.</p>
+<pre><code>python3 tip.py <span>--arc</span></code></pre>
+<details class="follow-answer"><summary aria-label="Check the control run for arc_window">Check the control run</summary><p>The endpoints have 216 mm clearance. A rotating tip makes contact from about 452 to 548 ms.</p></details>
+<p>Implement <code>arc_window()</code> and run the checks.</p>
+<pre><code>python3 tip.py <span>--grade-arc</span></code></pre></div>
+</details></div><div class="files"><a download href="labs/tip.py" aria-label="tip.py — Python script">.py</a><a download href="labs/tip.ipynb" aria-label="tip.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="04 05" data-terms="trials MonST3R St4RTrack LoGeR ablation significance paired signs rounding uncertainty independence"><div><span class="num">Optional · After 04–05</span><h3><a href="trials.html">What counts as one trial?</a></h3><p>Quantify rounding and compare episode-level evidence with a calculation that counts correlated frames independently.</p><a class="task-link" data-function="sign_counts" href="trials.html#implementation">Implement <code>sign_counts()</code></a></div><div class="files"><a download href="labs/trials.py" aria-label="trials.py — Python script">.py</a><a download href="labs/trials.ipynb" aria-label="trials.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="05" data-terms="shield St4RTrack identity rgb d occlusion coverage latency uncertainty decision lag gate"><div><span class="num">Optional · After 05</span><h3><a href="shield.html">Crossing behind a shield</a></h3><p>Follow a single RGB-D sequence through all five lessons, from delayed pose to a decision under occlusion.</p><a class="task-link" data-function="associate" href="shield.html#task">Implement <code>associate()</code></a></div><div class="files"><a download href="labs/shield.py" aria-label="shield.py — Python script">.py</a><a download href="labs/shield.ipynb" aria-label="shield.ipynb — Jupyter notebook">.ipynb</a></div></li>
+<li data-kind="optional" data-lessons="05" data-terms="stereo disparity baseline visibility coverage error uncertainty bias"><div><span class="num">Optional · After 05</span><h3><a href="stereo.html">Two cameras, one missing point</a></h3><p>Evaluate stereo depth and geometric occlusion on a rotating camera rig.</p><a class="task-link" data-function="estimate" href="stereo.html#code">Implement <code>estimate()</code></a></div><div class="files"><a download href="labs/stereo.py" aria-label="stereo.py — Python script">.py</a><a download href="labs/stereo.ipynb" aria-label="stereo.ipynb — Jupyter notebook">.ipynb</a></div></li></ul>
+</section>
+<section id=reading>
+<h2>Primary reading</h2>
+<p class="lead"><a href="seminar.html">What does an ablation actually show?</a> Try <a href="trials.html">the paired trials lab</a> to test a rounding claim and choose an independent unit. Compare results within three papers and test what each change supports. Use the <a href="seminar.pdf">six-page seminar packet</a> to work offline.</p>
+<ol><li><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">Camera models · OpenCV</a></li><li><a href="https://arxiv.org/abs/2410.03825">MonST3R · Dynamic geometry</a></li><li><a href="https://arxiv.org/abs/2504.13152">St4RTrack · World-frame tracking</a></li><li><a href="https://arxiv.org/abs/2603.03269">LoGeR · Hybrid memory</a></li><li><a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst">ROS REP 103 · Units and coordinate conventions</a></li><li><a href="https://arxiv.org/pdf/1604.04173">Lei et al. · Split conformal prediction, Algorithm 2</a></li></ol></section></div>
+<script src="scene.js"></script><script src="finder.js"></script></main><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer></body></html>

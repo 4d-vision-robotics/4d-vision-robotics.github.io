@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One more observation? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="case-labs.css"><link rel="stylesheet" href="inspect.css">
+<script defer src="inspect.js"></script>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="03.html">Lesson 03</a><a href="paired.html#case-3">Worksheet</a><a href="#lab">Code</a></nav></header>
+<main id="main"><article>
+<p class="num">Tracking · Experiment 03</p>
+<h1>Is one more observation worth the delay?</h1>
+<p>A gripper hides a marked part. Two similar parts emerge. You can report a position now, decline to report, or buy one more identity reading. The reading may settle which part you wanted. While you wait, the position uncertainty grows.</p>
+<div class="toc"><a href="#report">Score a report</a><a href="#experiment">Try a sensor</a><a href="#derive">Compute the value</a><a href="#lab">Code lab</a><a href="#review">Review</a></div>
+<p class="aside">After <a href="association.html#belief">association uncertainty</a> and the <a href="paired.html#case-3">crossing worksheet</a>. You will need conditional probability and expected loss. By the end, you should be able to choose a response to each possible reading, evaluate that policy before seeing a reading and separate information gain from the cost of delay.</p>
+<h2 id="report">What counts as a correct position?</h2>
+<p>Track the physical part marked in the original image. The two candidate centers in a common world frame are 0 and 40 mm. Assume the three states below are mutually exclusive and exhaustive. The probabilities describe a synthetic query after considering all legal associations.</p>
+<table><caption>Belief before requesting a reading</caption>
+<thead><tr><th scope="col">State</th><th scope="col">Probability</th><th scope="col">Position</th></tr></thead><tbody>
+<tr><th scope="row">Left</th><td>0.55</td><td>0 ± e mm</td></tr>
+<tr><th scope="row">Right</th><td>0.30</td><td>40 ± e mm</td></tr>
+<tr><th scope="row">Absent</th><td>0.15</td><td>No target</td></tr></tbody></table>
+<p>In a present state with center c, any position in [c − e, c + e] is possible. Score a report x as a hit only when <em>every</em> position in that interval lies strictly within 30 mm of x. A hit costs 0. A miss costs 1. Any position report fails in the absent state. <b>Defer</b> ends the trial without a report. It costs 0.25 for a present target and 0 otherwise.</p>
+<pre>Greatest possible error = |x − c| + e
+Hit if |x − c| + e &lt; 30
+Acceptable reports lie in (c − 30 + e, c + 30 − e)</pre>
+<p>The possible true positions include their endpoints. The acceptable reports exclude theirs. At e = 9 a report of 20 mm works for both visible states. At e = 10 a worst-case error of exactly 30 is a miss. This is a guarantee-based score for each state and report. We assume no distribution inside the interval.</p>
+<details><summary>Why are four actions enough for a continuous position?</summary>
+<p>Only the set of states covered by a report affects its loss. The two acceptable intervals intersect precisely when e &lt; 10. Whenever coverage of both is possible, 20 mm achieves it. A report of 0 or 40 covers its own state whenever any report can cover that state. A report covering neither is dominated by deferral. Thus 0, 20, 40 and Defer contain an optimum. There can be many equally good positions.</p>
+<p>For e ≥ 30 no report can pass even for a single visible state. A perfect identity reading still leaves that position uncertainty. A sensor measuring position directly would require a different model.</p></details>
+<h2 id="experiment">Ask for one extra identity reading</h2>
+<p>The sensor returns Left, Right or Absent. Given the true state it gives the correct label with probability q and each incorrect label with probability (1 − q)/2. Its label depends only on the state. The state stays the same while the possible position range grows from radius e to e + g. The fee is charged once, even if the final action is Defer.</p>
+<p><b>Predict first.</b> Set e = 9 mm and g = 3 mm. Which guarantee disappears? Would a sensor that is right four times in five justify a fee of 0.05? Test <b>Costly delay</b>. Then remove only the growth or only the fee.</p>
+<div id="live" hidden>
+<div class="panel">
+<div id="presets">
+<button type="button" data-set="12,0,270,0.05">Useful signal</button>
+<button type="button" data-set="9,3,240,0.05">Costly delay</button>
+<button type="button" data-set="12,0,100,0.05">No information</button>
+<button type="button" data-set="9,1,100,0">Strict edge</button>
+<button type="button" data-set="27,3,300,0.05">Too uncertain</button>
+<button type="button" data-set="9,3,300,0.15">Exact tie</button>
+</div>
+<div class="params">
+<label>Radius e <span class="reading" id="radius-val"></span><input type="range" id="radius" min="0" max="30" value="12"></label>
+<label>Extra radius g <span class="reading" id="growth-val"></span><input type="range" id="growth" min="0" max="30" value="0"></label>
+<label>Accuracy q <span class="reading" id="hits-val"></span><input type="range" id="hits" min="100" max="300" value="270"></label>
+<label>Fee <span class="reading" id="fee-val"></span><input type="range" id="fee" min="0" max=".30" step=".001" value=".05"></label>
+</div>
+<div class="summary" role="status" aria-atomic="true">
+<div class="metrics"><span>Stop now<b id="now"></b></span><span>Look with fee<b id="wait"></b></span><span>Net saving<b id="net"></b></span></div>
+<p id="outcome"></p><p id="balance"></p></div>
+<div class="pair">
+<figure><svg id="gates" role="img" viewBox="0 0 346 252" aria-label="Reports that cover each state"></svg>
+<figcaption>Acceptable positions for Left are solid teal and for Right dashed orange. Open circles exclude the boundaries. Once the intervals separate, no one report can cover both states.</figcaption></figure>
+<figure><svg id="risks" role="img" viewBox="0 0 346 252" aria-label="Expected losses by sensor accuracy"></svg>
+<figcaption>Solid teal shows the best loss now. Dashed orange includes one reading and its fee. The white line shows the chosen accuracy. Lower is better.</figcaption></figure>
+</div><p id="threshold"></p>
+</div>
+<div class="planner" id="planner">
+<h3>Choose your own responses</h3>
+<p>Suppose you have committed to taking the reading. Set one response for each possible outcome. Begin by deferring on every branch. Can you reduce the loss enough to justify the fee? Your responses stay fixed when you switch sensor settings.</p>
+<div class="plan-fields">
+<label>If Left<select id="reply-0"><option>0 mm</option><option>20 mm</option><option>40 mm</option><option selected>Defer</option></select></label>
+<label>If Right<select id="reply-1"><option>0 mm</option><option>20 mm</option><option>40 mm</option><option selected>Defer</option></select></label>
+<label>If Absent<select id="reply-2"><option>0 mm</option><option>20 mm</option><option>40 mm</option><option selected>Defer</option></select></label>
+</div>
+<div class="plan-tools"><button type="button" id="follow">Follow labels</button><button type="button" id="reset-plan">Defer on all</button></div>
+<div role="status" aria-atomic="true"><p id="plan-summary"></p><p id="plan-feedback"></p></div>
+<table class="stack"><caption>Each reading’s contribution before the fee</caption><thead><tr><th scope="col">Reading</th><th scope="col">Your loss</th><th scope="col">Best loss</th><th scope="col">Excess</th></tr></thead><tbody id="plan-body"></tbody></table>
+<p>Check your response policy in Python. The indices refer to 0 mm, 20 mm, 40 mm and Defer in that order, starting at zero.</p>
+<pre id="plan-command"></pre>
+</div>
+<h3>Compare with the best responses</h3>
+<p>Plan all three branches in advance. The table shows what you would do after a reading, even when the best initial decision is to stop. A contribution is the probability of that reading multiplied by the best conditional loss.</p>
+<table class="stack"><caption>Policy after one reading</caption><thead><tr><th scope="col">Reading</th><th scope="col">Mass</th><th scope="col">Action</th><th scope="col">Share of loss</th></tr></thead><tbody id="branches"></tbody></table>
+<p id="before-fee"></p>
+<div id="branch-box">
+<label for="reading">Inspect a possible reading<select id="reading"><option>Left</option><option selected>Right</option><option>Absent</option></select></label>
+<p id="branch" role="status"></p>
+<table class="stack"><caption>Joint mass and posterior given that reading</caption><thead><tr><th scope="col">State</th><th scope="col">Joint</th><th scope="col">Posterior</th></tr></thead><tbody id="weights"></tbody></table>
+<table class="stack"><caption>Action losses before the fee. The check mark identifies the choice given the selected reading.</caption><thead><tr><th scope="col">Action</th><th scope="col">Now</th><th scope="col">Later, no label</th><th scope="col">Given label</th></tr></thead><tbody id="decisions"></tbody></table>
+</div>
+<details id="grid"><summary>Intervals, policy changes and Python command</summary>
+<p id="intervals"></p>
+<p>Each range lists the allowed values of k in q = k/300. Stop means choose an immediate report or Defer. Look means request the observation first. For an action tie we use the first in the order 0, 20, 40, Defer. The initial choice displays ties explicitly.</p>
+<table><caption>Policy changes on the accuracy grid</caption><thead><tr><th scope="col">k</th><th scope="col">First step</th><th scope="col">If Left / Right / Absent</th></tr></thead><tbody id="bands"></tbody></table>
+<p>Reproduce the current design with the <a href="#lab">Python lab</a>. Append <code>--sweep</code> to check all 201 accuracy settings.</p>
+<pre id="command"></pre></details>
+</div>
+<noscript>Use the worked cases below and run <code>python3 lookahead.py --compare</code> for the six settings. The derivation and coding exercise work offline without scripts in the browser.</noscript>
+<h2 id="derive">Value the reading before you see it</h2>
+<p>Let ℓ(a, s, e) be the state-specific loss of action a at radius e. Let p(s) be the original state probability. First evaluate the best fixed action at each time. Then allow the action to depend on the reading y.</p>
+<pre>R(e) = minₐ Σₛ p(s) ℓ(a, s, e)
+w(y,s) = p(s) P(y | s)
+S = Σᵧ minₐ Σₛ w(y,s) ℓ(a, s, e + g)</pre>
+<p>The inner sum uses joint mass. To see why, divide it by P(y) to obtain the conditional expected loss. For one reading, this positive divisor is the same for every action. It leaves the best action unchanged. Weighting the chosen conditional loss by P(y) then cancels the divisor. Summing three unweighted conditional losses would give a rare reading as much influence as a common one.</p>
+<h3>Work one branch by hand</h3>
+<p>In Useful signal, e = 12 mm, g = 0, q = 0.90 and the fee is 0.05. The sensor says Right. Prior times likelihood gives the following masses.</p>
+<pre>Left     0.55 × 0.05 = 0.0275
+Right    0.30 × 0.90 = 0.2700
+Absent   0.15 × 0.05 = 0.0075
+Reading probability   0.3050</pre>
+<p>Dividing 0.27 by 0.305 gives a posterior of about 0.88525 for Right. At this radius the midpoint cannot guarantee a hit. Reporting 40 mm fails in Left and Absent, so its contribution is 0.035. Defer contributes 0.25 × (0.0275 + 0.27) = 0.074375. Reporting 40 wins this comparison and beats the other reports as well.</p>
+<table><caption>Useful signal · best action per branch</caption><thead><tr><th scope="col">Reading</th><th scope="col">Action</th><th scope="col">Contribution</th></tr></thead><tbody>
+<tr><th scope="row">Left</th><td>0 mm</td><td>0.0225</td></tr>
+<tr><th scope="row">Right</th><td>40 mm</td><td>0.035</td></tr>
+<tr><th scope="row">Absent</th><td>Defer</td><td>0.010625</td></tr></tbody></table>
+<p>The contributions sum to S = 0.068125. Include the fee to obtain 0.118125. The best immediate action is Defer with loss 0.2125. Buying the reading saves 0.094375 in expectation. The most likely initial state is Left. The model still prefers deferral over reporting its center before observing anything else.</p>
+<h3>Hold the evaluation time fixed</h3>
+<pre>Information value I = R(e + g) − S
+Delay penalty D = R(e + g) − R(e)
+Net saving = I − D − fee
+           = R(e) − (S + fee)</pre>
+<p>Information value cannot be negative here. One legal policy ignores all three labels and uses the best later fixed action. Optimizing the three responses can only match or improve upon that policy. The delay penalty is nonnegative too. Enlarging a possible position interval cannot make a previously failing report satisfy a universal guarantee.</p>
+<details><summary>Costly delay · Why does the best initial decision reverse?</summary>
+<p>Use e = 9, g = 3, q = 0.80 and fee = 0.05. Now, 20 mm covers both present states, so R(9) = 0.15. Later, without the label, Defer wins and R(12) = 0.2125. The best contributions are 0.045, 0.070 and 0.02125, giving S = 0.13625. Information is worth 0.07625 at the later time. Waiting costs 0.0625 in lost coverage and the reading costs 0.05. Net saving is −0.03625. Finish now.</p>
+<p>Removing the fee changes the choice to Look. Removing only the growth changes the terminal actions too. Recompute the full policy before predicting which choice wins.</p></details>
+<details><summary>Strict edge · Could a perfect label be useless?</summary>
+<p>At e = 9 and g = 1 the two acceptable intervals touch at the excluded point 20. At e + g = 30 both intervals are empty. In that second case no report can guarantee a hit, even after a correct identity reading. Deferring is optimal for every state. The information value is zero under this score.</p></details>
+<h2 id="lab">Code lab · Search over policies</h2>
+<p class="kit-link">For a shorter assignment, <a href="labs/comparisons.zip" download>download the offline comparisons (ZIP)</a>. Extract the folder, open START.html and choose case 03.</p>
+<p>Use <a href="labs/lookahead.py" target="_blank" rel="noopener">lookahead.py</a> from the labs folder. It requires Python 3.9+ and the standard library. The script writes no files. It uses exact fractions for decisions and prints rounded values. Here <code>--hits</code> is k in q = k/300. This is a probability grid, independent of sample counts.</p>
+<pre>python3 lookahead.py --test
+python3 lookahead.py --compare
+python3 lookahead.py --radius 9 --growth 3 --hits 240
+python3 lookahead.py --radius 9 --growth 3 --sweep</pre>
+<ol>
+<li><b>Verify the baseline.</b> Expect 24 checks against constant policies. The baseline tries 4³ = 64 response plans. Explain why randomizing among plans cannot improve the minimum expected loss with these fixed costs.</li>
+<li><b>Write a faster solver.</b> Fill in <code>choose_after(joint, costs)</code>. The joint matrix has readings as rows and states as columns. The cost matrix has actions as rows and states as columns. Return a pair containing S and a tuple of three action indices, ordered by the readings Left, Right, Absent. Use indices 0, 1, 2, 3 for the reports 0, 20, 40 and Defer. Use the lowest index in a tie. Exclude the fee.</li>
+<li><b>Check the decision boundary.</b> Run the sweep. For e = 9, g = 3 and a fee of 0.05, inspect k = 255 and 256 separately. Report both signed savings. Compare the first accuracy at which any branch uses a report with the first accuracy at which the reading is worth buying.</li>
+<li><b>Test a label permutation.</b> Exchange two rows of the joint matrix without changing their contents. Predict how S and the response tuple should change. Add an assertion. Then explain why exchanging two state columns without also changing the loss columns is a different experiment.</li>
+</ol>
+<pre>python3 lookahead.py --student</pre>
+<p>The starter exits with status 2 while the function is unfinished. A correct solver passes six policies. For this finite example, compare the number of branch scores you compute with the number of complete policies the baseline visits.</p>
+<h2 id="review">Before asking for another view</h2>
+<p>Submit your solver, permutation test and a compact decision table for Useful signal and Costly delay. Show the reading probability for one branch, its posterior and its contribution. End with one empirical check you would need before trusting the assumed sensor accuracy.</p>
+<p>Read <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Figure 3 and the time-dependent pointmaps</a>. Which output preserves the original query’s material index at a later time? Why would estimating geometry at a newly occupied pixel answer a different question? The priors, error bounds and sensor in this exercise are synthetic. The paper’s reconstruction and tracking outputs do not supply these probabilities for this experiment.</p>
+<div class="toc"><a href="paired.html#case-3">Crossing worksheet</a><a href="03.html#more">Lesson 03 resources</a><a href="pose.html#world-check">Score the target in a world frame</a></div>
+</article></main></body></html>

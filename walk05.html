@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walkthrough 05 · The moving workbench | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="walk.css"></head>
+<body><a href="#main" class="skip">Skip to walkthrough</a>
+<header><div class="shell"><a href="index.html#course">4D Vision for Robotics</a>
+<a href="05.html">Lesson 05 notes <span aria-hidden="true">↗</span></a></div></header>
+<main id="main" class="shell">
+<h1>Walkthrough 05 · The moving workbench</h1>
+<nav aria-label="Walkthrough controls" hidden>
+<button type="button" id="prev">← Previous</button>
+<output id="count" aria-live="polite">1 of 8</output>
+<button type="button" id="next">Next →</button>
+<button type="button" id="mode">Read all</button>
+</nav>
+<div class="meter" hidden></div>
+<noscript><p>Read all eight steps in sequence. Open each explanation after making your prediction.</p></noscript>
+<details class="contents"><summary>Jump to a step</summary><ol><li><a href="#step-1">Inspect a small pass before the project</a></li><li><a href="#step-2">Lift the observations in consistent units</a></li><li><a href="#step-3">Compute two answers before correcting either</a></li><li><a href="#step-4">Use the landmark, even during block loss</a></li><li><a href="#step-5">Read the first estimate after the gap</a></li><li><a href="#step-6">Leave a real gap in the plot</a></li><li><a href="#step-7">A bad survey and a moving marker leave different traces</a></li><li><a href="#step-8">Recommend a period and state the limits</a></li></ol></details>
+<section class="step" id="step-1" aria-labelledby="title-1">
+<div class="step-top">
+<p class="kicker">05 / 01 &nbsp;·&nbsp; Rehearsal data</p>
+<h2 id="title-1" tabindex="-1">Inspect a small pass before the project</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-1" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-1">Dots indicate available data and dashes indicate missing values. The marker is visible at 0, 4, 8 and 12. The block is unavailable at 4 and 5.</title><text x="19" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">What is measured at each frame?</text><text x="19" y="86" fill="#102d43" text-anchor="start" font-size="17" font-weight="480">Pose</text><circle cx="117" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="144" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="171" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="198" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="225" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="252" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="279" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="306" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="333" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="360" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="387" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="414" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="441" cy="80" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="19" y="148" fill="#102d43" text-anchor="start" font-size="17" font-weight="480">Marker</text><circle cx="117" cy="142" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M139 142 L149 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M166 142 L176 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M193 142 L203 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><circle cx="225" cy="142" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M247 142 L257 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M274 142 L284 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M301 142 L311 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><circle cx="333" cy="142" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M355 142 L365 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M382 142 L392 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M409 142 L419 142" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><circle cx="441" cy="142" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="19" y="210" fill="#102d43" text-anchor="start" font-size="17" font-weight="480">Block</text><circle cx="117" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="144" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="171" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="198" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><path d="M220 204 L230 204" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M247 204 L257 204" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><circle cx="279" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="306" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="333" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="360" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="387" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="414" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="441" cy="204" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="117" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">0</text><text x="171" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">2</text><text x="225" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">4</text><text x="279" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">6</text><text x="333" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">8</text><text x="387" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">10</text><text x="441" y="249" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">12</text><text x="243" y="290" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Frame index · 4 Hz</text></svg>
+<figcaption>Dots indicate available data and dashes indicate missing values. The marker is visible at 0, 4, 8 and 12. The block is unavailable at 4 and 5.</figcaption>
+</figure>
+<div class="reason">
+<p>This worked example has 13 frames at 4 Hz. The first and last samples are 3 s apart. The block is hidden for two consecutive frames. The marker is sampled every four frames. Distances in the CSV are millimeters.</p>
+<p class="math">Frames 0 … 12   ·   t = k / 4 s</p>
+<p class="question">Which observations at frame 4 should update the estimator?</p>
+<details><summary>Check your reasoning</summary><p>Use the camera pose and marker reading to refresh the correction. Leave the block prediction missing. Block reports are available on 11 of 13 frames. Keep evaluation labels separate. These files are for hand checks and have a different format from the project viewer.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Suppose the frame-8 marker packet arrives after the frame-9 output was sent. No revisions are allowed. What is the age of the newest usable fix at frame 9? Which timestamp belongs in an audit?</p>
+<details><summary>Compare your result</summary><p>The most recent available marker was captured at frame 4. Its age is (9 − 4)/4 = 1.25 s. Record both capture and arrival times to distinguish stale information from processing order.</p></details>
+</div>
+<a class="try" href="labs/pass13.csv">Open the 13-frame measurements <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">Step 2 →</a></div>
+</section>
+<section class="step" id="step-2" aria-labelledby="title-2">
+<div class="step-top">
+<p class="kicker">05 / 02 &nbsp;·&nbsp; Intrinsics</p>
+<h2 id="title-2" tabindex="-1">Lift the observations in consistent units</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-2" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-2">A 40 px offset maps to a camera-relative block coordinate of 160 mm. An 80 px offset maps to a marker coordinate of 320 mm. They come from different times.</title><text x="20" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">From pixel offset to camera x</text><path d="M61 240 L444 240" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><path d="M61 240 L61 59" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><text x="61.0" y="264" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">0</text><text x="233.0" y="264" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">40</text><path d="M61 160 L233.0 160" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M233.0 160 L233.0 240" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="5 4"/><text x="48" y="165" fill="#466376" text-anchor="end" font-size="16" font-weight="480">160</text><text x="405.0" y="264" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">80</text><path d="M61 80 L405.0 80" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M405.0 80 L405.0 240" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="5 4"/><text x="48" y="85" fill="#466376" text-anchor="end" font-size="16" font-weight="480">320</text><path d="M61 240 L426.5 70" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="233" cy="160" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="405" cy="80" r="6" stroke="#006853" stroke-width="2" fill="#006853"/><text x="241" y="141" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Block</text><text x="381" y="60" fill="#006853" text-anchor="middle" font-size="19" font-weight="480">Marker</text><text x="71" y="64" fill="#466376" text-anchor="start" font-size="17" font-weight="480">mm</text><text x="250" y="298" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Column offset (px)</text></svg>
+<figcaption>A 40 px offset maps to a camera-relative block coordinate of 160 mm. An 80 px offset maps to a marker coordinate of 320 mm. They come from different times.</figcaption>
+</figure>
+<div class="reason">
+<p>Use focal length 400 px, principal column 320 and optical depth 1,600 mm. Assume the camera and world axes agree. The marker appears at u = 400 in frame 4. The block appears at u = 360 in frame 6.</p>
+<p class="math">x_local = (u − 320) × 1,600 / 400
+        = 4 (u − 320) mm</p>
+<p class="question">Can we subtract these two camera-relative positions to obtain their world separation at frame 6?</p>
+<details><summary>Check your reasoning</summary><p>The camera moved between observations, and one observation is older. Use the reported center at the appropriate timestamp. Any reuse of the earlier marker requires a stated model for its motion and the camera error.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>At frame 8 the marker and block are at u = 390 and 365 px with equal depth. Compute marker minus block x using 4 mm/px. Would a principal-point shift common to both change the result?</p>
+<details><summary>Compare your result</summary><p>The separation is 4 × 25 = 100 mm. A common additive principal-point error cancels because both coordinates use the same scale. Unequal depths can break that cancellation.</p></details>
+</div>
+<a class="try" href="01.html#theory">Review the camera-frame calculation <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-1">← Step 1</a><a href="#step-3">Step 3 →</a></div>
+</section>
+<section class="step" id="step-3" aria-labelledby="title-3">
+<div class="step-top">
+<p class="kicker">05 / 03 &nbsp;·&nbsp; Baselines</p>
+<h2 id="title-3" tabindex="-1">Compute two answers before correcting either</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-3" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-3">The camera-relative endpoint speed is 40 mm/s. Adding the reported pose gives 92 mm/s. The independently supplied reference is 80 mm/s.</title><text x="19" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Endpoint speed (mm/s)</text><path d="M158.0 58 L158.0 253" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="158.0" y="279" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">0</text><path d="M268.0 58 L268.0 253" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="268.0" y="279" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">40</text><path d="M378.0 58 L378.0 253" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="378.0" y="279" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">80</text><path d="M433.0 58 L433.0 253" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="433.0" y="279" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">100</text><text x="21" y="102" fill="#102d43" text-anchor="start" font-size="18" font-weight="480">Local only</text><path d="M158 96 L268.0 96" fill="none" stroke="#466376" stroke-width="3" stroke-dasharray="none"/><path d="M268.0 96 L259.13005077220714 100.61779175541483" fill="none" stroke="#466376" stroke-width="3" stroke-dasharray="none"/><path d="M268.0 96 L259.13005077220714 91.38220824458517" fill="none" stroke="#466376" stroke-width="3" stroke-dasharray="none"/><text x="253.0" y="84" fill="#466376" text-anchor="end" font-size="16" font-weight="480">40</text><text x="21" y="163" fill="#102d43" text-anchor="start" font-size="18" font-weight="480">With pose</text><path d="M158 157 L411.0 157" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><path d="M411.0 157 L402.13005077220714 161.61779175541483" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><path d="M411.0 157 L402.13005077220714 152.38220824458517" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><text x="396.0" y="145" fill="#ad4016" text-anchor="end" font-size="16" font-weight="480">92</text><text x="21" y="224" fill="#102d43" text-anchor="start" font-size="18" font-weight="480">Measured</text><path d="M158 218 L378.0 218" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M378.0 218 L369.13005077220714 222.61779175541483" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M378.0 218 L369.13005077220714 213.38220824458517" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><text x="363.0" y="206" fill="#035f87" text-anchor="end" font-size="16" font-weight="480">80</text></svg>
+<figcaption>The camera-relative endpoint speed is 40 mm/s. Adding the reported pose gives 92 mm/s. The independently supplied reference is 80 mm/s.</figcaption>
+</figure>
+<div class="reason">
+<p>At the endpoints the block columns are 345 and 375. Reported camera centers are 0 and 156 mm. The separate evaluation file gives world positions 100 and 340 mm. Use it only after predicting.</p>
+<p class="math">Local change = 4 (375 − 345) mm
+Pose-based change = 120 + 156 mm</p>
+<p class="question">Why does adding the pose improve the speed estimate while leaving an error?</p>
+<details><summary>Check your reasoning</summary><p>The camera actually traveled 120 mm, so its own speed was 40 mm/s. The pose reports 156 mm of travel. The extra 36 mm over 3 s adds 12 mm/s. An exact identity match cannot cancel the pose drift.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Assume each endpoint pixel error is bounded by ±0.5 px and the center reports are exact inputs. At 4 mm/px over 3 s, bound the speed change due to pixel errors alone. Can this explain a 12 mm/s mismatch?</p>
+<details><summary>Compare your result</summary><p>Opposite endpoint errors can change the displacement by at most 4 mm. The speed perturbation is at most 4/3 mm/s. This bound is too small to explain 12 mm/s.</p></details>
+</div>
+<a class="try" href="labs/check13.csv">Open the evaluation-only labels <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">← Step 2</a><a href="#step-4">Step 4 →</a></div>
+</section>
+<section class="step" id="step-4" aria-labelledby="title-4">
+<div class="step-top">
+<p class="kicker">05 / 04 &nbsp;·&nbsp; Absolute reference</p>
+<h2 id="title-4" tabindex="-1">Use the landmark, even during block loss</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-4" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-4">The marker estimate lies 12 mm to the right of the survey. A leftward adjustment of 12 mm makes the two coincide.</title><text x="18" y="29" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Frame 4 · marker observed</text><path d="M95 86 L95 225" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="5 5"/><text x="95" y="252" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">360 mm</text><path d="M383 86 L383 225" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="5 5"/><text x="383" y="252" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">372 mm</text><text x="95" y="65" fill="#006853" text-anchor="middle" font-size="19" font-weight="480">Survey</text><text x="383" y="65" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Estimate</text><path d="M371 155 L108 155" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><path d="M108 155 L116.86994922779284 150.38220824458517" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><path d="M108 155 L116.86994922779284 159.61779175541483" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><circle cx="383" cy="155" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="95" cy="155" r="7" stroke="#006853" stroke-width="2" fill="#f2f7f6"/><text x="239" y="128" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Adjustment</text><text x="239" y="194" fill="#035f87" text-anchor="middle" font-size="23" font-weight="650">−12 mm</text><text x="240" y="294" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">The block is hidden</text></svg>
+<figcaption>The marker estimate lies 12 mm to the right of the survey. A leftward adjustment of 12 mm makes the two coincide.</figcaption>
+</figure>
+<div class="reason">
+<p>The marker survey says x = 360 mm. At frame 4 the reported camera center is 52 mm and the measured marker coordinate in the camera frame is 320 mm. No block measurement is available.</p>
+<p class="math">Marker estimate = 52 + 320 = 372 mm
+Correction = 360 − 372 = −12 mm</p>
+<p class="question">Which part of that correction can transfer to another point?</p>
+<details><summary>Check your reasoning</summary><p>A shared translation error affects both positions equally at one instant. A depth error, rotation error, moving marker or wrong survey can affect the two differently. Here we store the full correction as an estimate of the common offset.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>At frame 4 a detector returns the marker one pixel too far right. Keep the 360 mm survey, 52 mm reported center and 4 mm/px scale. What correction is stored? How does this affect later block reports?</p>
+<details><summary>Compare your result</summary><p>The local marker becomes 324 mm. The correction becomes 360 − 52 − 324 = −16 mm. Until the next fix, visible block estimates are 4 mm lower than with the original detector.</p></details>
+</div>
+<a class="try" href="05.html#theory">Inspect the measurement contract <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-3">← Step 3</a><a href="#step-5">Step 5 →</a></div>
+</section>
+<section class="step" id="step-5" aria-labelledby="title-5">
+<div class="step-top">
+<p class="kicker">05 / 05 &nbsp;·&nbsp; Stale corrections</p>
+<h2 id="title-5" tabindex="-1">Read the first estimate after the gap</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-5" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-5">The raw pose estimate is 238 mm. The held correction gives 226 mm. Reference truth is 220 mm, leaving 6 mm of signed error.</title><text x="18" y="30" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">First report after the outage</text><text x="165" y="80" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">208</text><path d="M165 89 L165 249" fill="none" stroke="#bdcfd4" stroke-width="1.0" stroke-dasharray="2 6"/><text x="248" y="80" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">218</text><path d="M248 89 L248 249" fill="none" stroke="#bdcfd4" stroke-width="1.0" stroke-dasharray="2 6"/><text x="331" y="80" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">228</text><path d="M331 89 L331 249" fill="none" stroke="#bdcfd4" stroke-width="1.0" stroke-dasharray="2 6"/><text x="414" y="80" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">238</text><path d="M414 89 L414 249" fill="none" stroke="#bdcfd4" stroke-width="1.0" stroke-dasharray="2 6"/><text x="47" y="118" fill="#ad4016" text-anchor="start" font-size="18" font-weight="650">Pose</text><circle cx="414.0" cy="112" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="397.0" y="118" fill="#ad4016" text-anchor="end" font-size="19" font-weight="480">238</text><text x="47" y="177" fill="#035f87" text-anchor="start" font-size="18" font-weight="650">Corrected</text><circle cx="314.4" cy="171" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="328.4" y="177" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">226</text><text x="47" y="236" fill="#006853" text-anchor="start" font-size="18" font-weight="650">Measured</text><circle cx="264.6" cy="230" r="6" stroke="#006853" stroke-width="2" fill="#006853"/><text x="278.6" y="236" fill="#006853" text-anchor="start" font-size="19" font-weight="480">220</text><text x="240" y="289" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Frame 6 · world x (mm)</text></svg>
+<figcaption>The raw pose estimate is 238 mm. The held correction gives 226 mm. Reference truth is 220 mm, leaving 6 mm of signed error.</figcaption>
+</figure>
+<div class="reason">
+<p>At frame 6 the camera reports 78 mm. The block is 160 mm from that camera center along x. The newest marker adjustment is −12 mm from frame 4. Apply it until the next marker update.</p>
+<p class="math">x̂ = 78 + 160 − 12 = 226 mm
+Age = (6 − 4) / 4 = 0.5 s</p>
+<p class="question">How much error would remain if the estimator had discarded frame 4?</p>
+<details><summary>Check your reasoning</summary><p>It would still hold the zero correction from frame 0. The estimate would stay at 238 mm, an error of +18 mm. In this trial the pose error grows by 3 mm each frame. Two increments accumulated since the last valid fix.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Instead of holding the last correction, extrapolate linearly from 0 mm at frame 0 to −12 mm at frame 4 and onward. At frame 6 the raw estimate is 238 mm. What changes and what assumption is new?</p>
+<details><summary>Compare your result</summary><p>Extrapolating −3 mm/frame gives −18 mm, so the new estimate is 220 mm. It matches this synthetic reference. A sudden clock or drift change could invalidate that extrapolation.</p></details>
+</div>
+<a class="try" href="05.html#explore">Explore the longer workbench sequence <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-4">← Step 4</a><a href="#step-6">Step 6 →</a></div>
+</section>
+<section class="step" id="step-6" aria-labelledby="title-6">
+<div class="step-top">
+<p class="kicker">05 / 06 &nbsp;·&nbsp; Support and risk</p>
+<h2 id="title-6" tabindex="-1">Leave a real gap in the plot</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-6" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-6">Errors rise to 9 mm before the next reported reset. Frames 4 and 5 are blank. The visible trajectory returns at +6 mm. Its final error is zero.</title><text x="17" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Visible signed error (mm)</text><path d="M56 234 L435 234" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="240" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0</text><path d="M56 183 L435 183" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="189" fill="#466376" text-anchor="end" font-size="16" font-weight="480">3</text><path d="M56 132 L435 132" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="138" fill="#466376" text-anchor="end" font-size="16" font-weight="480">6</text><path d="M56 81 L435 81" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="44" y="87" fill="#466376" text-anchor="end" font-size="16" font-weight="480">9</text><rect x="166" y="65" width="60" height="175" rx="2" fill="#dce8e8" stroke="#dce8e8"/><polyline points="61.000,234.000 92.000,183.000 123.000,132.000 154.000,81.000" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="61" cy="234" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="92" cy="183" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="123" cy="132" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="154" cy="81" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><polyline points="247.000,132.000 278.000,81.000 309.000,234.000 340.000,183.000 371.000,132.000 402.000,81.000 433.000,234.000" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="247" cy="132" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="278" cy="81" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="309" cy="234" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="340" cy="183" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="371" cy="132" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="402" cy="81" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="433" cy="234" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="61" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">0</text><text x="123" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">2</text><text x="185" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">4</text><text x="247" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">6</text><text x="309" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">8</text><text x="371" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">10</text><text x="433" y="261" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">12</text><text x="196" y="156" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">Gap</text><text x="239" y="296" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Frame index</text></svg>
+<figcaption>Errors rise to 9 mm before the next reported reset. Frames 4 and 5 are blank. The visible trajectory returns at +6 mm. Its final error is zero.</figcaption>
+</figure>
+<div class="reason">
+<p>Keep the period at four frames. Compute signed estimate minus reference after any marker update at that frame. Use the visible block samples only. The reference file has labels even where the prediction is missing.</p>
+<p class="math">Visible errors (mm)
+0, 3, 6, 9, —, —, 6, 9, 0, 3, 6, 9, 0</p>
+<p class="question">What are the MAE, maximum absolute error and availability of the corrected track?</p>
+<details><summary>Check your reasoning</summary><p>The eleven absolute errors sum to 51 mm. MAE is 51/11 ≈ 4.64 mm. The largest visible error is 9 mm and availability is 11/13 ≈ 84.62%. A zero final error leaves these earlier deviations unchanged.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>An alternative system reports both missing positions, each with 30 mm absolute error. All other absolute errors still sum to 51 mm. Find the new MAE and coverage. Is this a same-support comparison?</p>
+<details><summary>Compare your result</summary><p>The new sum is 111 mm over 13 frames, giving 8.54 mm at 100% coverage. The original visible-frame MAE used only 11 frames. Report both common-support accuracy and performance on the new estimates.</p></details>
+</div>
+<a class="try" href="04.html#theory">Compare pre-fix and post-fix errors <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-5">← Step 5</a><a href="#step-7">Step 7 →</a></div>
+</section>
+<section class="step" id="step-7" aria-labelledby="title-7">
+<div class="step-top">
+<p class="kicker">05 / 07 &nbsp;·&nbsp; Stress tests</p>
+<h2 id="title-7" tabindex="-1">A bad survey and a moving marker leave different traces</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-7" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-7">A constant survey error shifts every visible position by +20 mm. A moving reference gives an increasingly negative error, reaching −24 mm at 3 s.</title><text x="20" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Dense marker updates · error (mm)</text><text x="46" y="235" fill="#466376" text-anchor="end" font-size="17" font-weight="480">-20</text><path d="M62 229 L443 229" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="46" y="155" fill="#466376" text-anchor="end" font-size="17" font-weight="480">0</text><path d="M62 149 L443 149" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="46" y="75" fill="#466376" text-anchor="end" font-size="17" font-weight="480">20</text><path d="M62 69 L443 69" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><polyline points="65.000,69.000 96.000,69.000 127.000,69.000 158.000,69.000" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="65" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="96" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="127" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="158" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><polyline points="65.000,149.000 96.000,157.000 127.000,165.000 158.000,173.000" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="6 5"/><circle cx="65" cy="149" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="96" cy="157" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="127" cy="165" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="158" cy="173" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><polyline points="251.000,69.000 282.000,69.000 313.000,69.000 344.000,69.000 375.000,69.000 406.000,69.000 437.000,69.000" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="251" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="282" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="313" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="344" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="375" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="406" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="437" cy="69" r="4" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><polyline points="251.000,197.000 282.000,205.000 313.000,213.000 344.000,221.000 375.000,229.000 406.000,237.000 437.000,245.000" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="6 5"/><circle cx="251" cy="197" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="282" cy="205" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="313" cy="213" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="344" cy="221" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="375" cy="229" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="406" cy="237" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="437" cy="245" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="250" y="99" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Survey error</text><text x="324" y="183" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Sliding reference</text><text x="240" y="297" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Time (s)</text><text x="65" y="270" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">0</text><text x="189" y="270" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">1</text><text x="313" y="270" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">2</text><text x="437" y="270" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">3</text></svg>
+<figcaption>A constant survey error shifts every visible position by +20 mm. A moving reference gives an increasingly negative error, reaching −24 mm at 3 s.</figcaption>
+</figure>
+<div class="reason">
+<p>Use a new simulation with a marker reading every frame and the same block outage. In one trial add 20 mm to the surveyed position. In a separate trial let the marker move right at 8 mm/s while retaining the original survey.</p>
+<p class="math">Fixed offset · e(t) = +20 mm
+Marker motion · e(t) = −8t mm</p>
+<p class="question">Which perturbation changes the inferred endpoint velocity?</p>
+<details><summary>Check your reasoning</summary><p>A constant offset cancels from the endpoint difference. The inferred speed remains 80 mm/s. The sliding marker subtracts 24 mm of displacement over 3 s, so speed falls to 72 mm/s. Both trials can give perfect agreement at the corrected marker.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Use a dense marker that moves right at 8 mm/s and a survey shifted +20 mm at the start. When does the signed block error cross zero? What is the final error at 3 s?</p>
+<details><summary>Compare your result</summary><p>The two contributions sum to 20 − 8t mm. They cancel at 2.5 s, frame 10. The final error is −4 mm. Agreement at a single time cannot validate the survey.</p></details>
+</div>
+<a class="try" href="05.html#practice">Plan the two independent stress trials <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-6">← Step 6</a><a href="#step-8">Step 8 →</a></div>
+</section>
+<section class="step" id="step-8" aria-labelledby="title-8">
+<div class="step-top">
+<p class="kicker">05 / 08 &nbsp;·&nbsp; Decision memo</p>
+<h2 id="title-8" tabindex="-1">Recommend a period and state the limits</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-8" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-8">The six visible peaks are 0, 3, 6, 9, 12 and 15 mm. The period-four case is the last below 10 mm. The dashed line marks the excluded threshold.</title><text x="17" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Maximum visible error (mm)</text><path d="M55 235 L447 235" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="44" y="241" fill="#466376" text-anchor="end" font-size="17" font-weight="480">0</text><path d="M55 185 L447 185" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="44" y="191" fill="#466376" text-anchor="end" font-size="17" font-weight="480">5</text><path d="M55 135 L447 135" fill="none" stroke="#ad4016" stroke-width="2" stroke-dasharray="6 5"/><text x="44" y="141" fill="#466376" text-anchor="end" font-size="17" font-weight="480">10</text><path d="M55 85 L447 85" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="44" y="91" fill="#466376" text-anchor="end" font-size="17" font-weight="480">15</text><text x="89" y="264" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1</text><path d="M89 235 L89 235" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="89" cy="235" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="153" y="264" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">2</text><path d="M153 235 L153 205" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="153" cy="205" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="217" y="264" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">3</text><path d="M217 235 L217 175" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="217" cy="175" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="281" y="264" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">4</text><path d="M281 235 L281 145" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="281" cy="145" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="345" y="264" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">5</text><path d="M345 235 L345 115" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="345" cy="115" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="409" y="264" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">6</text><path d="M409 235 L409 85" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="409" cy="85" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="75" y="119" fill="#ad4016" text-anchor="start" font-size="17" font-weight="480">Strict limit</text><text x="240" y="298" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Marker period (frames)</text></svg>
+<figcaption>The six visible peaks are 0, 3, 6, 9, 12 and 15 mm. The period-four case is the last below 10 mm. The dashed line marks the excluded threshold.</figcaption>
+</figure>
+<div class="reason">
+<p>For this short exercise, test periods 1 to 6 from frame 0 under an accurate, stationary survey. Require a visible peak below 10 mm, availability at least 80% and endpoint speed error below 3 mm/s.</p>
+<p class="math">At period L, the reported error is
+3 × (k mod L) mm on visible frames.</p>
+<p class="question">What is the longest period that passes all three checks in the short sequence?</p>
+<details><summary>Check your reasoning</summary><p>Choose four frames, or 1 s. The peak is 9 mm, availability is 11/13, and the last correction arrives at frame 12 so endpoint speed error is zero. Period five fails on frame 9. Repeat the full search using the project’s own data and criteria.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Suppose a redesign reduces drift to 2 mm/frame. Keep the 13-frame visibility mask and the strict peak bound of 10 mm. Among periods 1 to 6, find the longest passing all three original checks.</p>
+<details><summary>Compare your result</summary><p>Period 6 reaches 10 mm at visible frame 11 and fails. Period 5 peaks at 8 mm and ends with 4 mm residual, giving 4/3 mm/s speed error. Availability is still 11/13, so choose 5.</p></details>
+</div>
+<a class="try" href="05.html#submit">Read the assessed memo requirements <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-7">← Step 7</a><a href="05.html#practice">Start the lab →</a></div>
+</section>
+<div class="end"><p class="help" hidden>Use ← and → to change steps. Home and End jump to the first and last. Print for the eight original examples.</p>
+<a href="workbook.pdf">Illustrated workbook with all 40 extra cases (PDF)</a>
+<a href="#main">Back to top ↑</a></div>
+</main>
+<footer class="shell">Independent learning materials · Synthetic labs and cited research · Recordings have not been made</footer>
+<script src="walk.js"></script></body></html>

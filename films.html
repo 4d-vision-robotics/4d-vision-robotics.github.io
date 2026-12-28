@@ -1,0 +1,147 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Five visual experiments | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="films.css"></head>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+
+<main id="main" class="wrap">
+<div class="introduction">
+<p class="num">4D Vision for Robotics &nbsp; / &nbsp; Short films</p>
+<h1>Five visual experiments</h1>
+<p id="about-video">Original silent animations with English text. Each film uses synthetic measurements. The player starts paused. Full descriptions and a calculation are available below every film. Lecture recordings are still planned.</p>
+<nav aria-label="Choose a film" class="film-links"><a href="#film-01">01 · Rays</a><a href="#film-02">02 · Motion</a><a href="#film-03">03 · Identity</a><a href="#film-04">04 · Drift</a><a href="#film-05">05 · Audit</a></nav>
+<p class="hint">Use full screen for small labels. Video frames are 0.05 seconds apart. The simulation clock inside each diagram has its own time scale.</p>
+<noscript><p>Use the native player or read the timed descriptions. Step controls require JavaScript.</p></noscript>
+</div>
+<section id="film-01" class="clip" aria-labelledby="title-01">
+<p class="num">01 &nbsp; / &nbsp; CAMERA GEOMETRY &nbsp; · &nbsp; 48 s</p>
+<h2 id="title-01">How far is a pixel?</h2>
+<div class="watch">
+<div class="player">
+<div class="video-stage"><video width="1280" height="720" controls playsinline preload="none" aria-label="Silent diagram. How far is a pixel?" aria-describedby="about-video" src="film-01.mp4" poster="film-01.png">
+Download the MP4 or use the full text description below.</video></div>
+<div class="seeker" hidden>
+<label for="segments-01">Jump and pause</label>
+<select id="segments-01"><option value="0">0:00 · A single ray</option><option value="1">0:08 · One possible scene</option><option value="2">0:16 · A second explanation</option><option value="3">0:24 · A second view</option><option value="4">0:32 · Two distinct pixels</option><option value="5">0:40 · Use the baseline</option></select>
+<div class="frames"><button type="button" data-step="-1" aria-label="Previous video frame">−1 frame</button><button type="button" data-step="1" aria-label="Next video frame">+1 frame</button><span class="elapsed">0.00 s</span></div>
+</div>
+<p class="film-error" role="status"></p>
+</div>
+<aside class="current" hidden aria-label="Current diagram">
+<p class="num">Reading the diagram</p>
+<h3></h3><p class="visual"></p>
+<details><summary>On-screen text</summary><p class="subtitle"></p></details>
+</aside></div>
+<div class="pause-card">
+<div><h3>Before the second view</h3>
+<p>If the camera moves 0.10 m right without turning, where would a fixed point at 3 m on this ray appear?</p><details><summary>Check the calculation</summary><p>The original X is 0.30 m. The translated camera sees 0.20 m at depth 3 m, so the new column is about 353.33 px. The disparity is 16.67 px. Keep the point fixed while moving the camera.</p></details></div>
+<button type="button" data-stop="24" hidden>Pause before 0:24</button></div>
+<details class="transcript"><summary>Read the full description and on-screen text</summary><ol><li><h4><time datetime="PT0S">0:00</time> <span>A single ray</span></h4><p class="on-screen">Column 370 lies 50 px beyond the principal point at 320. With a focal length of 500 pixels, the ray has slope 0.1.</p><p class="description">Top view. Optical depth Z increases to the right. Lateral X is enlarged vertically. A ray leaves the camera center. The pixel offset of 50 divided by 500 fixes X/Z.</p></li><li><h4><time datetime="PT8S">0:08</time> <span>One possible scene</span></h4><p class="on-screen">At 2 meters of optical depth, X is 0.20 meters. Confirm the projection before choosing a grasp point.</p><p class="description">The round mark is at X = 0.2 m and Z = 2 m. It projects to column 320 + 500 × 0.2 / 2 = 370.</p></li><li><h4><time datetime="PT16S">0:16</time> <span>A second explanation</span></h4><p class="on-screen">Double X and Z together. The pixel stays at 370. These marks represent two alternative scenes.</p><p class="description">A square mark travels along the same ray to X = 0.4 m and Z = 4 m. Both hypotheses produce the same first measurement. The overlay represents alternatives, not a transparent material.</p></li><li><h4><time datetime="PT24S">0:24</time> <span>A second view</span></h4><p class="on-screen">Move the camera right by 0.10 m without rotating it. Which hypothesis gives the larger pixel shift?</p><p class="description">A second camera center moves in positive X. Lines to the fixed round and square marks acquire different slopes. Subtract the camera displacement from the world X of each mark.</p></li><li><h4><time datetime="PT32S">0:32</time> <span>Two distinct pixels</span></h4><p class="on-screen">The near mark shifts 25 pixels left. The far mark shifts 12.5. Compare each second view with the original column.</p><p class="description">The second-view positions settle at columns 345 and 357.5. Both started at 370. The pixel shift magnitude is focal length times baseline divided by optical depth.</p></li><li><h4><time datetime="PT40S">0:40</time> <span>Use the baseline</span></h4><p class="on-screen">A measured shift of 25 pixels selects the near scene. Depth is 500 × 0.10 / 25 = 2 m. Which assumption matters?</p><p class="description">The near round hypothesis is selected. A known translation with parallel axes and a correct match to a static point supports this depth. Motion of the point would change the disparity.</p></li></ol></details>
+<div class="resources"><a href="film-01.mp4" download>Video (MP4)</a><a href="film-01.vtt" download>Timed text (VTT)</a><a href="01.html#theory">Lesson 01</a><a href="labs/camera.ipynb" download>Notebook</a>
+<a href="stereo.html">Explore baseline and disparity →</a><a href="#main">Back to films ↑</a></div>
+</section><section id="film-02" class="clip" aria-labelledby="title-02">
+<p class="num">02 &nbsp; / &nbsp; DYNAMIC GEOMETRY &nbsp; · &nbsp; 48 s</p>
+<h2 id="title-02">What moved in the image?</h2>
+<div class="watch">
+<div class="player">
+<div class="video-stage"><video width="1280" height="720" controls playsinline preload="none" aria-label="Silent diagram. What moved in the image?" aria-describedby="about-video" src="film-02.mp4" poster="film-02.png">
+Download the MP4 or use the full text description below.</video></div>
+<div class="seeker" hidden>
+<label for="segments-02">Jump and pause</label>
+<select id="segments-02"><option value="0">0:00 · Start with two sites</option><option value="1">0:08 · Move the camera</option><option value="2">0:16 · Predict a static scene</option><option value="3">0:24 · Subtract the prediction</option><option value="4">0:32 · Perturb the depth</option><option value="5">0:40 · A false alarm</option></select>
+<div class="frames"><button type="button" data-step="-1" aria-label="Previous video frame">−1 frame</button><button type="button" data-step="1" aria-label="Next video frame">+1 frame</button><span class="elapsed">0.00 s</span></div>
+</div>
+<p class="film-error" role="status"></p>
+</div>
+<aside class="current" hidden aria-label="Current diagram">
+<p class="num">Reading the diagram</p>
+<h3></h3><p class="visual"></p>
+<details><summary>On-screen text</summary><p class="subtitle"></p></details>
+</aside></div>
+<div class="pause-card">
+<div><h3>Before changing the depth</h3>
+<p>Which table depth estimate would put the rigid residual exactly at −4 px?</p><details><summary>Check the calculation</summary><p>The observed shift is −25 px. A prediction of −21 px gives a residual of −4 px. Solve −50 / Z = −21 to obtain Z = 50/21 m. A tie stays static under the stated rule.</p></details></div>
+<button type="button" data-stop="32" hidden>Pause before 0:32</button></div>
+<details class="transcript"><summary>Read the full description and on-screen text</summary><ol><li><h4><time datetime="PT0S">0:00</time> <span>Start with two sites</span></h4><p class="on-screen">The table is fixed. The block moves to the right. Both start at a depth of 2 m. Track horizontal pixels.</p><p class="description">The table site starts at column 370 and the block at 320. They occupy different image rows. Image columns increase to the right. Focal length is 500 pixels.</p></li><li><h4><time datetime="PT8S">0:08</time> <span>Move the camera</span></h4><p class="on-screen">Translate the camera 0.10 m right and the block 0.06 m right. The static table shifts farther left than the moving block.</p><p class="description">Two markers slide left from their initial columns. The image observes motion relative to the camera. The table ends at 345, the block at 310.</p></li><li><h4><time datetime="PT16S">0:16</time> <span>Predict a static scene</span></h4><p class="on-screen">If both sites were stationary, each would shift −25 px. Compare the hollow prediction with each measurement.</p><p class="description">The rigid prediction is minus 500 times 0.10 divided by 2. Hollow marks are at 345 for the table and 295 for the block. The table matches its prediction.</p></li><li><h4><time datetime="PT24S">0:24</time> <span>Subtract the prediction</span></h4><p class="on-screen">The block moved −10 px in the image. Its residual is +15 px. A residual above 4 px in magnitude triggers a motion flag.</p><p class="description">The residual is measured flow minus predicted flow. Table residual is zero. For the block, subtracting −25 from −10 gives +15. Only the block is flagged.</p></li><li><h4><time datetime="PT32S">0:32</time> <span>Perturb the depth</span></h4><p class="on-screen">Raise only the assumed depth from 2 to 2.5 m. The rigid prediction shrinks in magnitude to −20 px.</p><p class="description">The measured columns stay at 345 and 310. The predictions move to 350 and 300. Increasing assumed depth makes a fixed translation yield smaller predicted flow.</p></li><li><h4><time datetime="PT40S">0:40</time> <span>A false alarm</span></h4><p class="on-screen">The table residual is now −5 px. Both sites are flagged. A motion flag can also reflect an error in depth.</p><p class="description">The residuals have magnitudes 5 and 10, both above 4. With the known simulated labels these give one false positive and one true positive. An occluded site would be excluded.</p></li></ol></details>
+<div class="resources"><a href="film-02.mp4" download>Video (MP4)</a><a href="film-02.vtt" download>Timed text (VTT)</a><a href="02.html#theory">Lesson 02</a><a href="labs/motion.ipynb" download>Notebook</a>
+<a href="02.html#practice">Run the mask experiment →</a><a href="#main">Back to films ↑</a></div>
+</section><section id="film-03" class="clip" aria-labelledby="title-03">
+<p class="num">03 &nbsp; / &nbsp; POINT TRACKING &nbsp; · &nbsp; 48 s</p>
+<h2 id="title-03">Which point came back?</h2>
+<div class="watch">
+<div class="player">
+<div class="video-stage"><video width="1280" height="720" controls playsinline preload="none" aria-label="Silent diagram. Which point came back?" aria-describedby="about-video" src="film-03.mp4" poster="film-03.png">
+Download the MP4 or use the full text description below.</video></div>
+<div class="seeker" hidden>
+<label for="segments-03">Jump and pause</label>
+<select id="segments-03"><option value="0">0:00 · Two detections</option><option value="1">0:08 · Estimate a velocity</option><option value="2">0:16 · Lose two frames</option><option value="3">0:24 · Decide at the return</option><option value="4">0:32 · Two histories</option><option value="5">0:40 · Check identity</option></select>
+<div class="frames"><button type="button" data-step="-1" aria-label="Previous video frame">−1 frame</button><button type="button" data-step="1" aria-label="Next video frame">+1 frame</button><span class="elapsed">0.00 s</span></div>
+</div>
+<p class="film-error" role="status"></p>
+</div>
+<aside class="current" hidden aria-label="Current diagram">
+<p class="num">Reading the diagram</p>
+<h3></h3><p class="visual"></p>
+<details><summary>On-screen text</summary><p class="subtitle"></p></details>
+</aside></div>
+<div class="pause-card">
+<div><h3>Before the return</h3>
+<p>Where does a velocity rule predict the query if the first return is delayed to 1.4 s?</p><details><summary>Check the calculation</summary><p>The last detection is at 0.6 s. The elapsed 0.8 s adds 0.8 m to −0.4 m, giving +0.4 m. An actual bounce can make this prediction point to the other site.</p></details></div>
+<button type="button" data-stop="24" hidden>Pause before 0:24</button></div>
+<details class="transcript"><summary>Read the full description and on-screen text</summary><ol><li><h4><time datetime="PT0S">0:00</time> <span>Two detections</span></h4><p class="on-screen">At time zero the query is on the left. The other site is on the right. The sensor reports positions without identity labels.</p><p class="description">A round query starts at −1 m and another site starts at +1 m. The running example uses a fixed world frame. Two possible physical histories will be shown against one set of detections.</p></li><li><h4><time datetime="PT8S">0:08</time> <span>Estimate a velocity</span></h4><p class="on-screen">The query goes from −0.6 m at 0.4 s to −0.4 m at 0.6 s. Its most recent velocity is +1 m/s.</p><p class="description">The two sites approach zero. At frame 3 the stored position is −0.4 m. The velocity estimate uses 0.2 m divided by 0.2 s.</p></li><li><h4><time datetime="PT16S">0:16</time> <span>Lose two frames</span></h4><p class="on-screen">No detections arrive at 0.8 or 1.0 seconds. Hold the last position or extrapolate the velocity?</p><p class="description">At frames 4 and 5 the observation row is empty. A square stays at −0.4 m. A triangular forecast moves through −0.2 toward zero. Predictions inside the gap are not reported detections.</p></li><li><h4><time datetime="PT24S">0:24</time> <span>Decide at the return</span></h4><p class="on-screen">At 1.2 s the candidates are −0.2 and +0.2 m. The hold rule selects left. Velocity selects right.</p><p class="description">The query is 0.6 seconds beyond the previous valid sample. The velocity forecast is −0.4 + 1 × 0.6 = +0.2 m. The hold rule prefers the left candidate by a distance of 0.2 versus 0.6 m. The gap forecasts select a candidate only at the return.</p></li><li><h4><time datetime="PT32S">0:32</time> <span>Two histories</span></h4><p class="on-screen">Passing through and bouncing give identical unordered positions. The marked physical point ends on opposite sides.</p><p class="description">In the pass hypothesis the query goes through the crossing and ends at +1 m. In the bounce hypothesis it reverses and ends at −1 m. Both produce the same sorted positions and missing frames.</p></li><li><h4><time datetime="PT40S">0:40</time> <span>Check identity</span></h4><p class="on-screen">The velocity choice fits the pass. Holding fits the bounce. Which additional observation could settle the identity?</p><p class="description">A distinctive tag on the query, visible before and after the gap, could discriminate the two cases. With no other observation, the velocity prior alone cannot establish identity.</p></li></ol></details>
+<div class="resources"><a href="film-03.mp4" download>Video (MP4)</a><a href="film-03.vtt" download>Timed text (VTT)</a><a href="03.html#theory">Lesson 03</a><a href="labs/tracks.ipynb" download>Notebook</a>
+<a href="03.html#relations">Change the clock rate →</a><a href="#main">Back to films ↑</a></div>
+</section><section id="film-04" class="clip" aria-labelledby="title-04">
+<p class="num">04 &nbsp; / &nbsp; LONG SEQUENCES &nbsp; · &nbsp; 48 s</p>
+<h2 id="title-04">Can zero error hide drift?</h2>
+<div class="watch">
+<div class="player">
+<div class="video-stage"><video width="1280" height="720" controls playsinline preload="none" aria-label="Silent diagram. Can zero error hide drift?" aria-describedby="about-video" src="film-04.mp4" poster="film-04.png">
+Download the MP4 or use the full text description below.</video></div>
+<div class="seeker" hidden>
+<label for="segments-04">Jump and pause</label>
+<select id="segments-04"><option value="0">0:00 · Define the sampling instant</option><option value="1">0:08 · Accumulate</option><option value="2">0:16 · Apply a fix</option><option value="3">0:24 · Repeat the route</option><option value="4">0:32 · Change only the interval</option><option value="5">0:40 · Choose a metric</option></select>
+<div class="frames"><button type="button" data-step="-1" aria-label="Previous video frame">−1 frame</button><button type="button" data-step="1" aria-label="Next video frame">+1 frame</button><span class="elapsed">0.00 s</span></div>
+</div>
+<p class="film-error" role="status"></p>
+</div>
+<aside class="current" hidden aria-label="Current diagram">
+<p class="num">Reading the diagram</p>
+<h3></h3><p class="visual"></p>
+<details><summary>On-screen text</summary><p class="subtitle"></p></details>
+</aside></div>
+<div class="pause-card">
+<div><h3>Before comparing intervals</h3>
+<p>With 100 steps and a fix every 16, what are peak and endpoint?</p><details><summary>Check the calculation</summary><p>A complete 16-step interval reaches 32 mm just before correction. Step 96 is the final reset. Four increments remain, so the endpoint is 8 mm.</p></details></div>
+<button type="button" data-stop="32" hidden>Pause before 0:32</button></div>
+<details class="transcript"><summary>Read the full description and on-screen text</summary><ol><li><h4><time datetime="PT0S">0:00</time> <span>Define the sampling instant</span></h4><p class="on-screen">Each step adds 2 mm of bias. A perfect fix arrives every 20 steps. Measure the error immediately before and after each fix.</p><p class="description">The chart begins at zero and covers 100 steps. The upper limit is 40 mm. A hollow circle will show the error just before correction and a square will show the stored value.</p></li><li><h4><time datetime="PT8S">0:08</time> <span>Accumulate</span></h4><p class="on-screen">After 19 steps the stored error is 38 mm. Predict both readings for the next step.</p><p class="description">The graph climbs in equal increments of two millimeters. The simulator includes the twentieth increment before it applies the reference measurement.</p></li><li><h4><time datetime="PT16S">0:16</time> <span>Apply a fix</span></h4><p class="on-screen">At step 20 the error reaches 40 mm. Then it resets to zero. A post-fix log alone misses that peak.</p><p class="description">At the same step a hollow circle marks 40 mm and a square marks zero. The vertical segment shows processing order, with no extra time step.</p></li><li><h4><time datetime="PT24S">0:24</time> <span>Repeat the route</span></h4><p class="on-screen">The same pattern repeats through step 100. The last correction erases the endpoint error.</p><p class="description">Five identical ramps have pre-fix peaks of 40 mm. Each reset occurs on a multiple of twenty. Post-fix samples attain a maximum of 38 mm.</p></li><li><h4><time datetime="PT32S">0:32</time> <span>Change only the interval</span></h4><p class="on-screen">Run the same 100 steps with a fix every 14 steps. The largest pre-fix error drops to 28 mm.</p><p class="description">A second trace grows along the same horizontal axis. Perfect fixes occur at steps 14, 28, 42, 56, 70, 84 and 98. Two uncorrected increments remain at the end.</p></li><li><h4><time datetime="PT40S">0:40</time> <span>Choose a metric</span></h4><p class="on-screen">The shorter interval ends at 4 mm. The longer one ends at zero. Endpoint and peak error rank these runs differently.</p><p class="description">An endpoint-only rule favors twenty steps between fixes. A pre-fix peak rule favors fourteen. The example assumes a fixed increment and exact fixes. It makes no runtime claim.</p></li></ol></details>
+<div class="resources"><a href="film-04.mp4" download>Video (MP4)</a><a href="film-04.vtt" download>Timed text (VTT)</a><a href="04.html#theory">Lesson 04</a><a href="labs/drift.ipynb" download>Notebook</a>
+<a href="04.html#practice">Compare route summaries →</a><a href="#main">Back to films ↑</a></div>
+</section><section id="film-05" class="clip" aria-labelledby="title-05">
+<p class="num">05 &nbsp; / &nbsp; ROBOT AUDIT &nbsp; · &nbsp; 48 s</p>
+<h2 id="title-05">What happens behind the screen?</h2>
+<div class="watch">
+<div class="player">
+<div class="video-stage"><video width="1280" height="720" controls playsinline preload="none" aria-label="Silent diagram. What happens behind the screen?" aria-describedby="about-video" src="film-05.mp4" poster="film-05.png">
+Download the MP4 or use the full text description below.</video></div>
+<div class="seeker" hidden>
+<label for="segments-05">Jump and pause</label>
+<select id="segments-05"><option value="0">0:00 · Separate the sensors</option><option value="1">0:08 · Initialize</option><option value="2">0:16 · Update in the gap</option><option value="3">0:24 · Reacquire</option><option value="4">0:32 · A shared endpoint</option><option value="5">0:40 · Audit the visible frames</option></select>
+<div class="frames"><button type="button" data-step="-1" aria-label="Previous video frame">−1 frame</button><button type="button" data-step="1" aria-label="Next video frame">+1 frame</button><span class="elapsed">0.00 s</span></div>
+</div>
+<p class="film-error" role="status"></p>
+</div>
+<aside class="current" hidden aria-label="Current diagram">
+<p class="num">Reading the diagram</p>
+<h3></h3><p class="visual"></p>
+<details><summary>On-screen text</summary><p class="subtitle"></p></details>
+</aside></div>
+<div class="pause-card">
+<div><h3>Before the first return</h3>
+<p>Suppose the marker also vanished at frame 2. What would each method report at frame 3?</p><details><summary>Check the calculation</summary><p>Both would carry the last discrepancy from frame 0. The raw 166 mm reading would remain unchanged. The six-frame illustration uses a different timing schedule from the full capstone.</p></details></div>
+<button type="button" data-stop="24" hidden>Pause before 0:24</button></div>
+<details class="transcript"><summary>Read the full description and on-screen text</summary><ol><li><h4><time datetime="PT0S">0:00</time> <span>Separate the sensors</span></h4><p class="on-screen">The marker is visible at frames 0, 2 and 5. The block alone is hidden at frame 2. Keep both schedules.</p><p class="description">Six columns describe frames 0 through 5. The marker is fixed at 400 mm. The block moves from 100 to 200 mm in 20 mm steps. The camera position report carries a bias of 2 mm per frame.</p></li><li><h4><time datetime="PT8S">0:08</time> <span>Initialize</span></h4><p class="on-screen">At frame 0 the marker gives zero camera error. At frame 1 the stored correction is already 2 mm out of date.</p><p class="description">At frame 1 the block position is 120 mm. The raw estimate is 122 mm. The last marker discrepancy is zero, so the corrected report is still 122 mm.</p></li><li><h4><time datetime="PT16S">0:16</time> <span>Update in the gap</span></h4><p class="on-screen">The block is hidden at frame 2. The marker reads 404 mm. Store the 4 mm discrepancy. Leave the block report missing.</p><p class="description">Subtract the known 400 mm survey from the marker report. The correction changes while the block is absent. The alternative algorithm skips this update and retains zero.</p></li><li><h4><time datetime="PT24S">0:24</time> <span>Reacquire</span></h4><p class="on-screen">At frame 3 the raw block estimate is 166 mm. Subtract 4 mm to report 162 mm. The true position is 160 mm.</p><p class="description">Frame 3 is one step after the marker observation. The correct residual is 2 mm. Ignoring the marker in the gap gives a 166 mm report, an error of 6 mm.</p></li><li><h4><time datetime="PT32S">0:32</time> <span>A shared endpoint</span></h4><p class="on-screen">At frame 5 the marker reports 410 mm. Both methods update. Each gives 200 mm for the block, masking the earlier difference.</p><p class="description">At frame 4 the stored discrepancies are 4 and 0 mm. At frame 5 the raw block position is 210 mm. Both methods see the marker again and subtract 10 mm.</p></li><li><h4><time datetime="PT40S">0:40</time> <span>Audit the visible frames</span></h4><p class="on-screen">Both methods report five of six frames. Compare their peaks. Updating inside the gap cuts the worst error from 8 to 4 mm.</p><p class="description">The visible signed errors are 0, 2, gap, 2, 4, 0 mm with independent updates. Skipping frame 2 gives 0, 2, gap, 6, 8, 0 mm. Both final errors are zero.</p></li></ol></details>
+<div class="resources"><a href="film-05.mp4" download>Video (MP4)</a><a href="film-05.vtt" download>Timed text (VTT)</a><a href="05.html#theory">Lesson 05</a><a href="labs/audit.ipynb" download>Notebook</a>
+<a href="05.html#relations">Test the two visibility schedules →</a><a href="#main">Back to films ↑</a></div>
+</section>
+</main><script src="films.js"></script></body></html>

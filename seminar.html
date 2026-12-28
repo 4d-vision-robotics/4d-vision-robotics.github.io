@@ -1,0 +1,87 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading an ablation | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<link rel="stylesheet" href="seminar.css">
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article><p class="num">Paper seminar · After lessons 02–04</p>
+<h1>What does an ablation actually show?</h1><div class="toc"><a href="#mask">MonST3R</a><a href="#adapt">St4RTrack</a><a href="#memory">LoGeR</a><a href="#discussion">Synthesis</a><a href="seminar.pdf">Print packet (PDF)</a><a href="trials.html">Rounding and paired trials</a></div>
+<p>Before choosing a method for a robot, check the comparison behind the claim. In each reading, isolate one change, calculate two effects and name evidence that would be needed to transfer the finding to a new setting.</p>
+<p class="aside">These pages use selected values reported in the linked papers, rounded as published. All calculations and questions are original. The interactive course simulators use separate synthetic inputs. This exercise does not rerun the authors’ experiments.</p>
+<noscript><p>Work on paper and use the reasoning panels to check your answers. Interactive scoring requires JavaScript.</p></noscript>
+<h2>Choose a denominator</h2>
+<p>Let A be the baseline and B the comparison. For a lower-is-better error, a negative signed change is a reduction. Positive values indicate a larger error. Report both the difference and the baseline used.</p>
+<pre>Δ = B − A
+signed relative change = 100 × (B − A) / A</pre>
+<p>For example, an error dropping from 0.25 to 0.20 changes by −0.05, or −20%. Starting from 0.20 and going back to 0.25 gives +25%. The denominator changed. If A is zero, use an absolute difference. When comparing a success rate of 75% with 80%, the increase is 5 percentage points, or about 6.67% relative to 75%.</p>
+<h2>Identify the object being scored</h2>
+<ul>
+<li><b>ATE</b> means absolute trajectory error. Check how estimated and reference camera trajectories were aligned and which frames contributed.</li>
+<li><b>Abs Rel</b> measures absolute depth error relative to reference depth. Check which pixels, scales and depth ranges were used.</li>
+<li><b>EPE</b> here measures the Euclidean endpoint error of tracked 3D points. Identify the coordinate frame, scale treatment and valid queries.</li>
+</ul>
+<p>Use each paper’s own evaluation protocol. Even when two results share a metric name, differences in data, units or alignment can make a numerical ranking misleading.</p>
+<section class="case" id="mask" aria-labelledby="mask-title">
+<p class="num">Reading 01 &nbsp; / &nbsp; MonST3R</p>
+<h2 id="mask-title">Can a pose improvement leave depth unchanged?</h2>
+<p><a class="source" href="https://arxiv.org/html/2410.03825v1">MonST3R v1 · Section 4.5 · Table 5 · Inference block ↗</a></p>
+<p>Start with the Sintel inference comparison. The candidate static regions are informed by agreement between measured optical flow and the flow expected from camera motion. In the inference rows, find the variant that omits the static region mask and the full method. Compare those two rows only. The full method and the variant without the flow loss answer a different question.</p>
+<table><caption>Selected reported errors · lower is better in both rows</caption>
+<thead><tr><th scope="col">Metric or condition</th><th scope="col">No static mask</th><th scope="col">Full method</th></tr></thead>
+<tbody><tr><th scope="row">Pose · ATE</th><td>0.132</td><td>0.108</td></tr><tr><th scope="row">Depth · Abs Rel</th><td>0.334</td><td>0.335</td></tr></tbody></table>
+<p><strong>Calculate.</strong> How does each error change in relative terms after enabling the static mask? Does the same direction hold for both? Which conclusion is most sensitive to reporting precision?</p>
+<div class="scratch" aria-hidden="true"></div>
+<div class="try" data-start="No static mask" data-end="Full method"></div>
+<details><summary>Check the calculation and interpretation</summary>
+<p>Pose · ATE &nbsp;·&nbsp; 100 × (0.108 − 0.132) / 0.132 = -18.18%<br>Depth · Abs Rel &nbsp;·&nbsp; 100 × (0.335 − 0.334) / 0.334 = +0.30%</p><p>The reported absolute trajectory error falls by 0.024. Absolute relative depth error rises by 0.001, just one unit in the final displayed decimal. The two columns support a pose improvement and a small numerical change in depth. Sequence-level variation and repeated runs would be needed to assess the reliability of the small difference.</p></details>
+<p><strong>Critique.</strong> A team claims that removing the flow loss and removing the mask are equivalent controls. What remains different?</p>
+<div class="scratch" aria-hidden="true"></div>
+<details><summary>One way to respond</summary><p>Removing the mask can change which pixels contribute to a flow term that is still present. Removing the term eliminates that source of constraint. A comparison should name the specific component varied and the metric observed.</p></details>
+<p><strong>Transfer.</strong> Use the camera consensus exercise to design a foreground-coverage sweep. Predict when a coherent moving object will dominate. Record camera error and support size separately. Which inputs are supplied by the simulator that the paper must estimate?</p>
+<p class="lab-ref"><a href="consensus.html">Run the camera consensus lab →</a></p>
+<div class="scratch" aria-hidden="true"></div>
+</section>
+<section class="case" id="adapt" aria-labelledby="adapt-title">
+<p class="num">Reading 02 &nbsp; / &nbsp; St4RTrack</p>
+<h2 id="adapt-title">Does adaptation recover a metric world?</h2>
+<p><a class="source" href="https://arxiv.org/html/2504.13152v1">St4RTrack v1 · Appendix C · Table 6 · Global median scaling ↗</a></p>
+<p>Read the world-coordinate tracking table after global median scaling. The first camera defines the reference axes. Compare the feed-forward model with adaptation to an individual sequence. Keep the per-dataset adaptation row separate. Both numbers below are 3D endpoint errors, each evaluated on its own benchmark.</p>
+<table><caption>Selected reported errors · lower is better in both rows</caption>
+<thead><tr><th scope="col">Metric or condition</th><th scope="col">Feed-forward</th><th scope="col">Per-sequence adaptation</th></tr></thead>
+<tbody><tr><th scope="row">Dynamic Replica · EPE</th><td>0.2682</td><td>0.2472</td></tr><tr><th scope="row">Panoptic Studio · EPE</th><td>0.2637</td><td>0.2243</td></tr></tbody></table>
+<p><strong>Calculate.</strong> Which benchmark shows the larger relative drop? Explain why the alignment used for scoring matters to a robot that must interact with an object at a known distance.</p>
+<div class="scratch" aria-hidden="true"></div>
+<div class="try" data-start="Feed-forward" data-end="Per-sequence adaptation"></div>
+<details><summary>Check the calculation and interpretation</summary>
+<p>Dynamic Replica · EPE &nbsp;·&nbsp; 100 × (0.2472 − 0.2682) / 0.2682 = -7.83%<br>Panoptic Studio · EPE &nbsp;·&nbsp; 100 × (0.2243 − 0.2637) / 0.2637 = -14.94%</p><p>Both endpoint errors fall in this comparison. The relative drop is larger on Panoptic Studio. The scoring protocol adjusts scale using reference information. A lower aligned error alone does not demonstrate that an uncalibrated prediction has the right dimensions in meters. The two benchmarks also have different data, so their difference does not isolate one scene factor.</p></details>
+<p><strong>Critique.</strong> Could these numbers establish that an online robot would improve on the first frame of a new sequence?</p>
+<div class="scratch" aria-hidden="true"></div>
+<details><summary>One way to respond</summary><p>A sequence-specific adaptation result does not specify what information was available at the first decision. Require a causal evaluation, a definition of allowed observations, latency measurements and a comparison under identical calibration.</p></details>
+<p><strong>Transfer.</strong> In the pose exercise, scale all reconstructed points by 1.5. Fit the camera and inspect the pixel error. Then slide only Q along its ray. Explain which error a common scale correction can undo and which requires a new observation.</p>
+<p class="lab-ref"><a href="pose.html">Run the pose and reprojection lab →</a></p>
+<div class="scratch" aria-hidden="true"></div>
+</section>
+<section class="case" id="memory" aria-labelledby="memory-title">
+<p class="num">Reading 03 &nbsp; / &nbsp; LoGeR</p>
+<h2 id="memory-title">Does one memory mechanism suffice?</h2>
+<p><a class="source" href="https://arxiv.org/html/2603.03269v1">LoGeR v1 · Section 5.3 · Table 3 · Architecture block ↗</a></p>
+<p>Read the architecture comparison on the ScanNet subset. The ablation models use a shorter training context than the final system. Compare the variant lacking the test-time training layer with the hybrid model. Keep the sliding-window pathway present. Frame counts define separate evaluation conditions.</p>
+<table><caption>Selected reported errors · lower is better in both rows</caption>
+<thead><tr><th scope="col">Metric or condition</th><th scope="col">Without TTT</th><th scope="col">Hybrid model</th></tr></thead>
+<tbody><tr><th scope="row">500 frames · ATE</th><td>0.108</td><td>0.087</td></tr><tr><th scope="row">1,000 frames · ATE</th><td>0.162</td><td>0.107</td></tr></tbody></table>
+<p><strong>Calculate.</strong> Estimate the effect of including test-time training (TTT) at both lengths. Does a larger relative change at 1,000 frames imply a universal growth law?</p>
+<div class="scratch" aria-hidden="true"></div>
+<div class="try" data-start="Without TTT" data-end="Hybrid model"></div>
+<details><summary>Check the calculation and interpretation</summary>
+<p>500 frames · ATE &nbsp;·&nbsp; 100 × (0.087 − 0.108) / 0.108 = -19.44%<br>1,000 frames · ATE &nbsp;·&nbsp; 100 × (0.107 − 0.162) / 0.162 = -33.95%</p><p>The hybrid model has lower reported trajectory error at both tested lengths. The gap in absolute error is 0.021 at 500 frames and 0.055 at 1,000. These are two evaluated settings from a subset. Extrapolation to longer streams, different datasets or a new robot requires additional trials.</p></details>
+<p><strong>Critique.</strong> A reviewer says the comparison isolates the value of sliding-window attention. Which rows should they compare instead?</p>
+<div class="scratch" aria-hidden="true"></div>
+<details><summary>One way to respond</summary><p>The rows here differ in the TTT pathway. To study sliding-window attention, compare its removal with the same hybrid baseline, holding the dataset, sequence length and other training choices fixed. Runtime needs its own measurement.</p></details>
+<p><strong>Transfer.</strong> In the memory exercise, fix the number of intervening observations and vary descriptor similarity. Compare a wrong cache hit with an evicted observation. Explain why the resulting scalar recall error cannot be interpreted as trajectory error.</p>
+<p class="lab-ref"><a href="memory.html">Run the memory interference lab →</a></p>
+<div class="scratch" aria-hidden="true"></div>
+</section><section id="discussion"><p class="num">Seminar handoff</p><h2>Write a defensible recommendation</h2>
+<p>A colleague proposes selecting the system with the smallest number across the three readings to guide a grasp. Explain why that ranking is invalid. Name the output a grasp planner needs, its units, the allowed observations at decision time and an error threshold justified by the task geometry.</p>
+<p>Prepare a paragraph for each of two papers. Include the version and table, the precise comparison, a calculation, and a limitation. Then specify a shared evaluation that could test both approaches fairly. If their outputs cannot answer the same question, state what extra module or measurement would be necessary.</p>
+<p>For feedback, exchange paragraphs. Circle every claim that goes beyond the selected rows. Underline one missing control and propose a falsification test. Reuse your revised evidence in the <a href="05.html#submit">workbench decision memo</a>.</p></section></article></main><script src="seminar.js"></script><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer>
+</body></html>

@@ -1,0 +1,123 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which pose belongs to this pixel? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="cloud.css"><link rel="stylesheet" href="registration.css">
+<style>
+@media(min-width:941px){.cloud-inputs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.cloud-wrap #reset{order:1}
+.cloud-map figcaption{min-height:86px}
+.cloud-wrap .cloud-map p{color:#8fdbf7;font-size:15px;padding:0 14px 8px}
+.cloud-wrap details table{margin-bottom:8px}
+.cloud-wrap .cloud-trace th:first-child{width:25%}
+@media(max-width:525px){.cloud-wrap .cloud-trace table :is(td,th){font-size:12px;padding:6px 2px}}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main">
+<article class="cloud-intro">
+<a href="01.html#theory">← From pixels to robot coordinates</a>
+<p class="num">Workbench · poses between timestamps</p>
+<h1>Which pose belongs to this pixel?</h1>
+<p>A wrist camera sees a stationary bolt. The robot logged two perfectly accurate poses, one before the image and one after. What could put the bolt three centimeters from its true location?</p>
+<div class="toc"><a href="#compare">Experiment</a><a href="#derive">Frame chain</a><a href="#case">Worked example</a><a href="#arc">Quaternion lab</a><a href="#code">Downloads</a></div>
+</article>
+<section class="cloud-wrap" aria-labelledby="compare"><div class="wrap">
+<p class="num">Synthetic RGB-D · 200 ms between poses</p>
+<h2 id="compare">Move the clock. Keep the bolt fixed.</h2>
+<p>Start at the midpoint. Compare the camera on a rotating wrist with the straight line between its two logged positions. Try a late lookup. Then reverse the turn while keeping the same clock error.</p>
+<noscript><p>Read the worked table below or run the Python script for the same comparisons. The live sweep requires JavaScript.</p></noscript>
+<div id="live" hidden>
+<div class="cloud-examples" role="group" aria-label="Experiment presets">
+<button id="late">5 ms late</button><button id="back">Reverse turn</button><button id="short">Zero offset</button><button id="hiddenTurn">Hidden bend</button><button id="lost">Beyond log</button><button id="reset">Midpoint reset</button></div>
+<div class="cloud-inputs">
+<div><label for="ms">Exposure <span id="ms-value"></span></label><input type="range" id="ms" min="0" max="200" value="100"></div>
+<div><label for="turn">Total turn <span id="turn-value"></span></label><input type="range" id="turn" min="-90" max="90" value="90"></div>
+<div><label for="lever">Mount offset <span id="lever-value"></span></label><input type="range" id="lever" min="0" max="150" value="100"></div>
+<div><label for="delay">Lookup bias <span id="delay-value"></span></label><input type="range" id="delay" min="-20" max="20" value="0"></div>
+<div><label for="bend">Midpoint bend <span id="bend-value"></span></label><input type="range" id="bend" min="-8" max="8" value="0"></div>
+</div>
+<div class="reg-stats"><div>Pixel column<b id="u"></b></div><div>Optical depth<b id="depth"></b></div><div>True wrist yaw<b id="angle"></b></div><div>Pose lookup<b id="stamp"></b></div></div>
+<div class="cloud-pair">
+<figure class="cloud-map"><h3>Camera centers · base frame (mm)</h3>
+<svg viewBox="0 0 520 410" id="centers" role="img" aria-label="Camera paths"></svg>
+<p>Blue × at exposure. The dotted arm connects it to the wrist. Mint circle for wrist-first lookup. Orange square for the chord. The bolt is beyond the plot at z = 1,000 mm.</p>
+<figcaption id="centers-note"></figcaption></figure>
+<figure class="cloud-map"><h3>Same exposure · 41 possible biases</h3>
+<svg viewBox="0 0 520 410" id="sweep" role="img" aria-label="Error over delay"></svg>
+<p>Solid for wrist, dashed for chord. The vertical dotted line tracks your lookup bias. Lines coincide at zero mount offset. Blank regions fall outside the two poses. Vertical scale adapts.</p>
+<figcaption id="minimum"></figcaption></figure>
+</div>
+<p role="status" id="screen"></p>
+<div class="cloud-trace"><div>
+<table><caption>Estimated bolt minus true bolt (mm)</caption><thead><tr><th scope="col">Method</th><th scope="col">Δx</th><th scope="col">Δz</th><th scope="col">Norm</th></tr></thead><tbody><tr id="wrist"></tr><tr id="chord"></tr><tr id="nearest"></tr></tbody></table>
+<p>Nearest uses the earlier pose in a tie. A dash marks an unavailable estimate. Each norm uses unrounded values.</p>
+</div><div>
+<p>Use this command with the <a href="#code">standalone script</a> to reconstruct the same measurement.</p>
+<pre id="command"></pre>
+<details><summary>All 41 settings in a table</summary>
+<table><caption>3D point error in mm for each bias in ms</caption><thead><tr><th scope="col">Bias</th><th scope="col">Wrist</th><th scope="col">Chord</th><th scope="col">Nearest</th></tr></thead><tbody id="sweep-body"></tbody></table></details>
+</div></div>
+</div></div></section>
+<article class="cloud-body">
+<h2 id="derive">Reconstruct the exposure</h2>
+<p><strong>Before you start.</strong> You will need pinhole backprojection, matrix multiplication and the unit circle. By the end you should be able to choose where to interpolate a pose chain, derive the resulting position error and test a rotation interpolator beyond the axis shown here.</p>
+<h3>1 · What is known and when?</h3>
+<p>Use base coordinates (x,y,z), with x right, y down and z forward at zero yaw. The wrist slides 80 mm along x in 200 ms and turns through a signed angle A about y. A positive turn sends +x toward −z. Its camera axes align with the wrist axes, and the camera center is r = (L,0,0) in wrist coordinates. The mount is rigid. All poses here actively map local coordinates into the base.</p>
+<p>Write s for the exposure time divided by 200 ms. The simulator uses the following trajectory. The parameter B is the unobserved angular deviation at the midpoint. Angles on the controls are in degrees.</p>
+<pre>w(s) = (80s − 40, 0, 0) mm
+φ(s) = A(s − ½) + 4Bs(1 − s)
+C(s) = w(s) + Rᵧ(φ(s)) r
+Rᵧ(φ)(x, y, z) =
+ (x cos φ + z sin φ, y, z cos φ − x sin φ)</pre>
+<p>At s = 0 and 1, the term containing B vanishes. Both logs are identical for every choice of B. A third sample at s = ½ could distinguish these trajectories directly. The stored transforms alone cannot.</p>
+<p>The true bolt P = (0,0,1000) mm is reserved for simulation and evaluation. To generate the observation, subtract the camera center and undo its rotation. Call the result (X,0,D). The ideal depth sensor reads optical depth D. The measured column is u = 480 + 300X/D. A single global exposure gives the entire observation. There is no pixel rounding or range noise.</p>
+<h3>2 · Which translation is linear?</h3>
+<p>Let t = s + δ/200 for lookup bias δ in milliseconds. Use only the image measurement, the two endpoint poses, the mount and this query time when reconstructing. If t falls outside [0,1], the lab returns no pose. This rule separates interpolation from extrapolation. Inside the interval, linear wrist translation and constant angular speed give θ(t) = A(t − ½).</p>
+<pre>p = ((u − 480)D / 300, 0, D)
+Cw = w(t) + Rᵧ(θ(t)) r
+Cc = (1 − t) C(0) + t C(1)
+Pw = Cw + Rᵧ(θ(t)) p
+Pc = Cc + Rᵧ(θ(t)) p</pre>
+<p>Wrist-first estimates the pose of the wrist, then applies the mount. Chord interpolates the two endpoint camera centers directly. Both use the same rotation for the measured point. Subtract the estimates and the optical measurement drops out. The remaining difference is the difference between a rotated lever and a blend of two rotated levers.</p>
+<pre>Pc − Pw = [(1 − t) Rᵧ(−A/2)
+          + t Rᵧ(A/2) − Rᵧ(θ(t))] r</pre>
+<p>If L = 0, the two predictions always agree. That agreement survives a wrong timestamp or an unmodeled turn. If only the rotation were zero at the midpoint, the endpoint rotations could still differ. This is why checking the orientation at one instant is insufficient.</p>
+<h2 id="case">The missing 29 millimeters</h2>
+<p>Set s = t = ½, A = 90°, L = 100 mm and B = 0°. The sensor is at (100,0,0). It sees u = 450 px with D = 1,000 mm. Backprojection gives p = (−100,0,1000). The true wrist is at the base origin and faces straight forward, so applying the mount and the measurement returns the bolt exactly.</p>
+<p>The camera centers at the endpoints are (30.711,0,70.711) and (110.711,0,−70.711) mm. Averaging gives (70.711,0,0). Adding p puts the bolt to the left by 29.289 mm. For arbitrary A and positive L, the midpoint gap is L(1 − cos(A/2)). With A in radians it is approximately LA²/8 for small turns.</p>
+<table><caption>Midpoint exposure, 100 mm offset and no bend. Point errors are norms in mm.</caption>
+<thead><tr><th scope="col">Turn</th><th scope="col">Bias</th><th scope="col">Wrist</th><th scope="col">Chord</th><th scope="col">Nearest</th></tr></thead>
+<tbody><tr><th scope="row">+90°</th><td>0 ms</td><td>0.000</td><td>29.289</td><td>802.468</td></tr>
+<tr><th scope="row">+90°</th><td>+5 ms</td><td>41.267</td><td>12.054</td><td>802.468</td></tr>
+<tr><th scope="row">−90°</th><td>+5 ms</td><td>37.268</td><td>66.482</td><td>728.573</td></tr></tbody></table>
+<h3>Why does a wrong clock help?</h3>
+<p>A lookup 5 ms late moves the estimated wrist right by 2 mm and adds 2.25° for a positive 90° turn. The wrong angle rotates the one-meter forward vector to the right. The wrist-first error vector in the x,z plane becomes (2 + 1000 sin 2.25°, 1000(cos 2.25° − 1)) mm, about (41.260, −0.771). The chord’s translation error is still mostly leftward. It cancels much of the timing error. Reversing the turn reverses the angular contribution and preserves the leftward chord error. Use this reversal as a held-out test before interpreting a fitted clock.</p>
+<details><summary>Check · Is a zero-error clock uniquely identifiable?</summary><p>With the stated linear trajectory, zero bend and the wrist model, the midpoint has a zero at the correct clock. But if the true trajectory can bend, a different angle at the same exposure changes the measurement. Even a perfect fit to one point cannot establish the intervening motion. Measure an interior pose independently or vary the motion while keeping the clock fixed. A plateau can also arise if the sensor is stationary throughout.</p></details>
+<h2 id="arc">From one yaw to a 3D rotation</h2>
+<p>The example has one rotation axis, so interpolating its unwrapped angle is exact for the assumed model. Implement the general version for arbitrary 3D orientations. This lab orders quaternions as (w,x,y,z), scalar first. A turn of α about unit axis n has q = (cos(α/2), n sin(α/2)). In a product q(0,p)q⁻¹ the two signs cancel, so q and −q describe the same orientation. A raw average of opposite signs can be the zero vector.</p>
+<p>Normalize the endpoints a and b. If their dot product is negative, flip b. Let d now be the nonnegative dot, and Ω = acos(d). The vectors a and v = (b − da)/sin Ω form an orthonormal basis of the plane of the arc when Ω is nonzero. Walk a fraction t around that circle.</p>
+<pre>q(t) = a cos(tΩ) + v sin(tΩ)
+     = [a sin((1 − t)Ω) + b sin(tΩ)] / sin Ω</pre>
+<p>The unit quaternion moves at constant speed through angle Ω. The corresponding relative 3D rotation travels 2Ω. In code, normalize the weighted sum to absorb the common denominator. Near identical rotations use a normalized linear blend. At a physical half-turn the two shortest directions tie. For this exercise reject |a · b| ≤ 10⁻¹² before selecting the sign. This is our explicit ambiguity policy. If the true wrist rotates more than 180° between samples, the shortest arc can be physically wrong. A denser log or angular velocity measurement would help.</p>
+<details><summary>Check · Why test the quarter step?</summary><p>Halfway between two aligned unit quaternions, the normalized sum lies on the angle bisector. A normalized chord therefore passes a midpoint test. At one quarter its angular increment generally differs from Ω/4. Try a = (1,0,0,0) and b = (½,½,½,½). The whole turn is 120°. The expected scalar at one quarter is cos 15°.</p></details>
+<h2 id="code">Reproduce and challenge the model</h2>
+<p><a href="labs/sync.py" download>Download sync.py</a> · <a href="labs/sync.ipynb" download>Self-contained notebook</a>. Use Python 3.9 or newer. All measurements are generated on your CPU. The baseline uses the single-axis formula and runs before you implement the quaternion function.</p>
+<pre>python3 sync.py --test
+python3 sync.py
+python3 sync.py --delay 5
+python3 sync.py --turn -90 --delay 5
+python3 sync.py --ms 190 --delay 20</pre>
+<p>The baseline should report column 450, depth 1,000 mm and chord Δx = −29.2893 mm. The last command should report no bracket. Implement <code>short_arc</code> using its input contract. The test path supplies the negative of the second quaternion to check sign handling.</p>
+<pre>python3 sync.py --grade
+python3 sync.py --student --bend 4 --delay 9</pre>
+<p>The completed implementation should pass the arbitrary-axis and wraparound checks. For the last command compare your wrist error to 4.473 mm. The true clock offset in the synthetic data remains zero.</p>
+<h3>Submit one page and a test</h3>
+<ol><li>Draw the frame chain and derive the midpoint gap. Check a mount offset you did not see in the table.</li>
+<li>For +90° choose the best integer bias between −20 and 20 ms for the chord. Freeze it, reverse the turn and measure the error. Compare to independently refitting on the reverse turn. Explain which result estimates transfer.</li>
+<li>Choose two bends that leave both logged endpoint poses unchanged. Explain what additional measurement would discriminate them. Give one unavailable query and state how you count it.</li>
+<li>Include a passing test for a non-yaw rotation and one failing case for naive quaternion averaging. Attach the implementation, units and executable commands.</li></ol>
+<h2 id="reading">Read the transform implementation</h2>
+<p>In the <a href="https://github.com/ros2/geometry2/blob/rolling/tf2/src/cache.cpp">ROS 2 tf2 time cache</a>, inspect <code>TimeCache::interpolate</code>. Find the timestamp ratio, translation interpolation and rotation slerp. This operates on stored transforms. Draw two possible transform trees for the example. Which one stores a time-varying wrist pose and a separate fixed mount? Which one stores the moving camera directly? The code here is an independent geometry exercise with its own validation rules.</p>
+<p>Continue with <a href="mount.html">mount calibration</a> or <a href="scan.html">rolling shutter timing</a>. The 200 ms spacing and fast motion deliberately amplify errors. These results describe an idealized sensor and cannot establish safe control tolerances.</p>
+</article></main>
+<script src="sync-model.js"></script><script src="sync.js"></script></body></html>

@@ -1,0 +1,279 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept check | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="checkin.css">
+<script defer src="checkin.js"></script><body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+
+<main id="main" class="wrap">
+<div class="opening"><div><p class="num">Self-assessment · 15 questions</p>
+<h1>Concept check</h1>
+<p>Pick one topic or try all five. Explain your prediction before checking it. Use the next experiment to see whether your reasoning transfers to a different setup.</p></div>
+<div class="directions"><p>Each command runs in the folder containing the linked Python file. Use Python 3.9 or later. No edits or packages needed.</p>
+<p id="privacy" hidden>Ungraded. Answers stay on this page. Reference links marked ↗ open a new tab. Save your plan before leaving or reloading.</p>
+<noscript>Record a letter for each question, then open Compare reasoning. Keep a list of checks to retry.</noscript>
+<a href="checkin.pdf">Printable checks &amp; keys (PDF)</a></div></div>
+<div class="columns">
+<aside aria-label="Topics"><div class="rail"><p class="num">Jump to a topic</p><a href="#unit-01"><span>01</span> Camera geometry</a><a href="#unit-02"><span>02</span> Dynamic reconstruction</a><a href="#unit-03"><span>03</span> Material identity</a><a href="#unit-04"><span>04</span> Mapping over time</a><a href="#unit-05"><span>05</span> Workbench audit</a>
+<a href="#plan">Study plan ↓</a>
+<p role="status" id="progress" hidden></p></div></aside>
+<div class="sequence">
+<section id="unit-01" class="unit">
+<p class="num">Topic 01 / 05</p><h2 tabindex="-1">Camera geometry</h2><p>Can I recover a position in the intended frame?</p>
+
+<div class="item" id="q1-1" data-key="B">
+<h3 id="h1-1" tabindex="-1"><span>01.1</span> The laser return</h3>
+<p class="question">A range finder reports 5 m along a viewing ray proportional to (3, 0, 4) in camera coordinates. The depth image stores Z in meters. Which value belongs in that image?</p>
+<ol type="A" class="options" aria-labelledby="h1-1"><li>5 m</li><li>4 m</li><li>3 m</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer B · 4 m</p>
+<ul><li><b>A · </b>The return measures the hypotenuse. It equals Z only on the forward optical axis.</li><li><b>B · </b>The unit direction is (3/5, 0, 4/5). Multiply its forward component by 5 m to obtain 4 m.</li><li><b>C · </b>The first coordinate measures lateral displacement. Depth uses the third coordinate.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Compare Z and range for a pixel away from the principal point.</p>
+<code>python3 camera.py --depth 3</code>
+<p class="finding">The point has X = 0.3 m. Its range rounds to 3.015 m even though Z is 3 m.</p>
+<div class="jump"><a href="walk01.html#step-3">Figure 01.3</a>
+<a href="01.html#explore">Explore the model</a>
+<a href="labs/camera.py" download>Save camera.py</a></div></div></details>
+<div class="move"><a href="#q1-2">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q1-2" data-key="C">
+<h3 id="h1-2" tabindex="-1"><span>01.2</span> A wrist turns</h3>
+<p class="question">The camera center in the base frame is (1, 0, 0) m. Its forward axis points along base +X after a quarter turn. A bolt lies 2 m straight ahead of the lens. Where is it in the base frame?</p>
+<ol type="A" class="options" aria-labelledby="h1-2"><li>(1, 0, 2) m</li><li>(−1, 0, 0) m</li><li>(3, 0, 0) m</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer C · (3, 0, 0) m</p>
+<ul><li><b>A · </b>This adds a camera-frame vector to a base-frame position. Express the displacement in the base axes first.</li><li><b>B · </b>This uses a forward axis along −X. Check the declared axis by placing a point just in front of the camera.</li><li><b>C · </b>Rotate the local offset to (2, 0, 0) m, then add the base-frame center. Translating first would rotate the center too.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Predict which local component contributes to world X after a 90° yaw.</p>
+<code>python3 camera.py --yaw 90</code>
+<p class="finding">Here the center is at X = 0.3 m. Local Z = 2 m becomes world X displacement, giving 2.3 m.</p>
+<div class="jump"><a href="walk01.html#step-4">Figure 01.4</a>
+<a href="mount.html">Explore the model</a>
+<a href="labs/camera.py" download>Save camera.py</a></div></div></details>
+<div class="move"><a href="#q1-3">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q1-3" data-key="A">
+<h3 id="h1-3" tabindex="-1"><span>01.3</span> A convincing round trip</h3>
+<p class="question">A team lifts pixels at known Z with a trial focal length, projects back through the same lens model and gets zero residual. Which follow-up can expose an incorrect focal length?</p>
+<ol type="A" class="options" aria-labelledby="h1-3"><li>Predict pixels of independently surveyed off-axis marks.</li><li>Repeat the round trip on twice as many pixels.</li><li>Repeat at a different assumed Z.</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer A · Predict pixels of independently surveyed off-axis marks.</p>
+<ul><li><b>A · </b>With known camera pose and principal point, each surveyed X/Z provides an independent slope. Test it on both sides of the optical axis.</li><li><b>B · </b>The lift divides by the trial focal length and the projection multiplies by it. More pixels preserve the cancellation.</li><li><b>C · </b>The assumed depth multiplies both lifted X and Z. Their ratio is unchanged for any positive depth.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Compare training and held-out pixel errors for two lens fits.</p>
+<code>python3 camera.py --design</code>
+<p class="finding">The fixed-center fit has board RMS near 1.08 px yet reaches 11.11 px on the probe. A small training error needs an independent test.</p>
+<div class="jump"><a href="walk01.html#step-6">Figure 01.6</a>
+<a href="reproject.html">Explore the model</a>
+<a href="labs/camera.py" download>Save camera.py</a></div></div></details>
+<div class="move"><a href="#unit-02">Next topic →</a>
+<a href="#plan">Study plan</a></div></div>
+<p><a href="01.html#theory">Read lesson 01</a> · <a href="01.html#practice">Lab assignment</a> · <a href="#main">Back to top</a></p>
+</section><section id="unit-02" class="unit">
+<p class="num">Topic 02 / 05</p><h2 tabindex="-1">Dynamic reconstruction</h2><p>Does the image contradict a static scene?</p>
+
+<div class="item" id="q2-1" data-key="C">
+<h3 id="h2-1" tabindex="-1"><span>02.1</span> A leftward image track</h3>
+<p class="question">A level camera slides right. For a visible static mark at the measured depth, the predicted horizontal shift is −18 px. The observed shift is −12 px. Assume exact calibration, no rotation and motion only along X at fixed Z. What did the mark do in the world?</p>
+<ol type="A" class="options" aria-labelledby="h2-1"><li>Moved left</li><li>Stayed still</li><li>Moved right</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer C · Moved right</p>
+<ul><li><b>A · </b>The observed sign describes relative motion. Subtract the shift due to the camera before assigning a world direction.</li><li><b>B · </b>For a static mark the two shifts would agree. The 6 px discrepancy remains under the stated exact model.</li><li><b>C · </b>Observed minus static is +6 px. With positive depth and focal length, ΔX = Z · 6/f is positive.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Find a moving row with negative image flow and positive residual.</p>
+<code>python3 motion.py</code>
+<p class="finding">−10 px observed and −25 px predicted leave +15 px. The first Boolean in a row is an evaluation label.</p>
+<div class="jump"><a href="walk02.html#step-3">Figure 02.3</a>
+<a href="02.html#explore">Explore the model</a>
+<a href="labs/motion.py" download>Save motion.py</a></div></div></details>
+<div class="move"><a href="#q2-2">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q2-2" data-key="B">
+<h3 id="h2-2" tabindex="-1"><span>02.2</span> A nearer return</h3>
+<p class="question">A static hypothesis projects a query inside the next image at Z = 2.4 m. A nearer panel fills the same footprint at 1.1 m. There is no independent match. What belongs in a visible-only residual test?</p>
+<ol type="A" class="options" aria-labelledby="h2-2"><li>A large motion residual from the panel</li><li>A missing comparison with a visibility reason</li><li>An exact zero because the query is hidden</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer B · A missing comparison with a visibility reason</p>
+<ul><li><b>A · </b>The panel return comes from a different surface. Its depth discrepancy cannot be used as a displacement of the old point.</li><li><b>B · </b>The static landing is occluded. Without a matched observation the residual is unavailable. Preserve the exclusion when reporting coverage.</li><li><b>C · </b>Zero is measured agreement. Substituting it for missing data makes the mean error smaller without adding evidence.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Count target comparisons excluded from the two-way motion decision.</p>
+<code>python3 reproject.py --track 4</code>
+<p class="finding">Of 120 track–frame pairs, 54 are quiet static and 52 are detected moving. The remaining 14 are missing in this run.</p>
+<div class="jump"><a href="walk02.html#step-4">Figure 02.4</a>
+<a href="raster.html">Explore the model</a>
+<a href="labs/reproject.py" download>Save reproject.py</a></div></div></details>
+<div class="move"><a href="#q2-3">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q2-3" data-key="A">
+<h3 id="h2-3" tabindex="-1"><span>02.3</span> An uninformative sweep</h3>
+<p class="question">For unknown constant object velocity v and unknown fixed depth Z, a camera at known constant velocity c ≠ 0 measures horizontal displacement f(v − c)t/Z. Which extra experiment can separate v and Z with known f?</p>
+<ol type="A" class="options" aria-labelledby="h2-3"><li>Reverse the camera velocity with the same object velocity and depth.</li><li>Double the frame rate along the first pass.</li><li>Observe the first pass for twice as long.</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer A · Reverse the camera velocity with the same object velocity and depth.</p>
+<ul><li><b>A · </b>For c ≠ 0 the reverse slope minus the forward slope is 2fc/Z. Recover Z, then v. A changed object trajectory would invalidate the subtraction.</li><li><b>B · </b>More samples constrain one slope more precisely. All time rows still constrain the same ratio.</li><li><b>C · </b>A longer interval can improve slope accuracy. For any positive Z an adjusted v can still match that slope.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Check what the first-pass solver returns before using the reverse observation.</p>
+<code>python3 motion.py --sweep --arc 0</code>
+<p class="finding">The first-pass fit has zero RMS but no unique depth or speed. The independent reverse endpoint measures 40 px.</p>
+<div class="jump"><a href="walk02.html#step-8">Figure 02.8</a>
+<a href="02.html#study">Explore the model</a>
+<a href="labs/motion.py" download>Save motion.py</a></div></div></details>
+<div class="move"><a href="#unit-03">Next topic →</a>
+<a href="#plan">Study plan</a></div></div>
+<p><a href="02.html#theory">Read lesson 02</a> · <a href="02.html#practice">Lab assignment</a> · <a href="#main">Back to top</a></p>
+</section><section id="unit-03" class="unit">
+<p class="num">Topic 03 / 05</p><h2 tabindex="-1">Material identity</h2><p>What evidence ties the later estimate to the query?</p>
+
+<div class="item" id="q3-1" data-key="B">
+<h3 id="h3-1" tabindex="-1"><span>03.1</span> Two samples of a map</h3>
+<p class="question">A source pixel on a card lands 20 pixels to the right in the second image. Both time-specific point maps are exact in world coordinates. The original pixel now sees a wall. Which lookup retrieves the tracked material point if it remains visible?</p>
+<ol type="A" class="options" aria-labelledby="h3-1"><li>Read the second map at the original pixel.</li><li>Read the second map at the matched landing.</li><li>Read the first map at the matched landing.</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer B · Read the second map at the matched landing.</p>
+<ul><li><b>A · </b>A common world frame aligns coordinates. It does not ensure that two rays through the same pixel hit the same material.</li><li><b>B · </b>The match locates the material in the later view. The later map gives the world position at that ray, subject to depth and visibility checks.</li><li><b>C · </b>The landing is expressed on the target image grid. Applying it to the source image asks about a different ray and time.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Read both depths for the card query at pixel (30, 31).</p>
+<code>python3 pointmaps.py</code>
+<p class="finding">The landing is (50, 31) at Z = 2 m. Sampling (30, 31) again returns the wall at Z = 4 m.</p>
+<div class="jump"><a href="walk03.html#step-2">Figure 03.2</a>
+<a href="pointmaps.html">Explore the model</a>
+<a href="labs/pointmaps.py" download>Save pointmaps.py</a></div></div></details>
+<div class="move"><a href="#q3-2">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q3-2" data-key="C">
+<h3 id="h3-2" tabindex="-1"><span>03.2</span> The missing middle</h3>
+<p class="question">A query is visible at t = 0.2 s and t = 1.0 s. An occluder hides all intermediate observations. In one dimension, final position minus initial position is +0.24 m. If identity is correct, what can you infer?</p>
+<ol type="A" class="options" aria-labelledby="h3-2"><li>The instantaneous velocity at 1.0 s is +0.30 m/s.</li><li>The mean velocity is +1.20 m/s because the sampling period is 0.2 s.</li><li>The mean velocity across this interval is +0.30 m/s.</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer C · The mean velocity across this interval is +0.30 m/s.</p>
+<ul><li><b>A · </b>The endpoints permit acceleration, reversal or a pause. Instantaneous velocity requires additional local evidence or a motion law.</li><li><b>B · </b>The two observations are four sampling intervals apart. Dividing by one interval overstates the average speed fourfold.</li><li><b>C · </b>Use 0.24/(1.0 − 0.2) = 0.30 m/s. The identity assumption is essential. Swapped labels can produce a plausible quotient.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Trace the last observed target before the gap and the next choice.</p>
+<code>python3 tracks.py --gap 6</code>
+<p class="finding">The last visible time before loss is 0.6 s. At 2.0 s the default tracker chooses −1 m although the evaluation target is +1 m.</p>
+<div class="jump"><a href="walk03.html#step-6">Figure 03.6</a>
+<a href="03.html#explore">Explore the model</a>
+<a href="labs/tracks.py" download>Save tracks.py</a></div></div></details>
+<div class="move"><a href="#q3-3">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q3-3" data-key="A">
+<h3 id="h3-3" tabindex="-1"><span>03.3</span> One badge, many views</h3>
+<p class="question">Two identity hypotheses have equal prior probability. With probability 0.1 the badge labels were swapped once for the entire clip. Every frame reads its badge perfectly. Six frames all indicate the first hypothesis. What is its posterior probability?</p>
+<ol type="A" class="options" aria-labelledby="h3-3"><li>0.9</li><li>Almost 1 because the odds are 9⁶</li><li>0.5</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer A · 0.9</p>
+<ul><li><b>A · </b>The likelihoods of all six readings are 0.9 and 0.1. Normalize with equal priors. The second through sixth views add no evidence about the shared swap.</li><li><b>B · </b>Multiplying six odds assumes six independent swap events. One installation error persists across the clip.</li><li><b>C · </b>A bias is possible, but the badge is more likely to be correct. The first observation changes the odds from 1 to 9.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Contrast a shared reversal with independent reversals when reads are also noisy.</p>
+<code>python3 tracks.py --cues PPPPPP</code>
+<p class="finding">With the script’s 15% shared flip probability and 80% read accuracy, confidence reaches about 0.850. The fresh-flip model gives about 0.995.</p>
+<div class="jump"><a href="walk03.html#step-8">Figure 03.8</a>
+<a href="03.html#study">Explore the model</a>
+<a href="labs/tracks.py" download>Save tracks.py</a></div></div></details>
+<div class="move"><a href="#unit-04">Next topic →</a>
+<a href="#plan">Study plan</a></div></div>
+<p><a href="03.html#theory">Read lesson 03</a> · <a href="03.html#practice">Lab assignment</a> · <a href="#main">Back to top</a></p>
+</section><section id="unit-04" class="unit">
+<p class="num">Topic 04 / 05</p><h2 tabindex="-1">Mapping over time</h2><p>Which sources of error survive a correction?</p>
+
+<div class="item" id="q4-1" data-key="C">
+<h3 id="h4-1" tabindex="-1"><span>04.1</span> Reset at the doorway</h3>
+<p class="question">An estimator starts with zero error, adds +3 mm each step and resets exactly after measuring the error at every eighth step. The logger saves only post-update states. Over 16 steps, which pair gives the logged peak and the true pre-update peak?</p>
+<ol type="A" class="options" aria-labelledby="h4-1"><li>24 mm and 24 mm</li><li>0 mm and 24 mm</li><li>21 mm and 24 mm</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer C · 21 mm and 24 mm</p>
+<ul><li><b>A · </b>At step eight the 24 mm error exists immediately before the reset. The stored value at that step is zero.</li><li><b>B · </b>Only the states at steps eight and sixteen are zero. Intermediate logged states include seven uncorrected increments.</li><li><b>C · </b>Step seven stores 7 × 3 = 21 mm. Step eight reaches 8 × 3 = 24 mm just before the correction. Repeat for the second interval.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Locate the same distinction with a 10-step interval and 2 mm bias.</p>
+<code>python3 drift.py --period 10</code>
+<p class="finding">Row ten reaches 20 mm and returns to zero. The ninth post-update value follows from nine increments of 2 mm.</p>
+<div class="jump"><a href="walk04.html#step-1">Figure 04.1</a>
+<a href="04.html#explore">Explore the model</a>
+<a href="labs/drift.py" download>Save drift.py</a></div></div></details>
+<div class="move"><a href="#q4-2">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q4-2" data-key="A">
+<h3 id="h4-2" tabindex="-1"><span>04.2</span> A hundred visits</h3>
+<p class="question">Each reading has one shared zero-mean survey offset of SD 6 mm and an independent zero-mean read error of SD 8 mm. The two sources are independent. Across installations, what is the SD of the mean of 100 visits to one marker?</p>
+<ol type="A" class="options" aria-labelledby="h4-2"><li>About 6.05 mm</li><li>1 mm</li><li>0.8 mm</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer A · About 6.05 mm</p>
+<ul><li><b>A · </b>Average the read noise only. The variance is 6² + 8²/100 = 36.64 mm². Take its square root to return to millimeters.</li><li><b>B · </b>This divides both variances by 100. Replacing the survey with a fresh independent survey at each visit would justify that calculation.</li><li><b>C · </b>This quantifies repeatability conditional on the installation. The absolute error across installations also contains the common offset.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Find the first update at which fresh and shared survey models differ.</p>
+<code>python3 drift.py --fusion --survey 10</code>
+<p class="finding">At step 6 the two predictions agree. At step 12 their post-update RMS values are about 8.16 and 6.45 mm.</p>
+<div class="jump"><a href="walk04.html#step-5">Figure 04.5</a>
+<a href="04.html#study">Explore the model</a>
+<a href="labs/drift.py" download>Save drift.py</a></div></div></details>
+<div class="move"><a href="#q4-3">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q4-3" data-key="B">
+<h3 id="h4-3" tabindex="-1"><span>04.3</span> A route edited tomorrow</h3>
+<p class="question">A loop match arrives at step 60. A batch optimizer then revises step 30. Which trace is valid evidence of the position available for a decision made at step 30?</p>
+<ol type="A" class="options" aria-labelledby="h4-3"><li>The batch trace if its final error is smaller</li><li>A frozen estimate computed using events available through step 30</li><li>The midpoint of the original and revised estimates</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer B · A frozen estimate computed using events available through step 30</p>
+<ul><li><b>A · </b>A later fit can help reconstruct history. Its final error gives no guarantee about what information was available earlier.</li><li><b>B · </b>Freeze the estimate before future arrivals. Evaluate later against the same reference and report the batch fit separately.</li><li><b>C · </b>A weighted mixture still depends on the later match whenever the revised estimate gets nonzero weight.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Compare step 30 before and after the entire route becomes available.</p>
+<code>python3 loops.py --step 30</code>
+<p class="finding">Raw and online positions both read (1560, 1530) mm. The full least-squares fit revises that earlier position.</p>
+<div class="jump"><a href="walk04.html#step-1">Figure 04.1</a>
+<a href="loops.html">Explore the model</a>
+<a href="labs/loops.py" download>Save loops.py</a></div></div></details>
+<div class="move"><a href="#unit-05">Next topic →</a>
+<a href="#plan">Study plan</a></div></div>
+<p><a href="04.html#theory">Read lesson 04</a> · <a href="04.html#practice">Lab assignment</a> · <a href="#main">Back to top</a></p>
+</section><section id="unit-05" class="unit">
+<p class="num">Topic 05 / 05</p><h2 tabindex="-1">Workbench audit</h2><p>What claim will the measurements actually support?</p>
+
+<div class="item" id="q5-1" data-key="B">
+<h3 id="h5-1" tabindex="-1"><span>05.1</span> A disappearing target</h3>
+<p class="question">A visible-only mean absolute error falls from 5 mm to 2 mm after a tracker starts withholding 40 of 100 previously reported predictions. All 100 targets are evaluable. Which conclusion follows without a missing-data cost?</p>
+<ol type="A" class="options" aria-labelledby="h5-1"><li>Every retained prediction improved.</li><li>The conditional mean fell and coverage dropped to 60%.</li><li>The all-target mean is now 1.2 mm.</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer B · The conditional mean fell and coverage dropped to 60%.</p>
+<ul><li><b>A · </b>Discarding difficult rows alone can lower the reported mean. Compare both methods on the common subset to isolate changes there.</li><li><b>B · </b>Sixty of 100 predictions remain. Report their mean and coverage separately. A system-level preference also needs an abstention policy.</li><li><b>C · </b>Dividing 60 × 2 by 100 assigns zero cost to each omission. That is an extra assumption with strong consequences.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Change only the gap length and inspect the pose baseline.</p>
+<code>python3 audit.py --gap 61</code>
+<p class="finding">Only frames 0–39 remain. Pose MAE is 0.039 m with coverage 40/101. Omitting the end hides the largest drift.</p>
+<div class="jump"><a href="walk05.html#step-6">Figure 05.6</a>
+<a href="05.html#practice">Explore the model</a>
+<a href="labs/audit.py" download>Save audit.py</a></div></div></details>
+<div class="move"><a href="#q5-2">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q5-2" data-key="C">
+<h3 id="h5-2" tabindex="-1"><span>05.2</span> A silent update</h3>
+<p class="question">At frame 10 a marker is visible and the block is hidden. The marker’s raw estimate is 418 mm and its survey says 400 mm. At frame 11 only the block is seen at raw 257 mm. Assume a common additive pose error and hold the latest correction. What should be emitted for the block?</p>
+<ol type="A" class="options" aria-labelledby="h5-2"><li>Missing, then 275 mm</li><li>400 mm, then 239 mm</li><li>Missing, then 239 mm</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer C · Missing, then 239 mm</p>
+<ul><li><b>A · </b>The raw marker is 18 mm too far right. Its correction must reduce the raw coordinate.</li><li><b>B · </b>The survey fixes the marker location. It cannot stand in for a block measurement at frame 10.</li><li><b>C · </b>Update the offset to 400 − 418 = −18 mm even without the block. Preserve the gap and apply 257 − 18 = 239 mm on return.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Locate the missing block frames in a 101-frame baseline run and count retained estimates.</p>
+<code>python3 audit.py --gap 11</code>
+<p class="finding">Frames 40–50 are missing. The two supplied baselines each retain 90/101 positions. The marker correction is a separate implementation task.</p>
+<div class="jump"><a href="walk05.html#step-4">Figure 05.4</a>
+<a href="05.html#explore">Explore the model</a>
+<a href="labs/audit.py" download>Save audit.py</a></div></div></details>
+<div class="move"><a href="#q5-3">Next check →</a>
+<a href="#plan">Study plan</a></div></div>
+<div class="item" id="q5-3" data-key="A">
+<h3 id="h5-3" tabindex="-1"><span>05.3</span> Nine good runs</h3>
+<p class="question">Ten runs each have 100 visible frames. Exactly ten frames exceed the tolerance. Without their run IDs, what range of counts is possible for runs with every visible frame inside tolerance?</p>
+<ol type="A" class="options" aria-labelledby="h5-3"><li>0 to 9</li><li>Exactly 9</li><li>Exactly 10 because frame coverage is 99%</li></ol>
+<details class="analysis"><summary>Compare reasoning</summary>
+<p class="right">Answer A · 0 to 9</p>
+<ul><li><b>A · </b>One failure per run leaves zero perfect runs. All ten failures in one run leave nine. The same pooled 99% supports both extremes.</li><li><b>B · </b>Nine requires concentration in one run. Pooled counts do not reveal how errors cluster.</li><li><b>C · </b>All ten runs would require zero failures. A run passes only when every eligible frame meets the threshold.</li></ul>
+<div class="try"><strong>Test another case</strong><p class="probe">Compare the pooled threshold with a threshold calibrated on whole-run maxima.</p>
+<code>python3 audit.py --band --target 90 --calibration 19</code>
+<p class="finding">In this finite example the pooled band covers 1,637/1,820 positions and 11/20 full runs. The run band covers 18/20 full runs.</p>
+<div class="jump"><a href="walk05.html#step-8">Figure 05.8</a>
+<a href="05.html#study">Explore the model</a>
+<a href="labs/audit.py" download>Save audit.py</a></div></div></details>
+<div class="move"><a href="#plan">Review →</a>
+</div></div>
+<p><a href="05.html#theory">Read lesson 05</a> · <a href="05.html#practice">Lab assignment</a> · <a href="#main">Back to top</a></p>
+</section>
+<section id="plan"><h2 tabindex="-1">Your study plan</h2>
+<p id="method">Revisit any answer that surprised you. Explain why one other option fails, predict a change to the linked experiment, then run it. Write down one observation that could disprove your explanation.</p>
+<div id="results" hidden><p id="stats"></p><div id="queue"></div>
+<div class="actions"><button type="button" id="save">Download plan (.md)</button>
+<button type="button" id="reset">Start over</button></div>
+<div class="actions" id="confirm" hidden><p>Clear every response on this page?</p>
+<button type="button" id="cancel">Keep responses</button>
+<button type="button" id="clear">Clear responses</button></div>
+<p id="message" role="status"></p></div>
+<p><a href="#main">Back to top</a> · <a href="index.html#course">Course syllabus</a></p>
+</section></div></div></main>
+<footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer>
+</body></html>

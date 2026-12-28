@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+Column 370 lies 50 px beyond the principal point at 320.
+With a focal length of 500 pixels, the ray has slope 0.1.
+
+00:00:08.000 --> 00:00:16.000
+At 2 meters of optical depth, X is 0.20 meters.
+Confirm the projection before choosing a grasp point.
+
+00:00:16.000 --> 00:00:24.000
+Double X and Z together. The pixel stays at 370.
+These marks represent two alternative scenes.
+
+00:00:24.000 --> 00:00:32.000
+Move the camera right by 0.10 m without rotating it.
+Which hypothesis gives the larger pixel shift?
+
+00:00:32.000 --> 00:00:40.000
+The near mark shifts 25 pixels left. The far mark shifts 12.5.
+Compare each second view with the original column.
+
+00:00:40.000 --> 00:00:48.000
+A measured shift of 25 pixels selects the near scene.
+Depth is 500 × 0.10 / 25 = 2 m. Which assumption matters?
+

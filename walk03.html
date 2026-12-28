@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walkthrough 03 · Tracking the same point over time | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="walk.css"></head>
+<body><a href="#main" class="skip">Skip to walkthrough</a>
+<header><div class="shell"><a href="index.html#course">4D Vision for Robotics</a>
+<a href="03.html">Lesson 03 notes <span aria-hidden="true">↗</span></a></div></header>
+<main id="main" class="shell">
+<h1>Walkthrough 03 · Tracking the same point over time</h1>
+<nav aria-label="Walkthrough controls" hidden>
+<button type="button" id="prev">← Previous</button>
+<output id="count" aria-live="polite">1 of 8</output>
+<button type="button" id="next">Next →</button>
+<button type="button" id="mode">Read all</button>
+</nav>
+<div class="meter" hidden></div>
+<noscript><p>Read all eight steps in sequence. Open each explanation after making your prediction.</p></noscript>
+<details class="contents"><summary>Jump to a step</summary><ol><li><a href="#step-1">Can two perfect maps disagree about a bead?</a></li><li><a href="#step-2">The old pixel now sees the wall</a></li><li><a href="#step-3">Keep the query grid attached to the prediction</a></li><li><a href="#step-4">Undo a moving camera before differencing</a></li><li><a href="#step-5">Score the estimates the tracker actually made</a></li><li><a href="#step-6">Measure the time across the gap</a></li><li><a href="#step-7">Give the same measurements two different truths</a></li><li><a href="#step-8">Should six matching tags settle the question?</a></li></ol></details>
+<section class="step" id="step-1" aria-labelledby="title-1">
+<div class="step-top">
+<p class="kicker">03 / 01 &nbsp;·&nbsp; Assignment</p>
+<h2 id="title-1" tabindex="-1">Can two perfect maps disagree about a bead?</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-1" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-1">In the stay hypothesis the query remains at −1 m. In the swap hypothesis the same query ends at +1 m. All observed endpoint locations agree.</title><text x="19" y="29" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Two possible assignments</text><text x="130" y="69" fill="#102d43" text-anchor="middle" font-size="20" font-weight="650">Stay</text><path d="M70 89 L70 243" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="70" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">Start</text><path d="M190 89 L190 243" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="190" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">End</text><path d="M70 225 L190 225" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="70" cy="225" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="190" cy="225" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M70 105 L190 105" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="6 5"/><circle cx="70" cy="105" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><circle cx="190" cy="105" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="350" y="69" fill="#102d43" text-anchor="middle" font-size="20" font-weight="650">Swap</text><path d="M290 89 L290 243" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="290" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">Start</text><path d="M410 89 L410 243" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="410" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">End</text><path d="M290 225 L410 105" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="290" cy="225" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="410" cy="105" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M290 105 L410 225" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="6 5"/><circle cx="290" cy="105" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><circle cx="410" cy="225" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="51" y="111" fill="#466376" text-anchor="end" font-size="16" font-weight="480">+1</text><text x="51" y="231" fill="#466376" text-anchor="end" font-size="16" font-weight="480">−1</text><text x="240" y="302" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">Vertical axis · world x in meters</text></svg>
+<figcaption>In the stay hypothesis the query remains at −1 m. In the swap hypothesis the same query ends at +1 m. All observed endpoint locations agree.</figcaption>
+</figure>
+<div class="reason">
+<p>A robot observes two identical beads. At each endpoint, sorting their world x coordinates gives exactly the same pair. The robot must follow the bead that started on the left.</p>
+<p class="math">At both times · {−1 m, +1 m}</p>
+<p class="question">What can a zero point-set distance tell us about the final identity?</p>
+<details><summary>Check your reasoning</summary><p>It shows that the locations agree after matching by position. Both identity stories are compatible with those sets. A marker, a constraint on motion or a view that separates the rails can supply additional information.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Three beads end at distinct positions, exactly matching the predicted set. No order or tags are known. How many one-to-one assignments remain? How many remain after identifying one bead?</p>
+<details><summary>Compare your result</summary><p>There are 3 × 2 × 1 = 6 assignments. Fix one identity and the two remaining beads can still swap. A perfect unordered score is compatible with both.</p></details>
+</div>
+<a class="try" href="03.html#explore">Try the three-frame crossing <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">Step 2 →</a></div>
+</section>
+<section class="step" id="step-2" aria-labelledby="title-2">
+<div class="step-top">
+<p class="kicker">03 / 02 &nbsp;·&nbsp; Image indexing</p>
+<h2 id="title-2" tabindex="-1">The old pixel now sees the wall</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-2" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-2">The first ray meets the bead at x = 0.10 m. Later the same ray reaches the wall at 0.40 m. The bead is then on another ray at x = 0.16 m.</title><text x="23" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Fixed camera · top view</text><path d="M57 253 L446 253" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M417 57 L417 250" fill="none" stroke="#466376" stroke-width="5" stroke-dasharray="none"/><path d="M57 253 L417 93" fill="none" stroke="#035f87" stroke-width="2.4" stroke-dasharray="6 4"/><path d="M57 253 L147 189" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="57" cy="253" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><circle cx="417" cy="93" r="7" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><circle cx="147" cy="213" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><circle cx="147" cy="189" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="153" y="170" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Bead later</text><text x="215" y="236" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Bead first</text><text x="399" y="76" fill="#035f87" text-anchor="end" font-size="19" font-weight="480">Wall</text><text x="50" y="282" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">0</text><text x="147" y="282" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">1</text><text x="417" y="282" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">4</text><text x="290" y="297" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">Depth (m)</text><path d="M147 223 L147 257" fill="none" stroke="#466376" stroke-width="1.3" stroke-dasharray="4 4"/><text x="23" y="66" fill="#466376" text-anchor="start" font-size="16" font-weight="480">Lateral axis enlarged</text></svg>
+<figcaption>The first ray meets the bead at x = 0.10 m. Later the same ray reaches the wall at 0.40 m. The bead is then on another ray at x = 0.16 m.</figcaption>
+</figure>
+<div class="reason">
+<p>Fix the camera at the world origin. Use focal length 500 px, principal column 320 and a bead at optical depth 1 m. The bead moves from column 370 to 400. The wall now visible at 370 is 4 m deep.</p>
+<p class="math">X = Z (u − 320) / 500</p>
+<p class="question">How much did the bead move, and what would subtracting the same pixel return?</p>
+<details><summary>Check your reasoning</summary><p>Following the bead gives 0.16 − 0.10 = 0.06 m. Using column 370 twice gives 0.40 − 0.10 = 0.30 m. The second subtraction combines a wall point and a bead point.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>A bead at u = 350 px and Z = 2 m later appears at u = 360 px and Z = 1.5 m. With a fixed camera, c = 320 and f = 500 px, what world x displacement occurred if axes agree?</p>
+<details><summary>Compare your result</summary><p>Both lateral positions equal 0.12 m. The +10 px shift arose from a 0.5 m approach to the camera. Lateral displacement is zero despite nonzero image flow.</p></details>
+</div>
+<a class="try" href="pointmaps.html">Inspect dense correspondences <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-1">← Step 1</a><a href="#step-3">Step 3 →</a></div>
+</section>
+<section class="step" id="step-3" aria-labelledby="title-3">
+<div class="step-top">
+<p class="kicker">03 / 03 &nbsp;·&nbsp; Research connection</p>
+<h2 id="title-3" tabindex="-1">Keep the query grid attached to the prediction</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-3" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-3">The source-grid prediction stores the later bead position under p. The later grid stores the bead under q and the wall under p. The dash omits an unrelated entry. Only world x is displayed.</title><text x="22" y="33" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Later positions in frame 0 axes</text><text x="121" y="79" fill="#102d43" text-anchor="middle" font-size="19" font-weight="650">Source grid</text><text x="73" y="121" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">p</text><rect x="25" y="137" width="96" height="64" rx="2" fill="#feead7" stroke="#ad4016"/><text x="73" y="177" fill="#ad4016" text-anchor="middle" font-size="21" font-weight="650">0.16</text><text x="73" y="229" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">370</text><text x="169" y="121" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">q</text><rect x="121" y="137" width="96" height="64" rx="2" fill="#e1eef2" stroke="#035f87"/><text x="169" y="177" fill="#035f87" text-anchor="middle" font-size="21" font-weight="650">—</text><text x="169" y="229" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">400</text><text x="359" y="79" fill="#102d43" text-anchor="middle" font-size="19" font-weight="650">Later grid</text><text x="311" y="121" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">p</text><rect x="263" y="137" width="96" height="64" rx="2" fill="#e1eef2" stroke="#035f87"/><text x="311" y="177" fill="#035f87" text-anchor="middle" font-size="21" font-weight="650">0.40</text><text x="311" y="229" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">370</text><text x="407" y="121" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">q</text><rect x="359" y="137" width="96" height="64" rx="2" fill="#feead7" stroke="#ad4016"/><text x="407" y="177" fill="#ad4016" text-anchor="middle" font-size="21" font-weight="650">0.16</text><text x="407" y="229" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">400</text><polyline points="73.000,243.000 73.000,256.000 407.000,256.000 407.000,243.000" fill="none" stroke="#ad4016" stroke-width="2.5" stroke-dasharray="none"/><text x="240" y="291" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Same bead · x in meters</text></svg>
+<figcaption>The source-grid prediction stores the later bead position under p. The later grid stores the bead under q and the wall under p. The dash omits an unrelated entry. Only world x is displayed.</figcaption>
+</figure>
+<div class="reason">
+<p>Write M(a, b, t)[p] for a position expressed in frame a, indexed by image b, evaluated at time t. Both outputs below describe time 1 in frame 0 axes. The indexing image changes.</p>
+<p class="math">M(0, 0, 1)[p] = 0.16 m
+M(0, 1, 1)[p] = 0.40 m</p>
+<p class="question">Which quantity can we subtract from M(0, 0, 0)[p] to obtain the bead displacement?</p>
+<details><summary>Check your reasoning</summary><p>Use M(0, 0, 1)[p]. Alternatively, with a verified visible match p → q, use M(0, 1, 1)[q]. The coordinates, query and time labels all matter. A hidden target need not appear on the later visible grid.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Both tracker outputs refer to the same material point. At time 0 it has X = 0.10 m in the world. At time 1 it has X = 0.08 m in a parallel camera centered at world X = 0.25 m. What must precede subtraction?</p>
+<details><summary>Compare your result</summary><p>Convert the second coordinate to the same frame. It is 0.08 + 0.25 = 0.33 m in the world, giving +0.23 m. Matching the query alone would have suggested −0.02 m.</p></details>
+</div>
+<a class="try" href="https://arxiv.org/html/2504.13152v1">Read St4RTrack, §3.1 and Figures 2–3 <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">← Step 2</a><a href="#step-4">Step 4 →</a></div>
+</section>
+<section class="step" id="step-4" aria-labelledby="title-4">
+<div class="step-top">
+<p class="kicker">03 / 04 &nbsp;·&nbsp; Velocity</p>
+<h2 id="title-4" tabindex="-1">Undo a moving camera before differencing</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-4" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-4">Over two seconds the relative displacement is 1.4 m. The camera travels 0.6 m. Summing them gives 2 m of world displacement.</title><text x="21" y="27" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Position change in 2 seconds</text><path d="M144 58 L144 254" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="144" y="278" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0.0</text><path d="M215 58 L215 254" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="215" y="278" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0.5</text><path d="M286 58 L286 254" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="286" y="278" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1.0</text><path d="M357 58 L357 254" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="357" y="278" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1.5</text><path d="M428 58 L428 254" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="428" y="278" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">2.0</text><text x="23" y="91" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">Relative</text><path d="M144 85 L342.79999999999995 85" fill="none" stroke="#ad4016" stroke-width="3.4" stroke-dasharray="none"/><path d="M342.79999999999995 85 L333.9300507722071 89.61779175541483" fill="none" stroke="#ad4016" stroke-width="3.4" stroke-dasharray="none"/><path d="M342.79999999999995 85 L333.9300507722071 80.38220824458517" fill="none" stroke="#ad4016" stroke-width="3.4" stroke-dasharray="none"/><text x="242.39999999999998" y="73" fill="#ad4016" text-anchor="middle" font-size="18" font-weight="480">1.4 m</text><text x="23" y="159" fill="#006853" text-anchor="start" font-size="19" font-weight="480">Camera</text><path d="M144 153 L229.2 153" fill="none" stroke="#006853" stroke-width="3.4" stroke-dasharray="none"/><path d="M229.2 153 L220.33005077220716 157.61779175541483" fill="none" stroke="#006853" stroke-width="3.4" stroke-dasharray="none"/><path d="M229.2 153 L220.33005077220716 148.38220824458517" fill="none" stroke="#006853" stroke-width="3.4" stroke-dasharray="none"/><text x="185.6" y="141" fill="#006853" text-anchor="middle" font-size="18" font-weight="480">0.6 m</text><text x="23" y="227" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">World</text><path d="M144 221 L428 221" fill="none" stroke="#035f87" stroke-width="3.4" stroke-dasharray="none"/><path d="M428 221 L419.13005077220714 225.61779175541483" fill="none" stroke="#035f87" stroke-width="3.4" stroke-dasharray="none"/><path d="M428 221 L419.13005077220714 216.38220824458517" fill="none" stroke="#035f87" stroke-width="3.4" stroke-dasharray="none"/><text x="285" y="209" fill="#035f87" text-anchor="middle" font-size="18" font-weight="480">2 m</text><text x="427" y="301" fill="#466376" text-anchor="end" font-size="17" font-weight="480">Δx (m)</text></svg>
+<figcaption>Over two seconds the relative displacement is 1.4 m. The camera travels 0.6 m. Summing them gives 2 m of world displacement.</figcaption>
+</figure>
+<div class="reason">
+<p>The selected bead moves from −1 to +1 m over 2 s. The camera moves right at 0.30 m/s with fixed orientation. Relative x equals world x minus camera center.</p>
+<p class="math">ΔXworld = ΔXcamera + ΔC
+v̄world = (1.4 + 0.6) / 2</p>
+<p class="question">How does an added center error of +0.03t m affect the estimated world velocity?</p>
+<details><summary>Check your reasoning</summary><p>The endpoint error increases by 0.06 m over 2 s. Estimated velocity rises from 1.00 to 1.03 m/s if identity is correct. A constant shared position offset would cancel in this difference.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>The estimated center error is 0.04 + 0.02t² m with t in seconds. Find the induced average velocity error over [0, 2] and [2, 4]. Can subtracting the first position solve it?</p>
+<details><summary>Compare your result</summary><p>The center errors are 0.04, 0.12 and 0.36 m. Their successive changes divided by 2 s give +0.04 and +0.12 m/s. Removing a constant origin preserves both differences.</p></details>
+</div>
+<a class="try" href="03.html#theory">Inspect the rotation-aware formula <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-3">← Step 3</a><a href="#step-5">Step 5 →</a></div>
+</section>
+<section class="step" id="step-5" aria-labelledby="title-5">
+<div class="step-top">
+<p class="kicker">03 / 05 &nbsp;·&nbsp; Coverage</p>
+<h2 id="title-5" tabindex="-1">Score the estimates the tracker actually made</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-5" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-5">The query rises from −1 to +1 m. The nearest tracker selects −1, −0.2 and −1 m, following the other bead after the middle observation.</title><text x="23" y="30" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Three frames · world x (m)</text><path d="M74 64 L426 64" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="58" y="70" fill="#466376" text-anchor="end" font-size="19" font-weight="480">1</text><path d="M74 154 L426 154" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="58" y="160" fill="#466376" text-anchor="end" font-size="19" font-weight="480">0</text><path d="M74 244 L426 244" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="58" y="250" fill="#466376" text-anchor="end" font-size="19" font-weight="480">-1</text><polyline points="89.000,244.000 246.000,136.000 403.000,64.000" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><polyline points="89.000,244.000 246.000,172.000 403.000,244.000" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="5 5"/><circle cx="89" cy="244" r="10" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="89" cy="244" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="89" y="278" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">0</text><circle cx="246" cy="172.0" r="10" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="246" cy="136.0" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="246" y="278" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">1</text><circle cx="403" cy="244" r="10" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="403" cy="64" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="403" y="278" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">2</text><text x="127" y="96" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Query</text><text x="368" y="190" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">Nearest</text><text x="245" y="303" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">Time (s)</text></svg>
+<figcaption>The query rises from −1 to +1 m. The nearest tracker selects −1, −0.2 and −1 m, following the other bead after the middle observation.</figcaption>
+</figure>
+<div class="reason">
+<p>On three frames the query positions are −1, +0.2 and +1 m. Its twin occupies the opposite x. The tracker begins with the correct query, then picks the candidate closest to its previous selection.</p>
+<p class="math">MAE = (0 + 0.4 + 2) / 3 = 0.8 m</p>
+<p class="question">If we hide the middle frame, does the nearest tracker now report two correct endpoints?</p>
+<details><summary>Check your reasoning</summary><p>Its last observation is still −1 m, so it chooses −1 m again. That gives 1 m MAE with 2/3 coverage. An idealized report of just the two correct endpoints gives zero MAE with identical coverage. It uses extra identity information.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Two trackers have absolute errors in meters on four eligible frames. A returns [0, missing, missing, 0]. B returns [0, 0.2, 0.2, 0]. Give each miss a penalty λ ≥ 0 in a four-frame mean. When does B win?</p>
+<details><summary>Compare your result</summary><p>A costs 2λ/4. B costs 0.4/4 = 0.1 m. B wins for λ &gt; 0.2 m and ties at equality. Conditional MAE alone would favor A while ignoring its 50% coverage.</p></details>
+</div>
+<a class="try" href="03.html#practice">Score three distinct reports <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-4">← Step 4</a><a href="#step-6">Step 6 →</a></div>
+</section>
+<section class="step" id="step-6" aria-labelledby="title-6">
+<div class="step-top">
+<p class="kicker">03 / 06 &nbsp;·&nbsp; Extrapolation</p>
+<h2 id="title-6" tabindex="-1">Measure the time across the gap</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-6" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-6">The observed track ends at 0.6 s. After two missing samples, candidates return at +0.2 and −0.2 m at 1.2 s. The dashed line is a prediction.</title><text x="23" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">After two missing frames</text><rect x="184" y="60" width="161" height="190" rx="2" fill="#e2e9eb" stroke="#e2e9eb"/><text x="265" y="82" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">No detections</text><text x="65" y="275" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0.4</text><path d="M65 92 L65 246" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="145" y="275" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0.6</text><path d="M145 92 L145 246" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="225" y="275" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0.8</text><path d="M225 92 L225 246" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="305" y="275" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1.0</text><path d="M305 92 L305 246" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="385" y="275" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1.2</text><path d="M385 92 L385 246" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="47" y="239.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">-0.6</text><path d="M60 234.0 L397 234.0" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="47" y="204.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">-0.4</text><path d="M60 199.0 L397 199.0" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="47" y="169.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">-0.2</text><path d="M60 164.0 L397 164.0" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="47" y="134" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0</text><path d="M60 129 L397 129" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><text x="47" y="99.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0.2</text><path d="M60 94.0 L397 94.0" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><path d="M65 234 L145 199" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M145 199 L385 94" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="6 4"/><circle cx="65" cy="234" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="145" cy="199" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="385" cy="94" r="7" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><circle cx="385" cy="164" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="404" y="101" fill="#035f87" text-anchor="start" font-size="17" font-weight="480">+0.2</text><text x="404" y="170" fill="#ad4016" text-anchor="start" font-size="17" font-weight="480">−0.2</text><text x="240" y="303" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">Time (s) · vertical axis in m</text></svg>
+<figcaption>The observed track ends at 0.6 s. After two missing samples, candidates return at +0.2 and −0.2 m at 1.2 s. The dashed line is a prediction.</figcaption>
+</figure>
+<div class="reason">
+<p>Switch to the longer sequence at 5 Hz. The last two successful observations are −0.6 m at 0.4 s and −0.4 m at 0.6 s. At 0.8 and 1.0 s no detections arrive.</p>
+<p class="math">v̂ = (−0.4 + 0.6) / 0.2 = 1 m/s
+x̂(1.2) = −0.4 + 1 × 0.6</p>
+<p class="question">Which candidate would constant velocity select, and what mistake results from advancing by only one frame?</p>
+<details><summary>Check your reasoning</summary><p>The real elapsed time is 0.6 s, so the prediction is +0.2 m. Advancing by 0.2 s gives −0.2 m and selects the other candidate. Keep predictions during a gap separate from measured history.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>At the last sighting x = −0.4 m and v = 1 m/s exactly. Acceleration magnitude is bounded by 2 m/s² for 0.6 s. Which candidates at −0.2, 0.2 and 0.5 m remain possible?</p>
+<details><summary>Compare your result</summary><p>The constant-velocity center is 0.2 m. Integrating the acceleration bound gives ±0.36 m. The interval [−0.16, 0.56] admits 0.2 and 0.5. Each can be reached by a constant admissible acceleration.</p></details>
+</div>
+<a class="try" href="03.html#practice">Test a two-frame outage <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-5">← Step 5</a><a href="#step-7">Step 7 →</a></div>
+</section>
+<section class="step" id="step-7" aria-labelledby="title-7">
+<div class="step-top">
+<p class="kicker">03 / 07 &nbsp;·&nbsp; A counterexample</p>
+<h2 id="title-7" tabindex="-1">Give the same measurements two different truths</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-7" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-7">At every time both plots contain the same pair of locations. The query takes the upper branch after 1 s in the pass case and the lower branch in the bounce case.</title><text x="18" y="29" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Two histories, identical observations</text><text x="126" y="70" fill="#102d43" text-anchor="middle" font-size="20" font-weight="650">Pass</text><path d="M36 92 L36 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="36" cy="240" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="36" cy="100" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M54 92 L54 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="54" cy="226" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="54" cy="114" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M72 92 L72 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="72" cy="212" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="72" cy="128" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M90 92 L90 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="90" cy="198" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="90" cy="142" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M108 92 L108 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="108" cy="184" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="108" cy="156" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M126 92 L126 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="126" cy="170" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="126" cy="170" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M144 92 L144 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="144" cy="156" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="144" cy="184" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M162 92 L162 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="162" cy="142" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="162" cy="198" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M180 92 L180 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="180" cy="128" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="180" cy="212" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M198 92 L198 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="198" cy="114" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="198" cy="226" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M216 92 L216 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="216" cy="100" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="216" cy="240" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><polyline points="36.000,240.000 126.000,170.000 216.000,100.000" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><text x="36" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0</text><text x="126" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1</text><text x="216" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">2</text><text x="356" y="70" fill="#102d43" text-anchor="middle" font-size="20" font-weight="650">Bounce</text><path d="M266 92 L266 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="266" cy="240" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="266" cy="100" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M284 92 L284 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="284" cy="226" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="284" cy="114" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M302 92 L302 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="302" cy="212" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="302" cy="128" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M320 92 L320 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="320" cy="198" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="320" cy="142" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M338 92 L338 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="338" cy="184" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="338" cy="156" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M356 92 L356 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="356" cy="170" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="356" cy="170" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M374 92 L374 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="374" cy="156" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="374" cy="184" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M392 92 L392 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="392" cy="142" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="392" cy="198" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M410 92 L410 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="410" cy="128" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="410" cy="212" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M428 92 L428 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="428" cy="114" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="428" cy="226" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><path d="M446 92 L446 250" fill="none" stroke="#bdcfd4" stroke-width="1" stroke-dasharray="none"/><circle cx="446" cy="100" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><circle cx="446" cy="240" r="3" stroke="#466376" stroke-width="2" fill="#f2f7f6"/><polyline points="266.000,240.000 356.000,170.000 446.000,240.000" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><text x="266" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0</text><text x="356" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">1</text><text x="446" y="274" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">2</text><text x="240" y="301" fill="#ad4016" text-anchor="middle" font-size="16" font-weight="480">Time (s) · highlighted query</text></svg>
+<figcaption>At every time both plots contain the same pair of locations. The query takes the upper branch after 1 s in the pass case and the lower branch in the bounce case.</figcaption>
+</figure>
+<div class="reason">
+<p>A pass continues across zero. A bounce returns to the starting side. The second bead mirrors the first. Each detector output contains only the sorted pair of positions.</p>
+<p class="math">Pass · a(t) = t − 1
+Bounce · a(t) = −|t − 1|</p>
+<p class="question">Can a deterministic predictor using only these observations always choose the right branch?</p>
+<details><summary>Check your reasoning</summary><p>It receives identical inputs and must make identical choices. On the two-frame-gap run the velocity rule gets MAE 0 for pass and 6/9 m for bounce at 9/11 coverage. The nearest rule favors bounce. The ordering reverses when the hidden truth changes.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>One extra signed observation of the queried bead is possible at t = 1 or 1.4 s. Its absolute x error is at most 0.15 m. When can it distinguish pass and bounce in this model?</p>
+<details><summary>Compare your result</summary><p>At 1 s both hypotheses give 0. At 1.4 s the two positions are +0.4 and −0.4 m. The noise intervals are disjoint, so a correctly associated observation at 1.4 s suffices.</p></details>
+</div>
+<a class="try" href="pose.html">Challenge a track with reprojection <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-6">← Step 6</a><a href="#step-8">Step 8 →</a></div>
+</section>
+<section class="step" id="step-8" aria-labelledby="title-8">
+<div class="step-top">
+<p class="kicker">03 / 08 &nbsp;·&nbsp; Decision under uncertainty</p>
+<h2 id="title-8" tabindex="-1">Should six matching tags settle the question?</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-8" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-8">The shared-setup curve reaches 0.84983 after six pass readings. Treating each setup as freshly sampled yields 0.99538. A pass choice needs probability above 0.90 at this cost.</title><text x="23" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Probability of pass</text><text x="60" y="245.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0.5</text><path d="M70 239.0 L441 239.0" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="60" y="156.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">0.75</text><path d="M70 150.0 L441 150.0" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="60" y="67.0" fill="#466376" text-anchor="end" font-size="16" font-weight="480">1</text><path d="M70 61.0 L441 61.0" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><path d="M70 96.6 L441 96.6" fill="none" stroke="#006853" stroke-width="2" stroke-dasharray="3 4"/><text x="428" y="174" fill="#006853" text-anchor="end" font-size="16" font-weight="480">Act above 0.90</text><polyline points="80.000,239.000 138.000,164.240 196.000,111.900 254.000,83.711 312.000,70.640 370.000,65.002 428.000,62.645" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="6 5"/><circle cx="80" cy="239.0" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="138" cy="164.24" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="196" cy="111.90037402244134" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="254" cy="83.7111797018049" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="312" cy="70.64020070935436" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="370" cy="65.00164792966453" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><circle cx="428" cy="62.64541688347026" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><polyline points="80.000,239.000 138.000,164.240 196.000,129.059 254.000,118.234 312.000,115.370 370.000,114.643 428.000,114.461" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="80" cy="239.0" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="138" cy="164.23999999999995" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="196" cy="129.0588235294118" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="254" cy="118.2338461538462" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="312" cy="115.36964980544744" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="370" cy="114.64312195121953" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><circle cx="428" cy="114.46082499389799" r="4" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="80" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">0</text><text x="138" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">1</text><text x="196" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">2</text><text x="254" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">3</text><text x="312" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">4</text><text x="370" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">5</text><text x="428" y="263" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">6</text><text x="65" y="294" fill="#035f87" text-anchor="middle" font-size="17" font-weight="650">Shared</text><text x="176" y="294" fill="#ad4016" text-anchor="middle" font-size="17" font-weight="650">Fresh</text><text x="446" y="294" fill="#466376" text-anchor="end" font-size="17" font-weight="480">Pass readings</text></svg>
+<figcaption>The shared-setup curve reaches 0.84983 after six pass readings. Treating each setup as freshly sampled yields 0.99538. A pass choice needs probability above 0.90 at this cost.</figcaption>
+</figure>
+<div class="reason">
+<p>A tag reader is correct 80% of the time when configured normally. A reversed setup occurs with probability 0.15 and lasts the entire clip. Begin with equal odds. Six readings all say pass.</p>
+<p class="math">Loss(pass) = 1 − P(pass | reads)
+Loss(defer) = 0.10</p>
+<p class="question">If an identity error costs one unit, should the robot choose pass or wait under the shared model?</p>
+<details><summary>Check your reasoning</summary><p>Choosing pass costs about 0.15017 in expectation, above the delay cost of 0.10. Wait under these assumptions. A new independent setup check could resolve a failure that persists across repeated readings.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Pass has posterior probability 0.85. A wrong pass costs 2, a wrong bounce costs 1 and waiting costs 0.25. Which action minimizes expected loss? What if waiting rises to 0.4?</p>
+<details><summary>Compare your result</summary><p>Expected pass loss is 2 × 0.15 = 0.30 and bounce loss is 0.85. Waiting at 0.25 is preferred. At 0.4 the same evidence favors pass. The decision depends on consequences.</p></details>
+</div>
+<a class="try" href="03.html#study">Examine the four latent states <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-7">← Step 7</a><a href="03.html#practice">Start the lab →</a></div>
+</section>
+<div class="end"><p class="help" hidden>Use ← and → to change steps. Home and End jump to the first and last. Print for the eight original examples.</p>
+<a href="workbook.pdf">Illustrated workbook with all 40 extra cases (PDF)</a>
+<a href="#main">Back to top ↑</a></div>
+</main>
+<footer class="shell">Independent learning materials · Synthetic labs and cited research · Recordings have not been made</footer>
+<script src="walk.js"></script></body></html>

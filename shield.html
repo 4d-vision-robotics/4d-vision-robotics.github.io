@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crossing behind a shield | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#shield{color:#edf7ff}
+#shield .views{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
+#shield .views svg{min-width:0;max-width:400px}
+#shield .views p{font-size:14px;line-height:1.5;color:#c7dfed;margin:4px 0 12px}
+#shield .modes{display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px;font-size:15px;margin:10px 0}
+#shield .modes label{display:flex;align-items:center;gap:8px;min-height:38px;flex-wrap:wrap}
+#shield select{font:inherit;background:#e5f1f9;color:#183246;border:0;border-radius:4px;padding:8px}
+#shield [type=checkbox]{height:19px;width:19px;margin:0}
+#shield .stats{grid-template-columns:1fr 1fr 1.3fr}
+#shield details,#shield pre{white-space:normal;background:#162e41;font-size:14px;line-height:1.5}
+#shield #command{white-space:pre-wrap;background:#0d1c2b;color:#a9f0ff}
+#shield th{background:#29485d}
+#shield td,#shield th{border-color:#547083}
+#shield th,#shield td{font:14px/1.5 system-ui;padding:5px}
+#shield table{font-variant-numeric:tabular-nums}
+#shield .event-scroll{overflow:auto;max-height:21em}
+#shield thead{position:sticky;top:0}
+#total{color:#ffbb8b;font:600 15px/1.45 ui-monospace,monospace}
+@media(max-width:730px){#shield .views{grid-template-columns:1fr}#shield table{min-width:445px}#shield details{min-width:0;padding:12px 8px}}
+@media print{#shield .modes,#shield details{display:none}#shield .views{grid-template-columns:1fr 1fr}#shield{print-color-adjust:exact}}
+</style>
+<noscript><style>#shield>*:not(noscript){display:none!important}#shield noscript{display:block}</style></noscript>
+</head><body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="05.html">← The moving workbench</a>
+<p class="num">Integrated case study · Lessons 01–05</p>
+<h1>Crossing behind a shield</h1>
+<p>Two parts travel in opposite directions while a robot turns its wrist. A thin shield hides the selected part. When two points reappear, which one belongs to the original track?</p>
+<p>Work through the five questions with a single sequence. You will lift a depth sample, explain image motion, recover a physical identity, correct delayed poses and decide when the tracker should abstain. Bring the core lessons’ coordinate conventions and basic Python.</p>
+<div class="toc"><a href="#shield">Sequence</a><a href="#frames">01 Frames</a><a href="#motion">02 Motion</a><a href="#identity">03 Identity</a><a href="#time">04 Time</a><a href="#audit">05 Audit</a><a href="#task">Code lab</a></div>
+<figure id="shield" class="bench">
+<div class="bench-head"><strong>81 exposures · 20 Hz</strong><button data-preset="0" type="button">Reset</button></div>
+<noscript>Use the five worked observations and run shield.py below to reproduce the experiment. JavaScript enables the live controls.</noscript>
+<div class="views">
+<div><svg id="sensor" viewBox="0 0 360 300" role="img" aria-label="Detections numbered from left to right. The selected detection is circled. The projected shield is a filled quadrilateral."></svg>
+<p>Numbered dots are detections. A ring marks the choice. The square is a marker sample. Gray is the shield.</p></div>
+<div><svg id="trail" viewBox="0 0 360 210" role="img" aria-label="Robot-base x versus frame. Estimated points appear only when the tracker answers. The shaded interval is the target occlusion."></svg>
+<p>Dots show estimates. Dashes show target truth for scoring. Shading marks hidden frames. The cursor marks the current exposure.</p></div>
+</div>
+<div class="params">
+<label for="frame">Exposure <span class="reading" aria-hidden="true"></span><input id="frame" type="range" min="0" max="80" value="50"></label>
+<label for="delay">Pose delay <span class="reading" aria-hidden="true"></span><input id="delay" type="range" min="0" max="6" value="2"></label>
+<label for="period">Marker interval <span class="reading" aria-hidden="true"></span><input id="period" type="range" min="1" max="81" value="8"></label>
+<label for="radius">Match radius <span class="reading" aria-hidden="true"></span><input id="radius" type="range" min="1" max="200" value="40"></label>
+</div>
+<div class="modes">
+<label for="policy">Rule <select id="policy"><option value="gate">3D forecast</option><option value="left">Leftmost pixel</option></select></label>
+<label><input type="checkbox" id="stale">Use stale pose</label>
+<label><input type="checkbox" id="free">Ignore marker</label>
+<label><input type="checkbox" id="exact">Unrounded sensor</label>
+</div>
+<div class="presets"><button type="button" data-preset="1">Wide gate</button><button type="button" data-preset="2">Wrong part</button><button type="button" data-preset="3">Stale pose</button><button type="button" data-preset="4">No correction</button><button type="button" data-preset="5">Long delay</button></div>
+<div aria-live="polite" aria-atomic="true">
+<p class="status" id="readout"></p>
+<div class="stats"><div><strong></strong>Hits / visible</div><div><strong></strong>Answers / all</div><div><strong></strong>Hidden calls / wrong visible IDs</div></div>
+<p id="total"></p>
+</div>
+<figcaption>A hit requires the correct visible part within 15 mm in 3D. Use arrow keys on the exposure slider to inspect individual frames. Presets replace every setting. Reproduce the full trial with this command.</figcaption>
+<pre id="command"></pre>
+<details><summary>Inspect all decisions and residuals</summary>
+<p>Errors use the hidden evaluation labels. Residuals compare consecutive selections. A dash marks an unavailable value.</p>
+<div class="event-scroll" tabindex="0" role="region" aria-label="Scrollable per-frame results"><table><thead><tr><th scope="col">Frame</th><th scope="col">Decision</th><th scope="col">Base x (m)</th><th scope="col">Error (mm)</th><th scope="col">Residual u, v (px)</th></tr></thead><tbody id="events"></tbody></table></div>
+</details>
+</figure>
+<p class="aside"><strong>Predict before looking.</strong> At frame 40 the sensor still supplies one point. Compare the default 40 mm gate with an 80 mm gate. Inspect frame 50 in both trials. Did changing a decision in the gap affect which part was selected later?</p>
+<h2 id="frames">01 · What frame does the measurement live in?</h2>
+<p>The simulator produces point detections with registered optical depth. Each frame contains an unordered physical scene, reported as a list sorted by pixel u. Only the initial detection is labeled. There are no raw images, learned descriptors or detector errors. The camera has a 640 × 480 image, focal length 510 px on both axes and principal point (320, 240). Its optical axes point right, down and forward. Base axes agree with these directions at zero yaw and pitch.</p>
+<p>Use column vectors. First rotate around x by pitch b, then around y by yaw a. Add the optical center C in robot-base meters. The inverse subtracts C first and reverses the rotations. A calibrated wrist mount is already included in the camera poses.</p>
+<pre>q = Z [(u − 320)/510, (v − 240)/510, 1]ᵀ
+R = Rᵧ(a) Rₓ(b)
+P = C + R q
+q = Rᵀ (P − C)</pre>
+<p><strong>Frame 0.</strong> The seeded sample is (173.5, 293.0, 0.976). Its camera coordinates are approximately (−0.28036, 0.10143, 0.976) m. The default corrected camera center is (0.00113, 0.00433, 0.02031) m with yaw −0.00106 and pitch 0.08101 rad. Applying both rotations gives (−0.28026, 0.02645, 1.00102) m. The simulator target is (−0.28, 0.026, 1) m. The 3D error is 1.14 mm.</p>
+<details><summary>Why are the two y coordinates so different?</summary><p>After pitch, y becomes y cos b − z sin b. Here the second term is roughly 79 mm. Adding the camera center alone misses most of the correction. Rounding and pose prediction explain the small remaining discrepancy. To isolate sensor rounding, set delay to zero, marker interval to one and enable the unrounded sensor.</p></details>
+<p><a href="01.html">Revisit camera geometry</a> · <a href="mount.html">Investigate wrist calibration</a></p>
+<h2 id="motion">02 · Could the measured image motion be static?</h2>
+<p>Hypothesize that the previously selected 3D point stayed fixed in the base. Use the next estimated camera pose to predict its pixel. Subtract this prediction from the next selected detection. This cancels the previous pixel from the difference between observed flow and predicted camera flow.</p>
+<pre>π(x,y,z) = (320 + 510x/z, 240 + 510y/z)
+p̂ₖ = π(Rₖᵀ(Pₖ₋₁ − Cₖ))
+rₖ = pₖ − p̂ₖ</pre>
+<p><strong>Frame 1.</strong> The target shifts from u = 173.50 to 164.75 px. The static prediction is 160.21 px. Raw motion is −8.75 px, yet the residual is +4.54 px. A right-moving part can appear to move left in this turning camera. A residual can also come from a pose error, a bad match or a depth bias. Compare the marker update at frame 16 with its neighbors.</p>
+<p>For the shield, intersect the segment from C to the candidate P with z = 0.70 m. The intersection parameter is (0.70 − Cᶻ)/(Pᶻ − Cᶻ). A hit requires a parameter strictly between zero and one, |x| ≤ 0.035 m and −0.002 ≤ y ≤ 0.055 m. This test is performed using the physical camera, before quantization. The target disappears at frames 29–49 inclusive. The second part stays visible throughout.</p>
+<p><a href="02.html">Revisit motion residuals</a> · <a href="https://arxiv.org/abs/2410.03825">MonST3R</a> motivates testing camera-induced flow in a dynamic scene. This diagnostic uses supplied point detections.</p>
+<h2 id="identity">03 · Which detection continues the track?</h2>
+<p>Carry a history of up to six accepted base-frame points. With one observation, predict that position again. Otherwise use the oldest and newest entries to estimate a velocity. The time difference uses frame indices, including gaps. A missing observation never becomes an accepted point.</p>
+<pre>μₖ = Pⱼ + (k − j)(Pⱼ − Pᵢ)/(j − i)
+dₗ = ‖Pₖ,ₗ − μₖ‖₂</pre>
+<p>Take the nearest detection within a radius g. Abstain if none qualifies. The spherical baseline breaks an exact tie by earlier list position. This is a fragile convention. The implementation task below uses an explicit ambiguity check.</p>
+<p><strong>Frame 50.</strong> The last accepted frame in the default run was 28. The elapsed time is 22/20 = 1.10 s. Prediction gives (0.05810, 0.02906, 1.02350) m. Slot 0 is 143.32 mm from this prediction and slot 1 is 17.77 mm away. The 40 mm gate admits slot 1. Its 3D error against truth is only 2.06 mm. The gate distance and the evaluation error answer different questions.</p>
+<details><summary>Why is the frame 50 residual blank?</summary><p>No observation was selected at frame 49. A camera-flow check on consecutive detections cannot use the extrapolated position as an observation. Tracking may still recover because its motion model spans the gap.</p></details>
+<p><a href="03.html">Revisit physical identity</a> · <a href="https://arxiv.org/abs/2504.13152">St4RTrack</a> motivates asking for a persistent query in a shared frame. Here the base is externally calibrated and the motion model is a secant.</p>
+<h2 id="time">04 · What does a late pose cost?</h2>
+<p>The sensor exposes frame k. The newest available pose is d frames old. The simulator supplies the pose immediately before it as well, including pre-roll samples at negative times. Apply the following formula separately to the center and two unwrapped angles. Each unit step is 50 ms. This local parameterization is suitable for these small, smooth turns. A general orientation trajectory requires a rotation-aware model.</p>
+<pre>ŝₖ = sₖ₋d + d(sₖ₋d − sₖ₋d₋₁)
+reported center = C(t) + t (0.012, −0.004, 0.002)ᵀ</pre>
+<p>The drift vector has units m/s. A constant rate is extrapolated exactly, including the rate of drift. For a scalar changing with constant acceleration α and sample period h, expanding the two old samples gives prediction error −αh²d(d+1)/2. Smooth wrist turns therefore incur a rapidly growing error as delay increases.</p>
+<p>The surveyed marker is M = (−0.22, −0.14, 1.12) m. Whenever a marker sample qᴹ arrives, replace the held translation correction with M − (Ĉ + R̂ qᴹ). Compute this discrepancy from the uncorrected pose. Hold it until the next sample. The correction updates even while the part is hidden.</p>
+<pre>P̂ − P = (R̂ − R)(q − qᴹ)</pre>
+<p>This last identity holds at a fresh update with exact depths and pixels. Subtract the marker equation from the target equation to cancel the unknown translation. A single reference can absorb translation while leaving a rotation error whose effect depends on distance from the marker. Between updates, changes in camera translation error also matter.</p>
+<p><strong>Frame 16.</strong> Select “Stale pose.” The match fails as the correction changes at this frame. Inspect frames 15–17. An abrupt position correction can disrupt a velocity estimate built from earlier, differently biased observations. Try a dense marker and explain what remains.</p>
+<p><a href="04.html">Revisit drift and memory</a> · <a href="https://arxiv.org/abs/2603.03269">LoGeR</a> addresses long-context reconstruction. This short sequence isolates timing and reference updates with a fixed amount of stored history.</p>
+<h2 id="audit">05 · When should the tracker abstain?</h2>
+<p>On this simulated fixture, suppose a 25 mm radial allowance reserves 10 mm for other errors. Use the remaining 15 mm as a conservative perception tolerance. Require zero answers during occlusion, zero wrong visible identities and at least 57 hits out of 60 visible frames. The 95th percentile uses rank ⌈0.95n⌉ among all n answered frames. It includes answers made during occlusion. Treat the thresholds as classroom assumptions. This experiment cannot validate physical safety or control accuracy.</p>
+<table><thead><tr><th scope="col">Single change</th><th scope="col">Answered</th><th scope="col">Hidden calls</th><th scope="col">Wrong ID</th><th scope="col">Hits</th></tr></thead><tbody>
+<tr><th scope="row">Default</th><td>60</td><td>0</td><td>0</td><td>60</td></tr>
+<tr><th scope="row">Leftmost</th><td>81</td><td>21</td><td>31</td><td>29</td></tr>
+<tr><th scope="row">80 mm gate</th><td>72</td><td>12</td><td>31</td><td>29</td></tr>
+<tr><th scope="row">Stale pose</th><td>16</td><td>0</td><td>0</td><td>10</td></tr>
+<tr><th scope="row">No marker</th><td>60</td><td>0</td><td>0</td><td>14</td></tr>
+<tr><th scope="row">250 ms delay</th><td>29</td><td>0</td><td>0</td><td>22</td></tr>
+</tbody></table>
+<p><strong>Frame 80.</strong> With the marker off, inspect whether the final selection is correct. Compare its x coordinate with +0.28 m. Identify which test would miss this error if it tracked identity alone.</p>
+<h2 id="task">Code lab · Change the shape of the gate</h2>
+<p><a href="labs/shield.py" download>Download shield.py</a> or <a href="labs/shield.ipynb" download>open the notebook in Jupyter</a>. Both work independently with a Python 3.9+ kernel or interpreter. The synthetic generator and default tracker are supplied.</p>
+<pre>python3 shield.py --test
+python3 shield.py --gate 80 --export wide.csv
+python3 shield.py --lag 5 --gate 40
+python3 shield.py --stale
+python3 shield.py --grade</pre>
+<p>Run the first four commands before editing. The last checks your implementation. Exports use a fresh filename. The CSV contains the selected point, residual, evaluation identity, target position and 3D error. Empty fields mean unavailable. Use a spreadsheet or the notebook to inspect this format. The one-dimensional workbench viewer expects a different schema.</p>
+<ol>
+<li>Keep the default 100 ms delay and marker interval of eight. Find the first integer spherical radius between 40 and 80 mm that causes a hidden call. Explain why subsequent frames can change, even though their pixels are unchanged.</li>
+<li>Implement <code>associate(mu, points, radius)</code>. Assume the largest prediction uncertainty is along base x. With e = P − μ and radius r in meters, rank candidates by (eₓ/r)² + (2eᵧ/r)² + (2eᶻ/r)². Admit scores up to 1 + 10⁻¹². Abstain if the two best admitted scores differ by at most 10⁻¹². Return a zero-based integer index or <code>None</code>. Raise <code>ValueError</code> for nonpositive or nonfinite radii before checking inputs. Missing prediction or empty candidate list means abstain.</li>
+<li>Compare the two rules at 20, 40, 60, 80, 120 and 150 mm. Freeze one setting before testing pose delays of 250 and 300 ms. Report success on all visible frames alongside the error distribution of answers. Do not supply labels, physical poses or future observations to the tracker.</li>
+</ol>
+<pre>python3 shield.py --grade
+python3 shield.py --policy student --gate 80
+python3 shield.py --policy student --gate 80 --lag 6</pre>
+<p>Submit one timeline with visible gaps, a table comparing both policies and a short recommendation. Name an assumption that could reverse the result. Repeat the estimator on a prefix and show that earlier decisions stay unchanged.</p>
+<p><strong>Optional feedback · 10 points.</strong> Coordinates and motion residual (2), causal association and tie handling (3), controlled delay and radius trials (3), decision and limits (2). This investigation is independent of the core portfolio score.</p>
+<p><a href="05.html#submit">Return to the decision memo</a> · <a href="index.html#extensions">Browse optional investigations</a></p>
+</article></main><script src="shield.js"></script></body></html>

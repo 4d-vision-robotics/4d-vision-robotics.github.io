@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+The marker is visible at frames 0, 2 and 5.
+The block alone is hidden at frame 2. Keep both schedules.
+
+00:00:08.000 --> 00:00:16.000
+At frame 0 the marker gives zero camera error.
+At frame 1 the stored correction is already 2 mm out of date.
+
+00:00:16.000 --> 00:00:24.000
+The block is hidden at frame 2. The marker reads 404 mm.
+Store the 4 mm discrepancy. Leave the block report missing.
+
+00:00:24.000 --> 00:00:32.000
+At frame 3 the raw block estimate is 166 mm.
+Subtract 4 mm to report 162 mm. The true position is 160 mm.
+
+00:00:32.000 --> 00:00:40.000
+At frame 5 the marker reports 410 mm. Both methods update.
+Each gives 200 mm for the block, masking the earlier difference.
+
+00:00:40.000 --> 00:00:48.000
+Both methods report five of six frames. Compare their peaks.
+Updating inside the gap cuts the worst error from 8 to 4 mm.
+

@@ -1,0 +1,252 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>On the line, still moving | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+.pair-lab [hidden]{display:none}
+.pair-lab button[aria-pressed=true]{color:#142539;background:#95e7d3}
+.pair-lab .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pair-lab svg{font:15px system-ui;max-width:450px}
+.pair-lab .presets{gap:9px}
+.pair-lab .params{margin:15px 0}
+.pair-lab .readout{font-size:16px;line-height:1.6;color:#d2e4ef}
+.pair-lab .readout span{color:white;font:600 16px monospace;overflow-wrap:anywhere}
+.pair-lab .notice{font-weight:600;color:#87e7ce;margin:12px 0}
+.pair-lab .guide{font-size:15px;color:#c8dcea;line-height:1.55}
+.pair-lab details{background:#1c374d;margin:14px 0;padding:14px}
+.pair-lab table{font-size:15px;color:#f1f8fc;line-height:1.4}
+.pair-lab th{background:none}
+.pair-lab th,.pair-lab td{padding:8px 4px;border-color:#51718a}
+.pair-lab .stats{margin:12px 0}
+.pair-lab .stats strong{overflow-wrap:anywhere}
+.pair-lab .t{color:#ffb377}
+.pair-lab .l{color:#77ead0}
+@media(max-width:680px){
+.pair-lab .panels{grid-template-columns:1fr;gap:4px}
+.pair-lab .presets{display:grid;grid-template-columns:1fr 1fr}
+.pair-lab .stats{grid-template-columns:1fr}
+.pair-lab .stats div{display:flex;justify-content:space-between;align-items:baseline}
+.pair-lab details{padding:10px}
+.pair-lab table{font-size:14px}
+}
+@media print{article .pair-lab{break-inside:auto}.pair-lab .panels,.pair-lab .stats{break-inside:avoid}}
+#expansion{margin-top:3em}
+#px-panel{padding:20px;margin:18px 0;background:#e9f2f2;color:#143544;border:1px solid #c9dada;border-radius:12px}
+#px-presets{display:flex;flex-wrap:wrap;gap:6px}
+#px-presets button{background:#fff;font:600 14px system-ui;min-height:42px;border:1px solid #648490;border-radius:6px;color:#123a58;padding:6px 10px;cursor:pointer}
+#px-presets button:hover{background:#d5e6ea}
+#px-panel .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:10px;margin:18px 0}
+#px-panel label{color:#143544;font:15px system-ui}
+#px-panel input[type=range]{display:block;width:100%;margin:4px 0 0;min-height:36px;accent-color:#0b6063}
+#px-panel input[type=checkbox]{flex:0 0 22px;width:22px;height:22px;accent-color:#0b6063}
+#px-panel .px-choice{display:flex;justify-content:flex-start;flex-wrap:nowrap;align-items:center;gap:10px;min-height:44px}
+#px-panel .reading{float:right;color:#913905;font-weight:700}
+.px-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}
+.px-grid figure{margin:0;background:#fff;border:1px solid #bdd1d3;border-radius:8px;overflow:hidden}
+.px-grid svg{width:100%;max-width:395px;display:block;margin:auto}
+.px-grid figcaption{padding:8px 12px 14px;font-size:14px;line-height:1.45;color:#123955}
+#px-result{padding:10px 14px;border-left:3px solid #a24000;background:#fff9f0}
+#px-panel table{font-variant-numeric:tabular-nums;background:white;font-size:15px;table-layout:fixed;overflow-wrap:anywhere}
+#px-panel th,#px-panel td{padding:6px}
+#px-panel th{width:48%}
+#px-panel caption{font-weight:600;text-align:left}
+@media(max-width:540px){#px-panel{padding:10px;margin-inline:-6px}#px-panel table{font-size:14px}}
+@media print{#px-presets,#px-panel .params{display:none}.px-grid,#px-panel table{break-inside:avoid}.px-grid svg{max-height:200pt}#expansion{break-before:page}}
+</style></head><body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header><main id="main">
+<article><a href="02.html#theory">← Reconstructing a moving scene</a>
+<p class="num">Lesson 02 · Two-view geometry</p>
+<h1>On the line, still moving</h1>
+<p>A camera moves past a conveyor belt. One mark slides along the belt. Another is bolted to the wall. A geometric check accepts both matches. Which observations can tell you that one mark moved?</p>
+<div class="toc"><a href="#pair-plane">Two views</a><a href="#model">Epipolar constraint</a><a href="#interval">Static depth bounds</a><a href="#ray-motion">Another camera</a><a href="#lab">Code experiment</a><a href="#papers">Papers</a><a href="#expansion">Optical expansion</a></div>
+<p><strong>Preparation.</strong> Review camera rays in <a href="01.html#theory">lesson 01</a>, the cross product and <a href="02.html#theory">static reprojection</a>. You will derive a line in the second image, test whether a <em>positive</em> static depth can explain a match, and construct a moving point that defeats even the known-depth test.</p>
+<h2>1. Test one match three ways</h2>
+<p>The first camera is at the world origin. X points right, Y down and Z forward. A mark at (200, 100, 2,000) mm projects to pixel (370, 265). Both cameras use f = 500 px and center (320, 240). Camera 2 translates in the X–Y plane and then yaws about its center. We supply perfect identities and poses. All changes below are displacements over the pair, independent of the time between exposures.</p>
+<p class="aside"><strong>Predict first.</strong> The camera moves 120 mm to the right while the mark moves 60 mm in the same direction. Is a 15 px shift to the left consistent with a static mark? What additional assumption would make it inconsistent?</p>
+<figure class="bench pair-lab" id="pair-plane">
+<noscript><p>In the parallel case, the observation is (355, 265), on the line through (340, 265) and (355, 265). A static point at 4 m fits, while the 2 m prediction misses by 15 px. A 1 px rectified tolerance admits 3,750–4,285.714 mm. A 24 mm step down adds 6 px perpendicular error, leaving no feasible depth. The examples below and the standalone lab reproduce the other cases.</p></noscript>
+<div id="epi-active" hidden>
+<div class="bench-head"><strong>What can a static model explain?</strong></div>
+<div class="presets"><button>Fixed mark</button><button>Parallel motion</button><button>Cross the line</button><button>Along a ray</button><button>Zero disparity</button><button>Wrong sign</button><button>Pure rotation</button><button>Turn the baseline</button></div>
+<div class="params">
+<label>Camera baseline B <span class="reading" aria-hidden="true"></span><input type="range" id="baseline" min="0" max="200" step="10" value="120"></label>
+<label>Baseline heading <span class="reading" aria-hidden="true"></span><input type="range" id="heading" min="-90" max="90" step="5" value="0"></label>
+<label>Camera yaw <span class="reading" aria-hidden="true"></span><input type="range" id="yaw" min="-10" max="10" value="0"></label>
+<label>Mark ΔX <span class="reading" aria-hidden="true"></span><input type="range" id="dx" min="-240" max="240" step="2" value="60"></label>
+<label>Mark ΔY <span class="reading" aria-hidden="true"></span><input type="range" id="dy" min="-120" max="120" step="2" value="0"></label>
+<label>Mark ΔZ <span class="reading" aria-hidden="true"></span><input type="range" id="dz" min="-400" max="400" step="10" value="0"></label>
+<label>Rectified tolerance <span class="reading" aria-hidden="true"></span><input type="range" id="tau" min="0" max="15" value="1" step=".5"></label>
+</div>
+<div class="stats"><div>Line miss · px<strong data-result="6"></strong></div><div>2 m miss · px<strong data-result="7"></strong></div><div>Along-line Z · mm<strong data-result="8"></strong></div></div>
+<p id="decision" class="notice" role="status"></p>
+<div class="panels">
+<div><svg id="epi-image" viewBox="0 0 344 308" role="img"></svg>
+<p class="guide">White square, 2 m prediction. Blue ring, 4 m prediction. <b class="t">Orange dot</b>, observed mark. Its shortest distance to the <b class="l">green line</b> ignores position along the line. The white dashed segment measures the 2 m miss. Overlapping symbols mean the positions coincide.</p></div>
+<div><svg id="epi-fit" viewBox="0 0 344 308" role="img"></svg>
+<p class="guide">Remove yaw. Disparity increases rightward, cross error downward. The <b class="t">orange disk</b> spends one shared pixel budget on both. For a nonzero baseline, static depths lie on the <b class="l">green ray</b>, excluding its origin. The white overlap marks feasible disparities. The square marks 2 m.</p></div>
+</div>
+<p id="epi-compare" class="readout"></p>
+<p class="readout">After undoing yaw, the mark is at (<span data-result="2"></span>, <span data-result="3"></span>) px. Disparity <span data-result="4"></span> px · cross <span data-result="5"></span> px.</p>
+<details><summary>Test individual static depths</summary>
+<p class="guide">The table uses rectified pixels. Each depth moves the prediction along the original camera ray while keeping its first pixel fixed. The candidate from the along-line displacement is included when it exists.</p>
+<div class="params"><label>Inverse depth <span class="reading" aria-hidden="true"></span><input id="probe" type="range" min="0" max="1" step=".005" value=".5"></label></div>
+<svg role="img" viewBox="0 0 344 265" id="depth-plot"></svg>
+<p class="notice" id="probe-note" role="status"></p>
+<p class="guide">The curve is the rectified error. The dashed horizontal line is the tolerance. Green shading marks allowed inverse depths in this window. With inverse depth in 1/m and B in mm, the predicted disparity is (500B/1,000) times the horizontal coordinate. Try 0.25 for 4 m. At zero the curve shows a limit. A feasible depth closer than 1 m would lie off this chart.</p>
+<table><thead><tr><th>Depth mm</th><th>Disparity px</th><th>Error px</th><th>Fits?</th></tr></thead><tbody id="trial-body"></tbody></table>
+<p class="readout">Bounds in mm · <span data-result="9"></span> to <span data-result="10"></span>. A dash means no feasible depth. Zero and infinity are open endpoints.</p>
+<p class="readout">Original measurement · (<span data-result="0"></span>, <span data-result="1"></span>) px.</p>
+</details>
+<p id="warning" class="guide"></p></div>
+<figcaption>Heading is measured from X toward Y. The yaw slider rotates the camera’s optical axis toward positive X. The image crop follows the 2 m prediction. Each panel rescales independently. Use the readings for comparisons.</figcaption>
+</figure>
+<h3>Three questions with different evidence</h3>
+<ol><li><strong>Does the match lie on the line?</strong> Use the actual image 2 pixel. The line contains the projections of possible static depths, extended beyond the physically reachable part.</li>
+<li><strong>Can any static depth explain it?</strong> Remove yaw, insist on positive finite depth and use the specified tolerance in the rectified image.</li>
+<li><strong>Does the independently measured depth explain it?</strong> Reproject the mark as a stationary world point at 2 m. The displayed 2 m miss is measured in the actual second image.</li></ol>
+<p>A large miss can contradict the static hypothesis under the stated assumptions. A small miss leaves multiple possible causes. In a real sequence, calibration error, an incorrect pairing or a timing mismatch can also produce large residuals.</p>
+<h2 id="model">2. Eliminate unknown depth</h2>
+<p>Write p and q for homogeneous image pixels, with a final coordinate of one. Let d = K⁻¹p, with d<sub>Z</sub> = 1. A static mark on the first ray is P = Zd. With camera 2 centered at C, the rotation R takes world vectors into that camera. Then t = −RC and</p>
+<pre>P₂ = R(Zd − C) = ZRd + t
+q ∼ K(ZRd + t)</pre>
+<p>The second bearing K⁻¹q must lie in the plane spanned by Rd and t. A normal to that plane is t × Rd. Dot with the second bearing to remove Z.</p>
+<pre>(K⁻¹q)ᵀ(t × Rd) = 0
+E = [t]× R
+F = K⁻ᵀ E K⁻¹
+ℓ₂ = Fp
+qᵀℓ₂ = 0</pre>
+<p>The matrix [t]× multiplies a vector by taking the cross product with t. E is the essential matrix in calibrated coordinates. F is the fundamental matrix in pixels. If ℓ₂ = (a, b, c), the distance of (u, v) to this line is |au + bv + c| / √(a²+b²) px. This one-sided distance treats p as fixed. Multiplying F by a nonzero scale leaves it unchanged.</p>
+<p>For a pure rotation t = 0, the normal vanishes. There is no line to normalize. A static ray still predicts a unique pixel q ∼ KRK⁻¹p independent of depth. Select <strong>Pure rotation</strong> and change the mark’s horizontal displacement. The rotation test can fail even when the line test is unavailable.</p>
+<details><summary>Why do the browser and Python use different constructions?</summary><p>The browser projects points at 2 m and 4 m on the same original ray and draws the unique line through them when B is positive. The Python script computes a normal with a cross product. Since the two translated vectors both lie in the epipolar plane, their projections lie on the same image line. The two-depth construction would fail if both points projected to one pixel, for example when translation is along the source ray. Here the baseline has zero Z component.</p></details>
+<h2 id="interval">3. Keep only physically valid depths</h2>
+<p>Rotate the second bearing back to the first camera axes. In pixel coordinates the rectified target is q′ ∼ KRᵀK⁻¹q. Divide by its final component. This leaves C = (B cos φ, B sin φ, 0) in the first frame. The horizontal and vertical axes of the image share the same focal length f. Let e = (cos φ, sin φ) and n = (−sin φ, cos φ).</p>
+<pre>q′static = p − (fB/Z)e
+δ = (p − q′) · e
+r = (q′ − p) · n
+error²(Z) = (δ − fB/Z)² + r²</pre>
+<p>Use the first two coordinates of p and q′ here. Positive disparity δ pulls the static prediction opposite the camera displacement. For B &gt; 0, matching the along-line component requires Z = fB/δ. At δ ≤ 0 no finite positive depth matches it exactly. At a positive δ the candidate still leaves a perpendicular miss |r|.</p>
+<p>For a tolerated rectified error τ, first check |r| ≤ τ. If so, the remaining allowance along e is h = √(τ² − r²). Intersect [δ − h, δ + h] with the positive disparities. Invert the endpoints, remembering that larger disparity means smaller depth.</p>
+<pre>H = δ + h       L = δ − h
+H ≤ 0       → empty
+H &gt; 0       → nearest Z = fB/H
+L &gt; 0       → farthest Z = fB/L
+L ≤ 0 &lt; H   → no finite upper bound</pre>
+<p>At zero baseline test the whole rotation-compensated displacement against τ. Either all positive depths pass or none do. Do not apply a rectified tolerance directly to an unrectified pixel miss under yaw. The projective warp changes distances.</p>
+<h3>Worked pair · One motion, two interpretations</h3>
+<p>With no yaw and motion parallel to X, a 120 mm camera step and a 60 mm object step give δ = 500(120 − 60)/2,000 = 15 px. The mark moves from column 370 to 355. At 2 m a stationary mark would land at 340. A stationary mark at 4 m would land at 355. Both the real moving mark and the distant stationary alternative pass the line test.</p>
+<p>At τ = 1 px the allowed disparities are [14, 16] px and the depth interval is [3,750, 4,285.714…] mm. At an additional +24 mm vertical object displacement the cross error becomes +6 px, leaving no feasible depth at this tolerance. Turn the baseline by 90° instead, keeping the original +60 mm horizontal motion and zero vertical motion. That motion now contributes −15 px of cross error.</p>
+<details><summary>Check · Can a wrong-sign observation pass at a nonzero tolerance?</summary><p>Select Wrong sign. Disparity is −10 px and r = 0. At τ = 10 the best possible endpoint is zero disparity, which would require infinity. At τ = 12, positive disparities through 2 px are allowed. All finite depths at or beyond 30,000 mm fit. Check the 60,000 mm row. This says nothing about whether such a depth is plausible in the room.</p></details>
+<h2 id="ray-motion">4. A motion even the known-depth test misses</h2>
+<p>Start a new experiment with the same P and the second camera at A = (120, 0, 0) mm, with zero yaw. Move the mark to Q = P + λ(P − A). Since Q − A = (1 + λ)(P − A), any λ &gt; −1 preserves the second camera’s projection. Knowing P exactly tells us where to predict the mark. A single bearing at the next instant still leaves the distance along that bearing unknown.</p>
+<figure id="witness" class="bench pair-lab">
+<noscript><p>At λ = 0.2, Q = (216, 120, 2,400) mm. Camera A sees (340, 265) before and after the displacement when projecting from its fixed center. A simultaneous camera at W = (0, 120, 0) sees a shift of (−5, +5) px. If W and A coincide both shifts vanish.</p></noscript>
+<div id="w-active" hidden>
+<div class="bench-head"><strong>Two cameras at the second instant</strong></div>
+<div class="presets"><button>Stationary</button><button>Farther</button><button>Closer</button></div>
+<div class="params">
+<label>Ray change λ <span class="reading" aria-hidden="true"></span><input id="advance" type="range" min="-20" max="20" value="20"></label>
+<label>Offset component w <span class="reading" aria-hidden="true"></span><input id="spacing" type="range" min="0" max="120" step="5" value="120"></label>
+</div>
+<div class="panels"><svg id="w-rays" viewBox="0 0 344 305" role="img"></svg><svg id="w-pixels" viewBox="0 0 344 305" role="img"></svg></div>
+<p role="status" class="notice" id="w-msg"></p>
+<p class="readout">Travel <span data-check></span> mm. A residual (<span data-check></span>, <span data-check></span>) px. W residual (<span data-check></span>, <span data-check></span>) px. W miss <span data-check></span> px. New optical depth <span data-check></span> mm.</p>
+</div>
+<figcaption>White square P, orange dot Q. The view of the rays uses an oblique drawing with depth compressed. A is the green circle at the bottom. W is the blue square. The second panel compares Q with the pixel that W predicts for a stationary P. It rescales as the residual changes.</figcaption>
+</figure>
+<p>Put a synchronized, equally oriented camera at W = (120 − w, w, 0) mm. Its baseline from A has length √2w. The residual at W is the pixel difference between Q and P projected into W, both at the second instant. Subtract the two projections and use A<sub>Z</sub> = W<sub>Z</sub> = 0.</p>
+<pre>π_W(Q) − π_W(P)
+  = (f/Z) [λ/(1 + λ)] (W − A)ₓᵧ
+  = (500/2,000) [λ/(1 + λ)] (−w, w)</pre>
+<p>At λ = 0.2 the mark travels (16, 20, 400) mm. Camera A still observes (340, 265). With w = 120 mm, the W residual is (−5, +5) px. It has length √50 ≈ 7.071 px. Co-locating the cameras removes this evidence. A later image from W would also include any intervening object motion. The synchronized comparison assumes identification of the same physical mark in both views. See <a href="03.html#theory">lesson 03</a> for why that assumption is consequential.</p>
+<h2 id="lab">5. Code lab · Return a set of depths</h2>
+<p>Download <a href="labs/epipolar.py" download>epipolar.py</a> or <a href="labs/epipolar.ipynb" download>the self-contained notebook</a>. Use Python 3.9 or newer with the standard library. Run these commands before editing.</p>
+<pre>python3 epipolar.py --test
+python3 epipolar.py --dx 60
+python3 epipolar.py --dx 60 --dy 24 --yaw 8
+python3 epipolar.py --dx 16 --dy 20 --dz 400
+python3 epipolar.py --witness .2 --spacing 120</pre>
+<p>Expect the parallel case to have a zero line miss and a 15 px known-depth miss. In the yawed case the rectified perpendicular error is 6 px while the unrectified line distance is about 5.999794 px. The third motion leaves both misses at zero. The witness command uses its own fixed camera A and accepts λ as a fraction, so 0.2 in Python corresponds to 20% in the figure.</p>
+<h3>Implement <code>depth_interval</code></h3>
+<p>Accept disparity δ, signed cross component r and tolerance τ in rectified pixels, with baseline B in mm. Return <code>(near_mm, far_mm)</code> or <code>None</code> when no positive static depth passes. Use <code>inf</code> for an unbounded upper endpoint. Encode all positive depths as <code>(0., inf)</code>. Reject nonfinite inputs, negative tolerances and negative baselines with <code>ValueError</code>.</p>
+<p>For floating point checks use EPS = 10⁻⁹ px. With B = 0, compare the displacement norm to τ + EPS. Otherwise reject |r| &gt; τ + EPS and clamp a slightly negative squared allowance to zero. Treat disparity endpoints at or below EPS as nonpositive. In this synthetic exercise that cutoff avoids claiming a finite depth due only to trigonometric roundoff.</p>
+<pre>python3 epipolar.py --grade
+python3 epipolar.py --fit --dx 120
+python3 epipolar.py --fit --dx 160 --tolerance 12
+python3 epipolar.py --fit --baseline 0 --yaw 8 --dx 0</pre>
+<ol>
+<li>Before fitting, predict the feasible set for the three final commands. Compare with your output. Test a depth just inside each finite boundary and one just outside where possible.</li>
+<li>Keep the same images and sweep the assumed static depth from 1 to 6 m. Graph <code>rect_error(pair, depth)</code> for parallel motion, motion across the line and motion along a viewing ray. Which minima reach zero? Explain why your plot alone cannot establish the object trajectory.</li>
+<li>For λ = −0.2 find the smallest w in 5 mm increments that gives a witness miss strictly greater than 3 px. Report a control setting that fails the threshold. State what changes if the two images have a timing offset.</li>
+</ol>
+<p><strong>Optional assessment · 10 points.</strong> Supply the tested interval implementation (3), the fixed-image sweep and a numerical boundary check (2), a ray counterexample with witness calculation (3), and a short reading comparison that names two sources of uncertainty omitted by the simulator (2). Keep this separate from the 100-point portfolio.</p>
+<h2 id="papers">6. Compare two uses of geometry</h2>
+<p>Read <a href="https://arxiv.org/pdf/2101.03694">Yang and Ramanan, Learning to Segment Rigid Motions from Two Frames</a>, section 3.1 and Figures 3–4. Identify the information needed to rule out motion within the epipolar plane. Separate the one-sided point-to-line test here from a Sampson approximation, which also accounts for perturbations in the first image.</p>
+<p>Then read the <a href="https://arxiv.org/html/2410.03825v1">MonST3R discussion of confident static regions and Figure 3</a>. Follow how a depth prediction and relative pose generate a camera-motion flow and how a separate optical flow estimate provides a comparison. The lab supplies exact poses, a single correspondence and optional true source depth. It isolates geometric failure cases and does not reproduce either paper’s learned pipeline.</p>
+<section id="expansion" aria-labelledby="exp-title">
+<p class="num">Second experiment · Optical expansion</p>
+<h2 id="exp-title">7. Can a shrinking image mean the object got closer?</h2>
+<p>Keep the camera fixed. A gripper presents a square to the camera. The center stays on the optical axis, so its pixel never moves. The four corners are visible and correctly identified. Can their motion tell us which way the object moved along the axis?</p>
+<p><strong>Before starting.</strong> Review pinhole projection, a rotation about y and the area of a trapezoid. By the end you should be able to derive a depth estimator from two edges, find a change in shape that defeats it, and return a justified range when the edge measurements are uncertain.</p>
+<h3>Freeze the first image</h3>
+<p>Start at Z₀ = 2000 mm with a 200 mm square facing a camera of focal length f = 500 px. Its image is 50 × 50 px. At the second time, the center is at depth Z. Both physical dimensions have been multiplied by s. A rigid square keeps s = 1. The patch can also yaw by θ about its center. Positive yaw brings the right edge closer. There is no pitch, roll or camera motion in this exercise.</p>
+<p>If the patch stays rigid and frontal, its projected area varies as 1/Z². Let ρ be the ratio of second to first image area. The simple area estimate is Z₀/√ρ. <strong>Predict</strong> what it will report if the center moves 500 mm closer while the patch turns by 60°.</p>
+<div id="px-panel" hidden>
+<div id="px-presets"><button type="button">Frontal approach</button><button type="button">Turn and approach</button><button type="button">Rigid A</button><button type="button">Stretch B</button><button type="button">Impossible heights</button><button type="button">Wider budget</button></div>
+<div class="params">
+<label>Depth Z <span id="px-depth-v" class="reading" aria-hidden="true"></span><input id="px-depth" type="range" min="1200" max="3000" step="50" value="1500"></label>
+<label>Yaw θ <span id="px-yaw-v" class="reading" aria-hidden="true"></span><input id="px-yaw" type="range" min="-60" max="60" step="1" value="60"></label>
+<label>Side length <span id="px-size-v" class="reading" aria-hidden="true"></span><input id="px-size" type="range" min="80" max="120" step="5" value="100"></label>
+<label>Right height error <span id="px-kick-v" class="reading" aria-hidden="true"></span><input id="px-kick" type="range" min="-6" max="6" step=".5" value="0"></label>
+<label>Error budget <span id="px-budget-v" class="reading" aria-hidden="true"></span><input id="px-budget" type="range" min="0" max="6" step=".5" value="0"></label>
+<label class="px-choice"><input type="checkbox" id="px-rigid">Assume rigid size</label>
+</div>
+<div class="px-grid">
+<figure><svg role="img" id="px-shape" aria-label="Two projected squares" viewBox="0 0 344 305"></svg><figcaption>The dot is the tracked center. Orange ticks mark the measured right height. The grid spacing is 25 px. Compare the two outlines at the same image scale.</figcaption></figure>
+<figure><svg role="img" id="px-depths" aria-label="Estimated depths and allowable interval" viewBox="0 0 344 305"></svg><figcaption>Dashes mark the initial depth. The bottom row uses only measured heights. A shorter bar means a tighter bound under the stated assumptions. The horizontal scale adapts to the result.</figcaption></figure>
+</div>
+<p id="px-result" role="status"></p>
+<div class="px-grid"><figure><svg id="px-box" role="img" viewBox="0 0 344 305" aria-label="Reciprocal height intervals"></svg><figcaption>U and V are the two edge depths divided by size factor s. Orange outlines the measurement box. The pale strip allows turns up to 60°. Dark fill marks their overlap. Rings identify the smallest and largest U + V, coinciding for an exact pair.</figcaption></figure><div>
+<table><caption>Second image and reconstruction</caption><tbody id="px-measures"></tbody></table></div></div>
+<pre id="px-cmd">python3 epipolar.py --patch</pre>
+</div>
+<p><strong>Separate the simulator from the fit.</strong> Side length is a percentage of the original side. The right height error alters only that measured length. The budget allows each measured height to disagree independently with its true value. The estimator sees the two heights, the budget and the permitted size range. It knows |θ| ≤ 60° but has no access to the actual angle, depth, stretch or injected error. Switch on the rigid assumption only when you can defend a constant physical size.</p>
+<details><summary>Check the sign at 60°</summary>
+<p>At 1500 mm the two edges measure 63.028 and 70.752 px. Both are longer than before, but their horizontal separation is just 33.445 px. The area of this trapezoid is the separation times the average of the parallel edge lengths. Its ratio to 2500 px² is 0.894845. The area estimate is 2114.249 mm. It reports motion away from the camera. Turning foreshortened the patch enough to overcome the magnification from approaching.</p>
+<p>Sweep yaw from 0° to 60° in whole degrees. At 56° the estimate is 1999.778 mm. At 57° it is 2026.176 mm. The crossing lies between these samples. It has no universal value independent of object size and depth.</p></details>
+<h3>Invert the two heights before averaging</h3>
+<p>Write L = 100 mm for the initial half side. After yaw, the left and right edges sit at depths Z + sL sin θ and Z − sL sin θ. Each vertical edge has physical length 2sL and constant depth along it. Factor s out of numerator and denominator. Define D = Z/s.</p>
+<pre>hL = 2fL / (D + L sin θ)
+hR = 2fL / (D − L sin θ)
+U  = 2fL / hL       V = 2fL / hR
+D  = (U + V) / 2
+sin θ = (U − V) / (2L)</pre>
+<p>The two signed depth changes cancel in the mean of U and V. Averaging the heights first and then inverting would give the harmonic mean of U and V. For the rigid 60° case D is exactly 1500 mm. If s is unknown, a precise D can still correspond to many depths.</p>
+<p>Use the projected width w as a check. Relative to the image center the left and right columns are −hL cos θ/2 and +hR cos θ/2 in this model. Thus cos θ = 2w/(hL + hR). With perfect data the recovered sine and cosine have squared sum one. A departure can reflect rotation outside this model, bad matches, calibration error or noisy lengths. The width is held out of the interval fit.</p>
+<details><summary>Derive the area ratio for a finite square</summary>
+<p>Substitute w into area = w(hL + hR)/2. After dividing by the first area (2fL/Z₀)², the focal length cancels.</p>
+<pre>ρ = (Z₀/D)² cos θ / (1 − (L sin θ / D)²)²</pre>
+<p>For L much smaller than D, the denominator is near one. The cos θ term still remains. Making the patch small cannot remove the effect of orientation.</p></details>
+<h3>Two different motions, identical images</h3>
+<p>Select <strong>Rigid A</strong>, record both heights and width, then select <strong>Stretch B</strong>. A rigid patch at 1750 mm and a patch scaled by 1.2 at 2100 mm both have D = 1750 mm and yaw 30°. Their measured lengths are 55.556, 58.824 and 49.528 px. Their centers moved in opposite depth directions from the same initial pose.</p>
+<p>This ambiguity holds for every point that scales with the patch. Its second camera coordinates in B are 1.2 times those in A. Projection divides each transverse coordinate by its depth. Another exact measurement of the center pixel cannot settle the question. A rigid-size guarantee or a synchronized second viewpoint with a calibrated nonzero transverse baseline can add the missing information.</p>
+<h3>What can two noisy heights certify?</h3>
+<p>Let the per-height error budget be b px. Each true height lies in [h − b, h + b]. Require h &gt; b ≥ 0 before taking reciprocals. The left reading bounds U and the right bounds V. Their independent ranges form a rectangle. The yaw limit carves out a diagonal strip.</p>
+<pre>2fL/(hL+b) ≤ U ≤ 2fL/(hL−b)
+2fL/(hR+b) ≤ V ≤ 2fL/(hR−b)
+|U − V| ≤ 2L sin 60° ≈ 173.205 mm</pre>
+<p>Find the smallest and largest (U + V)/2 in the intersection. Every surviving pair produces an allowed yaw by taking arcsin and an allowed D by averaging. With a rigid patch these are depth bounds. With s in [0.8, 1.2], multiply the minimum by 0.8 and the maximum by 1.2. Keep unrounded heights through the calculation. Display precision can move an exact boundary just outside the strip. The interval uses only two heights. The simulator’s slider limits are not depth observations.</p>
+<details><summary>Check · Why can a nonempty interval still miss the true depth?</summary>
+<p>At 2000 mm and zero yaw, perturb the right height from 50 to 56 px. With b = 0.5 the closest possible reciprocal pair still differs by 100000/50.5 − 100000/55.5 ≈ 178.4 mm. This exceeds 173.205 mm. No allowed pose can explain those readings within budget.</p>
+<p>Raise b to 1 px and assume a rigid square. A feasible interval now exists from 1874.182 to 1904.784 mm. It misses 2000 mm because the real 6 px perturbation exceeded the assumed limit. Allowing stretch widens the answer to 1499.345–2285.741 mm. Covering the truth by coincidence does not validate the noise model.</p></details>
+<h3>Code lab · A range you can defend</h3>
+<p>Use <a href="labs/epipolar.py" download>epipolar.py</a> or section 7 of the <a href="labs/epipolar.ipynb" download>self-contained notebook</a>. Work on the <a href="patch.pdf" download>two-page exercise (PDF)</a> before revealing the answers. The baseline uses polygon intersections. Implement <code>patch_bounds</code> independently by tightening the lower and upper corners. The interval exercise earlier on this page can be done separately.</p>
+<pre>python3 epipolar.py --patch
+python3 epipolar.py --patch --depth-mm 2100 --tilt 30 --size 120
+python3 epipolar.py --patch --depth-mm 2000 --tilt 0 --kick 6 --budget 1 --rigid
+python3 epipolar.py --grade-patch</pre>
+<ol><li>Report a yaw where the area estimate gives the wrong direction. Repeat with the opposite yaw and predict which height becomes longer.</li>
+<li>Implement the function without using the reference solver. Return <code>None</code> for an empty set. Include one test where a bound is attained at exactly 60° and another where the two heights are swapped.</li>
+<li>Construct a new pair of indistinguishable motions. State whether a rigid marker or a second camera resolves your case. Specify the necessary assumptions.</li></ol>
+<p><strong>Research connection.</strong> Revisit the discussion of optical expansion in <a href="https://arxiv.org/pdf/2101.03694">Yang and Ramanan, section 3.1</a>. Identify the non-rotation and projection assumptions used for the approximation. Relate them to the sign reversal above. This square uses exact synthetic correspondences and an explicit pinhole area model. It isolates one geometric cue without reproducing a learned motion-segmentation system.</p>
+</section>
+<div class="toc"><a href="02.html#practice">Return to lab 02</a><a href="routes.html#route-02">Compare motion hypotheses</a><a href="stereo.html">Try a stereo rig with occlusion →</a></div>
+</article><script src="epipolar.js"></script><script src="patch.js"></script></main><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer></body></html>

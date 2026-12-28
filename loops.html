@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two returns, one false match | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#loops{color:#edf6fa}
+#loops [hidden]{display:none}
+#loops .plots{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#loops .plots>div{min-width:0}
+#loops svg{display:block;width:100%;margin:8px auto;max-width:420px}
+#loops .selector{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:15px;margin:10px 0}
+#loops select{font:inherit;color:#142c40;background:#f1f8fc;border-radius:6px;border:1px solid #97bccb;padding:9px;min-height:43px}
+#loops h3{font-size:17px;margin:12px 0 6px}
+#loops p,#loops figcaption,#loops details,#loops pre{font-size:15px;line-height:1.5}
+#loops p{margin:10px 0}
+#loops .stats{grid-template-columns:1.3fr 1fr 1fr}
+#loops .stats strong{font-size:16px}
+#loops .params label{font-size:15px}
+#loops .params{margin:15px 0}
+#loops table{font:15px/1.35 system-ui;font-variant-numeric:tabular-nums;margin:10px 0;table-layout:fixed}
+#loops td,#loops th{padding:8px 5px;border-color:#455b70;text-align:right}
+#loops th:first-child{text-align:left;width:24%}
+#loops th{background:#244158}
+#loops .win td,#loops .win th{background:#16514f;color:#fff7d7;font-weight:700}
+#loops details,#loops pre{background:#182f45;padding:12px;color:#f0f8fd}
+#loops summary{padding:6px 0}
+#loops #choice{color:#b8f4e8}
+#loops #summary{color:#fff1c5}
+#dash{font-weight:650}
+#loops .key{color:#62e5d0;font-weight:650}
+#loops #scorecard td{overflow-wrap:anywhere}
+@media(max-width:720px){
+ #loops .plots{grid-template-columns:1fr;gap:5px}
+ #loops .stats{grid-template-columns:1fr 1fr}
+ #loops .stats div:first-child{grid-column:1/-1}
+ #loops table{font-size:14px;table-layout:auto}
+ #loops td,#loops th{padding:8px 3px}
+}
+@media(max-width:450px){
+ #loops .stats strong{font-size:15px}
+ #loops .params label{font-size:14px}
+ #loops #scores thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #loops #scores,#loops #scores tbody{display:block}
+ #loops #scores tr{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}
+ #loops #scores th{grid-column:span 2;width:auto;padding:5px 8px}
+ #loops #scores td{display:flex;justify-content:space-between;gap:6px;padding:5px 8px}
+ #loops #scores td:before{content:attr(data-short);color:#c1deee}
+ #loops details{padding:10px 7px}
+ #loops #scorecard{font-size:13px}
+}
+@media print{
+ #loops{break-inside:auto;print-color-adjust:exact}
+ #loops .plots{grid-template-columns:1fr 1fr}
+ #loops .plots,#loops table,#loops .stats{break-inside:avoid}
+ #loops .selector{display:none}
+ #loops .plots svg{max-height:64mm}
+}
+#turns{margin-top:3em}
+#tr-panel{padding:20px;margin:18px 0;background:#e9f2f2;color:#143544;border:1px solid #c9dada;border-radius:12px}
+#tr-presets{display:flex;flex-wrap:wrap;gap:6px}
+#tr-presets button,#tr-method{background:#fff;font:600 14px system-ui;min-height:42px;border:1px solid #648490;border-radius:6px;color:#123a58;padding:6px 10px;cursor:pointer}
+#tr-presets button:hover{background:#d5e6ea}
+#tr-panel .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin:18px 0 4px}
+#tr-panel label{color:#143544;font:15px system-ui}
+#tr-panel input[type=range]{display:block;width:100%;margin:4px 0 0;min-height:36px;accent-color:#0b6063}
+#tr-panel .tr-given{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+#tr-panel .reading{float:right;color:#913905;font-weight:700}
+.tr-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}
+.tr-figures figure{margin:0;background:#fff;border:1px solid #bdd1d3;border-radius:8px;overflow:hidden}
+.tr-figures svg{width:100%;max-width:380px;display:block;margin:auto}
+.tr-figures figcaption{padding:8px 12px 14px;font-size:14px;line-height:1.45;color:#123955}
+#tr-status,#tr-value{padding:10px 14px;border-left:3px solid #a24000;background:#fff9f0}
+#tr-panel table{min-width:480px;font-variant-numeric:tabular-nums;background:white;font-size:15px}
+#tr-panel th,#tr-panel td{padding:6px;text-align:right}
+#tr-panel th:first-child{text-align:left}
+#tr-panel caption{font-weight:600;text-align:left;margin-bottom:6px}
+.tr-scroll{overflow:auto}
+#tr-panel tr[aria-current=true]>*{background:#c1e6df;color:#132c36;font-weight:650}
+#tr-panel p{line-height:1.5;font-size:16px}
+#tr-log{background:#f8fbfb;color:#173c4a}
+@media(max-width:540px){#tr-panel{padding:10px;margin-inline:-6px}#tr-panel table{font-size:13px}#tr-panel th,#tr-panel td{padding:6px 3px}#tr-log{padding:9px}}
+@media print{#tr-presets,#tr-panel .params,#tr-panel .tr-given{display:none}.tr-figures,#tr-panel table{break-inside:avoid}.tr-figures svg{max-height:200pt}#turns{break-before:page}}
+</style></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article><a href="04.html">← Long sequences and map drift</a>
+<p class="num">Mapping lab · Lessons 04 and 05</p>
+<h1>Two returns, one false match</h1>
+<p>A robot drives two square laps around a shared loading bay. A place detector says the final view is half a meter from the start. Local odometry suggests a smaller displacement. Should a map optimizer revise the whole route to agree with this report?</p>
+<p>Bring least squares, vector norms and basic Python. You will reduce a 120-step path to two displacement vectors, solve a small robust estimation problem exactly and distinguish a revised map from a real-time position log.</p>
+<div class="toc"><a href="#loops">Compare routes</a><a href="#measurements">Observations</a><a href="#reduce">Derivation</a><a href="#robust">Eight branches</a><a href="#audit">Decision</a><a href="#task">Lab</a><a href="#turns">Turn geometry</a></div>
+<figure class="bench" id="loops">
+<noscript><strong>Default comparison</strong><p>Two square laps meet at the origin. The first goes right and up, the second left and down. The reference returns to the origin at steps 60 and 120. The all-link fit ends 332.55 mm from the origin. Limiting the cost of a false match gives 3.17 mm. The worked table below and Python download support an offline calculation without scripts.</p></noscript>
+<div id="model" hidden>
+<div class="bench-head"><strong>Return to the bay</strong><button id="reset" type="button" data-run="4,2,500,1,50,30,2">Reset</button></div>
+<div class="presets"><button type="button" data-run="4,2,0,1,50,60,0">All correct</button><button type="button" data-run="4,2,500,2,50,120,2">Duplicate C</button><button type="button" data-run="4,2,500,1,2,60,0">Tiny cap</button><button type="button" data-run="0,4,0,1,50,15,1">Zero endpoint</button><button type="button" data-run="4,2,500,1,50,30,1">Revised past</button></div>
+<div class="selector"><label for="compare">Compare capped fit with</label><select id="compare"><option value="0">Raw odometry</option><option value="1">Online corrections</option><option value="2" selected>All links</option></select></div>
+<div class="plots"><div><h3>Top view · 1 m grid</h3><svg id="route" viewBox="0 0 366 364" role="img" aria-label="Two square laps with corrected and reference positions" aria-describedby="point-note summary"></svg></div>
+<div><h3>Position error · mm</h3><svg id="profile" viewBox="0 0 366 295" role="img" aria-label="Distance from the reference at every step" aria-describedby="summary scores"></svg>
+<p>White shows the reference route. <span class="key">Capped</span> is solid. <span id="dash"></span> is dashed. Rings and the solid dot follow the selected step.</p></div></div>
+<div class="params">
+<label for="time">Inspect step <span class="reading" id="time-value" aria-hidden="true"></span><input id="time" type="range" min="0" max="120" value="30"></label>
+<label for="offset">C offset (x) <span class="reading" id="offset-value" aria-hidden="true"></span><input id="offset" type="range" min="0" max="800" value="500"></label>
+<label for="bias">Drift per step (x, lap 1) <span class="reading" id="bias-value" aria-hidden="true"></span><input id="bias" type="range" min="0" max="12" value="4"></label>
+<label for="bend">Local error amplitude <span class="reading" id="bend-value" aria-hidden="true"></span><input id="bend" type="range" min="0" max="8" value="2"></label>
+<label for="copies">Copies of C <span class="reading" id="copies-value" aria-hidden="true"></span><input id="copies" type="range" min="1" max="8" value="1"></label>
+<label for="cap">Residual cap <span class="reading" id="cap-value" aria-hidden="true"></span><input id="cap" type="range" min="1" max="500" value="50"></label>
+</div>
+<div class="stats"><div>Selected link set<strong id="winner"></strong></div><div>Capped error<strong id="held"></strong></div><div><span id="against"></span> error<strong id="other"></strong></div></div>
+<p id="summary" role="status"></p><p id="point-note"></p>
+<table id="scores" aria-label="Position errors in millimeters, including both endpoints"><thead><tr><th scope="col">Method</th><th scope="col">RMS</th><th scope="col">Peak</th><th scope="col">Final</th><th scope="col">Here</th></tr></thead><tbody>
+<tr id="metrics0"><th scope="row">Odometry</th><td data-short="RMS"></td><td data-short="Peak"></td><td data-short="Final"></td><td data-short="Here"></td></tr>
+<tr id="metrics1"><th scope="row">Online</th><td data-short="RMS"></td><td data-short="Peak"></td><td data-short="Final"></td><td data-short="Here"></td></tr>
+<tr id="metrics2"><th scope="row">All links</th><td data-short="RMS"></td><td data-short="Peak"></td><td data-short="Final"></td><td data-short="Here"></td></tr>
+<tr id="metrics3"><th scope="row">Capped</th><td data-short="RMS"></td><td data-short="Peak"></td><td data-short="Final"></td><td data-short="Here"></td></tr>
+</tbody></table>
+<details id="branches"><summary>Inspect all eight fits</summary>
+<p id="observed"></p><p>Letters indicate links with a quadratic cost. All other links pay the fixed cap penalty. Drive is the cost of revising odometry. Total includes all three links. Both columns use mm².</p>
+<table id="scorecard"><thead><tr><th scope="col">Branch</th><th scope="col">Links</th><th scope="col">Drive</th><th scope="col">Total</th></tr></thead><tbody><tr id="branch0"><th scope="row">0</th><td></td><td></td><td></td></tr><tr id="branch1"><th scope="row">1</th><td></td><td></td><td></td></tr><tr id="branch2"><th scope="row">2</th><td></td><td></td><td></td></tr><tr id="branch3"><th scope="row">3</th><td></td><td></td><td></td></tr><tr id="branch4"><th scope="row">4</th><td></td><td></td><td></td></tr><tr id="branch5"><th scope="row">5</th><td></td><td></td><td></td></tr><tr id="branch6"><th scope="row">6</th><td></td><td></td><td></td></tr><tr id="branch7"><th scope="row">7</th><td></td><td></td><td></td></tr></tbody></table>
+<p id="choice"></p></details>
+<p>After implementing the branch selector, reproduce the current settings with the command below.</p><pre id="command"></pre></div>
+<figcaption>Original planar simulation. The orientation is fixed and known. The capped and all-link methods use the completed route. Moving the cursor changes the inspected step only.</figcaption></figure>
+<h2 id="measurements">01 · What did the robot measure?</h2>
+<p>The robot starts at p₀ = (0, 0) mm. Each square has four sides of 15 steps, 100 mm per step. The directions for lap one are right, up, left and down. Lap two reverses each direction in order. Both return to the origin. Only the scorer knows the true itinerary. The estimator receives increments uᵢ and three displacement reports.</p>
+<table><thead><tr><th>Report</th><th>Time pair</th><th>Measured displacement</th></tr></thead><tbody>
+<tr><td>A</td><td>0 → 60</td><td>(0, 0) mm</td></tr>
+<tr><td>B</td><td>60 → 120</td><td>(0, 0) mm</td></tr>
+<tr><td>C</td><td>0 → 120</td><td>(500, 0) mm by default</td></tr>
+</tbody></table>
+<p>A loop closure is a measurement connecting locations visited at different times. A place recognizer can confuse similar bays. In a consistent noiseless triangle, A + B must equal C. The 500 mm mismatch tells us that something is wrong. It cannot identify the faulty report on its own.</p>
+<p>Each increment is in fixed base axes. If the bias setting is d, every step receives (d, 0.5d) mm on lap one and (0.6d, −0.3d) mm on lap two. A second perturbation adds the local amplitude along up, down, right and left on the four respective sides, with opposite signs on lap two. The local terms sum to zero on a full lap. At d = 2 the measured lap displacements D₁ and D₂ are (120, 60) and (72, −36) mm.</p>
+<details><summary>Can every recorded return be perfect and the map still be wrong?</summary>
+<p>Choose <strong>Zero endpoint</strong>. The bias and C offset are zero. On the first side, 15 increments each contain a +4 mm vertical error. At step 15 the robot is 60 mm from its true location. The next side cancels the error. Every loop displacement can be correct even when points inside a lap are wrong.</p></details>
+<h2 id="reduce">02 · Compress a trajectory without losing this objective</h2>
+<p>Let a = p₆₀ − p₀ and b = p₁₂₀ − p₆₀ denote fitted <em>vectors</em>. Let m = 60. For the first lap, the corrected step is uᵢ + δᵢ. To arrive at a, all corrections must sum to Δ = a − D₁. Split each correction into a common shift Δ/m and a remainder qᵢ.</p>
+<pre>δᵢ = Δ/m + qᵢ        Σ qᵢ = 0
+Σ ‖δᵢ‖² = ‖Δ‖²/m + Σ ‖qᵢ‖²</pre>
+<p>The cross term vanishes because the remainders sum to zero. The least expensive choice makes every remainder zero. Repeat for lap two. The minimum total odometry adjustment cost at fixed endpoints is therefore</p>
+<pre>J_drive = (‖a − D₁‖² + ‖b − D₂‖²) / m</pre>
+<p>This reduction is exact for this equal-weight translation model because all nonlocal reports touch lap boundaries. A landmark measured halfway along a lap would require an additional boundary or a different elimination. Unknown rotations also change the problem.</p>
+<h3>A one-lap check</h3>
+<p>Use only A with weight one. Minimize ‖a − D₁‖²/60 + ‖a‖². Setting the gradient to zero gives a = D₁/61 ≈ (1.967, 0.984) mm. The correction at step 30 is half the difference between a and D₁. On the default route the raw point (1,560, 1,530) becomes (1,500.984, 1,500.492) mm. That retrospective answer uses evidence from step 60.</p>
+<h2 id="robust">03 · Compare eight possible explanations</h2>
+<p>Use link residual lengths r = (‖a−A‖, ‖b−B‖, ‖a+b−C‖). For link weights w = (1, 1, copies) and a positive distance cap τ, compare two objectives. Only the link penalties are capped. A duplicated C is deliberately counted as extra weight to expose what happens when repeated evidence is treated as independent.</p>
+<pre>All links   J_drive + Σ wᵢ rᵢ²
+Capped      J_drive + Σ wᵢ min(rᵢ², τ²)</pre>
+<p>For each link, choose either the quadratic term or a constant penalty. These choices define 2³ = 8 branches. Encode the quadratic choices with bits A = 1, B = 2 and C = 4. Thus branch 3 fits A and B and pays w_C τ² for C. Branch 0 trusts only the increments and pays three weighted penalties.</p>
+<h3>How to solve one branch</h3>
+<p>Set α, β, γ equal to the weights of the selected A, B and C links. Give each unselected link a zero coefficient in this linear system. Retain its fixed cost when scoring the branch. Differentiate the two vector variables separately. The x and y components share a 2 × 2 system.</p>
+<pre>(1/m + α + γ) a + γ b = D₁/m + αA + γC
+γ a + (1/m + β + γ) b = D₂/m + βB + γC</pre>
+<p>The positive drive term makes the system nonsingular even if every link is capped. Compute the minimizing a and b on each branch. Score with that branch’s chosen terms. For every fixed path the smallest branch cost equals its capped cost. Minimizing over paths and over a finite set of branches in either order gives the same minimum.</p>
+<p class="aside">Do not rank branches by the drive cost alone. That always favors leaving all measurements unused. Also distinguish a branch’s own cost from the capped objective recomputed at its fitted point. The latter can switch branches and obscure which terms produced the fit.</p>
+<details><summary>Check branch 3 with the default measurements</summary><p>The solution is a = D₁/61 and b = D₂/61. Its active terms and drive cost together are (18,000 + 6,480)/61 ≈ 401.31 mm². Adding 50² for C gives 2,901.31 mm². The two active residuals are about 2.20 and 1.32 mm. The spanning residual is about 496.85 mm.</p></details>
+<h2 id="audit">04 · What could the robot know at the time?</h2>
+<p>The online comparison ignores C and makes a current-state update only when A or B arrives. It never changes earlier reports. At step 60 it emits the one-lap solution above, continues from that location and applies the same rule to the second lap at step 120. The batch methods use the entire trajectory when estimating even the first step.</p>
+<table><thead><tr><th>Default route</th><th>RMS (mm)</th><th>Peak (mm)</th><th>Final (mm)</th></tr></thead><tbody>
+<tr><td>Odometry</td><td>125.48</td><td>193.49</td><td>193.49</td></tr>
+<tr><td>Online</td><td>68.72</td><td>133.72</td><td>3.17</td></tr>
+<tr><td>All links</td><td>190.11</td><td>332.55</td><td>332.55</td></tr>
+<tr><td>Capped</td><td>16.97</td><td>31.48</td><td>3.17</td></tr>
+</tbody></table>
+<p>All errors are Euclidean distances in the fixed base frame. RMS divides the sum of squared errors by 121, including the start, before taking the square root. With the default cap the selected branch and the online rule use the same two links. Their equal endpoint errors hide a large difference in intermediate states. Change the C offset or cap and their link choices can also differ.</p>
+<p>Select <strong>Duplicate C</strong>. Inspect the eight scores and identify which previously trusted link disappears. Then try <strong>Tiny cap</strong>. Does reducing τ always help? Record a setting where the optimizer solves the specified objective correctly but the estimated trajectory gets worse.</p>
+<h3>Research connection</h3>
+<p><a href="https://arxiv.org/pdf/1909.08605">Yang, Antonante, Tzoumas and Carlone, Figure 4 and the pose graph experiment</a> study erroneous loop closures in pose graph optimization. Their problem includes rotations and translations, and their robust algorithms use graduated non-convexity. Here orientations are supplied and we can enumerate three binary choices. The exponential enumeration is unsuitable for large numbers of independent loop proposals.</p>
+<p>Compare this explicit correction to <a href="https://arxiv.org/html/2603.03269v1">LoGeR’s local and long-range memory</a>. A remembered feature, a measured relative pose and a verified place identity play different roles. Identify which assumption would be needed to turn a feature match into the link C used here.</p>
+<h2 id="task">05 · Build a branch selector</h2>
+<p><a download href="labs/loops.py">Python starter</a> · <a download href="labs/loops.ipynb">Notebook</a>. The simulator uses complex numbers for two-dimensional vectors. The real part is x and the imaginary part is y. Absolute value gives the Euclidean norm. No external package or dataset is required.</p>
+<pre>python3 loops.py --test
+python3 loops.py --step 30
+python3 loops.py --bias 0 --bend 4 --offset 0</pre>
+<ol><li>Confirm the two measured lap displacements. Find the first step where the logged online path differs from the raw path. Explain which information has arrived.</li>
+<li>Implement <code>choose_branch(data)</code>. Validate every weight and the cap as positive and finite before solving. Raise <code>ValueError</code> for invalid inputs. Use the supplied <code>fit</code>, <code>odometry_cost</code> and <code>residuals</code>. Evaluate all eight masks. Treat costs within 10⁻⁷ mm² of the minimum as tied and return the smallest tied integer mask. The selector must not access reference positions.</li>
+<li>Run the tests. Compare offsets 0, 200 and 500 mm with one and two copies of C. Use τ = 50 mm and the default drift. Choose a new export name to avoid overwriting earlier results.</li></ol>
+<pre>python3 loops.py --grade
+python3 loops.py --robust --export returns.csv
+python3 loops.py --robust --copies 2 --step 120</pre>
+<p>From the folder containing <code>loops.py</code>, open a Python interpreter. To test the timing directly, stop the input after 30 increments. The stream emits an initial anchor, so this prefix contains 31 positions. Changing a later return may affect the retrospective fit but must leave this prefix unchanged.</p>
+<pre>from itertools import islice
+from loops import arrivals, make_trial, online, stream
+
+data, _ = make_trial()
+prefix = list(stream(islice(arrivals(data), 30)))
+assert len(prefix) == 31
+assert prefix == online(data)[:31]</pre>
+<p>The default robust run should select mask 3 and print a truncated objective near 2,901.31 mm². Coverage is complete throughout this synthetic trajectory. The reference columns are for evaluation only.</p>
+<h3>Optional extension to the project memo</h3>
+<p>Submit a six-row comparison with branch, peak, RMS and final error. Include a plot of the online log and revised map, plus a test that changes a future measurement while leaving past measurements fixed. Which estimate may legitimately change? Explain one way to check C that is independent of the duplicate observation. Keep any retrospectively corrected path separate from the real-time evidence in the <a href="05.html#submit">workbench memo</a>. Do not load this two-dimensional CSV in the one-dimensional workbench viewer.</p>
+<section id="turns" aria-labelledby="turns-title">
+<h2 id="turns-title">06 · You came back. Did you map the right shape?</h2>
+<p>A delivery robot drives four equal legs and finds its dock. Its map puts the far aisle 20 cm away from the surveyed aisle. How could a pose graph with perfect loop closure still be wrong?</p>
+<p><strong>New assumptions.</strong> Set aside the two-lap observations. This time we know the side lengths exactly, but only measure changes of heading. Work in a fixed floor frame, with the origin and first heading known. You will integrate local motions, construct two indistinguishable measurements and test which extra constraint can separate them. Review dot products, radians and one-variable differentiation.</p>
+<p><a href="turns.pdf" download>Print the two-page field sheet</a> · <a href="labs/loops.ipynb" download>Notebook §7</a> · <a href="labs/loops.py" download>Python lab</a></p>
+<h3>A turn acts on the next translation</h3>
+<p>Start at p₀ = (0, 0), facing along +x. For leg i = 0, 1, 2, 3, move L = 1500 mm forward along heading hᵢ and then turn counterclockwise by aᵢ. Convert degrees to radians before calling sine or cosine. The last turn changes final orientation without moving the endpoint.</p>
+<pre>pᵢ₊₁ = pᵢ + L (cos hᵢ, sin hᵢ)
+hᵢ₊₁ = hᵢ + aᵢ
+s = (+1, −1, +1, −1)
+aᵢ(q) = 90° + sᵢ q</pre>
+<p>Restrict the map to rhombi with −30° ≤ q ≤ 30°. A positive q makes the first <em>exterior</em> turn larger, so the interior angle there is 90° − q. The four travel headings are 0°, 90° + q, 180° and 270° + q. Opposite legs cancel. Every such map returns to the origin with heading 360°. Fixing the first pose has removed the freedom to move the whole map rigidly. It has left us a physical shape parameter.</p>
+<h3>Can the turn sensor identify q?</h3>
+<p>Suppose its readings are rᵢ = aᵢ(q<sub>true</sub>) + c + sᵢe. The excess over a full revolution is 4c. The alternating error e vanishes from this check. A least-squares fit of measured turns to the closed family minimizes the squared distance between r − 90° and the vector s q. Project onto s by taking the dot product with s and dividing by s · s = 4.</p>
+<pre>q₀ = (r₀ − r₁ + r₂ − r₃)/4
+   = q_true + e</pre>
+<p>Readings 101°, 85°, 101°, 85° give c = 3° and q₀ = 8°. They could come from a square with alternating error 8°, or a slanted map with q<sub>true</sub> = 8° and no alternating error. Even a perfect estimate of c leaves these worlds indistinguishable. Predict what will move when you switch between them in the experiment.</p>
+<div id="tr-panel" hidden>
+<div id="tr-presets" role="group" aria-label="Turn experiments"><button type="button">Common only</button><button type="button">Square + drift</button><button type="button">Real slant</button><button type="button">Add survey</button><button type="button">Faulty survey</button><button type="button">Reduce trust</button></div>
+<div class="params"><label>True shape q<span aria-hidden="true" class="reading" id="tr-shear-v"></span><input id="tr-shear" type="range" min="-15" max="15" step="1"></label>
+<label>Common c<span aria-hidden="true" class="reading" id="tr-common-v"></span><input id="tr-common" type="range" min="-5" max="5" step="1"></label>
+<label>Alternating e<span aria-hidden="true" class="reading" id="tr-alt-v"></span><input id="tr-alt" type="range" min="-12" max="12" step="1"></label>
+<label>Survey shift<span aria-hidden="true" class="reading" id="tr-shift-v"></span><input id="tr-shift" type="range" min="-250" max="250" step="1"></label>
+<label>Survey scale σ<span aria-hidden="true" class="reading" id="tr-sigma-v"></span><input id="tr-sigma" type="range" min="25" max="200" step="5"></label>
+<label>Trial angle<span aria-hidden="true" class="reading" id="tr-guess-v"></span><input id="tr-guess" type="range" min="-30" max="30" step="0.1"></label></div>
+<div class="tr-given"><label for="tr-method">Map to inspect</label><select id="tr-method"><option value="0">Raw · integrate readings</option><option value="1">Closed · fit turns</option><option value="2">Fused · add survey</option></select></div>
+<p id="tr-turns"></p>
+<div class="tr-figures">
+<figure><svg id="tr-map" role="img" viewBox="0 0 332 304" aria-label="Four-leg map"></svg><figcaption>Top view with +x right and +y up. Numbers mark reference corners. The square marks the estimated return. Solid diagonal 0–2 is surveyed. Dashed diagonal 1–3 is reserved for testing.</figcaption></figure>
+<figure><svg id="tr-loss" role="img" viewBox="0 0 332 304" aria-label="Cost against angle"></svg><figcaption>The dashed line marks the fit from turns alone. The dot marks the minimum after including the survey. Move the trial square to probe the curve. The axes rescale when readings change.</figcaption></figure>
+</div>
+<p id="tr-status" role="status"></p><p id="tr-value" role="status"></p>
+<div class="tr-scroll" tabindex="0" role="region" aria-label="Map error comparison in millimeters"><table><caption>All errors in mm · diagonal residuals are estimate minus measurement</caption><thead><tr><th scope="col">Map</th><th scope="col">End</th><th scope="col">Peak</th><th scope="col">RMS</th><th scope="col">0–2</th><th scope="col">1–3</th></tr></thead><tbody id="tr-metrics"></tbody></table></div>
+<details id="tr-log"><summary>Inspect the five positions and reproduce the run</summary>
+<div class="tr-scroll" tabindex="0" role="region" aria-label="Coordinates in millimeters"><table><caption>Floor coordinates and Euclidean error in mm</caption><thead><tr><th scope="col">Corner</th><th scope="col">True x</th><th scope="col">True y</th><th scope="col">Map x</th><th scope="col">Map y</th><th scope="col">Error</th></tr></thead><tbody id="tr-corners"></tbody></table></div>
+<pre id="tr-cmd"></pre></details>
+</div>
+<h3>Locate the hidden error</h3>
+<p>Under <strong>Square + drift</strong> the raw return misses by 199.74 mm. The closed estimate ends exactly at the dock. Only the second and fourth travel directions differ from their true values. The first error appears at corner 2, persists through corner 3 and cancels at corner 4. The difference between two length-L vectors separated by angle e is the chord 2L |sin(e/2)|. With e = 8° this gives a peak error of 209.27 mm and a five-position RMS of 209.27√(2/5) = 132.35 mm. Count the start and return separately. Under <strong>Real slant</strong> the same closed estimate is exact.</p>
+<details><summary>Why does a measured diagonal help?</summary>
+<p>Let α = 90° + q. Diagonal 0–2 is the sum of the first two leg vectors. Its squared length is 2L²(1 + cos α). The difference of those vectors gives the other diagonal. Both half-angle factors are positive here.</p>
+<pre>D₀₂(q) = 3000 cos((90 + q)π/360) mm
+D₁₃(q) = 3000 sin((90 + q)π/360) mm</pre>
+<p>As q increases the first length decreases strictly. A noiseless measurement would distinguish the square (2121.32 mm) from the slanted map (1968.18 mm). The two squared lengths sum to 9,000,000 mm². A test diagonal computed from the same survey using this identity would recycle the first reading. Here a separate ideal observer supplies the true second length for evaluation.</p></details>
+<h3>Combine turns and one measurement</h3>
+<p>Call the measured length M = D₀₂(q<sub>true</sub>) + shift. Give each turn a scale of 2° and the diagonal a scale σ in mm. These are design choices, with no guarantee of statistically calibrated uncertainty. Write q as a numerical value in degrees below. Expand the squares using Σ sᵢ² = 4 and discard the term independent of q.</p>
+<pre>J = Σᵢ ((rᵢ − 90 − sᵢ q)/2)² + ((D₀₂(q) − M)/σ)²
+  = constant + F(q)
+F = (q − q₀)² + ((D₀₂(q) − M)/σ)²</pre>
+<p>At the default settings the discarded constant is 9, from four common errors of 3° divided by the 2° scale and squared. <strong>Add survey</strong> moves q from 8° to 5.0494°, improving F from 37.52 to 23.30 and peak error from 209.27 to 132.15 mm. A finite penalty for changing the turns keeps q away from zero even with a correct survey. Changing the trial angle probes F without changing the fitted map.</p>
+<p><strong>Faulty survey</strong> starts from a perfect square and perfect turns. A survey short by 150 mm biases the solution to 2.9023°. The return still looks exact but peak error rises from zero to 75.97 mm. <strong>Reduce trust</strong> changes σ alone from 25 to 200 mm. Peak error falls to 1.80 mm. Decide the scale with independent sensor checks before scoring the test diagonal. Tuning it on that diagonal would use up the test.</p>
+<details><summary>Show that the constrained solution is unique</summary>
+<p>Write h = π/360 and D = D₀₂(q). The factor of one half comes from the diagonal half-angle. Each derivative below is with respect to degrees.</p>
+<pre>D′ = −3000 h sin((90 + q)h)
+D″ = −h²D
+g  = F′/2 = q − q₀ + (D − M) D′/σ²
+g′ = 1 + (D′² + (D − M) D″)/σ²</pre>
+<p>On the allowed interval D is positive and below 2600 mm. Since M ≥ 0 and σ ≥ 25 mm, g′ ≥ 1 − (2600h/25)² &gt; 0. The derivative increases strictly. A nonnegative g at the left boundary or a nonpositive g at the right boundary locates a boundary minimum. Otherwise bisect the sign change. This argument depends on the stated parameter ranges. General pose graphs need a different analysis.</p></details>
+<h3>Implementation · Fit with one diagonal</h3>
+<p>Use the same <a href="labs/loops.py" download>starter</a> as in §5. The extra task is independent of the branch selector. Run the first two commands to exercise the supplied scalar search. The third invokes your solver. Choose a fresh export filename.</p>
+<pre>python3 loops.py --turns --export corners.csv
+python3 loops.py --turns --shear 8 --alternating 0
+python3 loops.py --grade-turns</pre>
+<ol><li>Implement <code>fit_turns(turns, survey, sigma)</code>. Call <code>turn_inputs</code> once to validate and store the four readings, which may come from an iterator. Use only those values, M and σ. Solve for the bounded angle within 10⁻⁵ degrees by bracketing g. Keep the evaluation diagonal, simulator labels and reference search out of the estimator.</li>
+<li>Check a common error, two matching sensor logs from different worlds, and a case where the optimum reaches a boundary. At an interior solution verify your derivative against two nearby function values. Explain why zero derivative is an inappropriate universal acceptance test.</li>
+<li>Submit the <a href="turns.pdf">field sheet</a>, five-corner export and a short recommendation about the weight of the survey. Name one physical measurement that could be collected without using the same turn sensor.</li></ol>
+<details><summary>Check · Can two closed maps disagree by a rigid transform here?</summary>
+<p>With fixed first point and heading, an orientation-preserving rigid transform that preserves them must be the identity. Two different q values also give different diagonal lengths. Rigid alignment cannot repair the shape. Allowing the robot to stretch individual legs would create another ambiguity.</p></details>
+<p><strong>Reading bridge.</strong> <a href="https://arxiv.org/pdf/1909.08605">Yang et al., §V-B, Fig. 4</a> examine pose graph optimization with relative rotation and translation measurements. Identify one variable their formulation estimates that our rhombus model fixes. Explain what happens if a revisit connects the wrong places. Compare the eight branches in §3 with the outlier treatment in the paper. Our constrained scalar example illustrates a separate ambiguity that can survive even a correct revisit.</p>
+</section>
+</article></main><footer>4D Vision for Robotics · Synthetic measurements · Independent learning materials</footer>
+<script src="loops.js"></script><script src="turns.js"></script></body></html>

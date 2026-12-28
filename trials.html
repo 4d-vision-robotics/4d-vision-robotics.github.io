@@ -1,0 +1,146 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What counts as one trial? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="trials.css">
+</head><body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+
+<main id="main"><article><a href="seminar.html">← Paper seminar</a>
+<p class="num">Seminar lab · Evaluating evidence</p>
+<h1>What counts as one trial?</h1>
+<p>A paper prints two errors. A teammate wants to know whether the reduction is at least 18%. Another asks whether it would persist on a new robot run. Which question can the printed decimals answer?</p>
+<div class="toc"><a href="#digits">Rounding</a><a href="#paired">Robot trials</a><a href="#signs">Paired swaps</a><a href="#interactive">Experiment</a><a href="#implementation">Code</a><a href="#proposal">Peer review</a></div>
+<p>Bring signed percentages, Python dictionaries and the idea of an expected value. By the end you should be able to bound the effect of rounding, choose a weighting rule for a deployment question and defend the unit of a paired comparison.</p>
+<p><a href="trials.pdf" download>Print the two-sided worksheet (PDF)</a> · <a href="labs/trials.py" download>Python starter</a> · <a href="labs/trials.ipynb" download>Self-contained notebook</a></p>
+<h2 id="digits">1 · Start with the actual printed values</h2>
+<p>Each row below uses the exact displayed decimals from one versioned comparison. The linked seminar gives the row names, protocol and primary source. A is the starting method. B is the comparison. A smaller value is better within each row. Do not combine rows into a score.</p>
+<table id="sources"><caption>Reported values · different evaluation protocols</caption><thead><tr><th scope="col">Paper and condition</th><th scope="col">A</th><th scope="col">B</th></tr></thead><tbody id="published"><tr><th scope="row"><a href="seminar.html#mask">MonST3R · Pose · ATE</a></th><td>0.132</td><td>0.108</td></tr><tr><th scope="row"><a href="seminar.html#mask">MonST3R · Depth · Abs Rel</a></th><td>0.334</td><td>0.335</td></tr><tr><th scope="row"><a href="seminar.html#adapt">St4RTrack · Dynamic Replica · EPE</a></th><td>0.2682</td><td>0.2472</td></tr><tr><th scope="row"><a href="seminar.html#adapt">St4RTrack · Panoptic Studio · EPE</a></th><td>0.2637</td><td>0.2243</td></tr><tr><th scope="row"><a href="seminar.html#memory">LoGeR · 500 frames · ATE</a></th><td>0.108</td><td>0.087</td></tr><tr><th scope="row"><a href="seminar.html#memory">LoGeR · 1,000 frames · ATE</a></th><td>0.162</td><td>0.107</td></tr></tbody></table>
+<ul>
+<li><a href="https://arxiv.org/html/2410.03825v1">MonST3R v1, Table 5</a> · From omitting the static region mask to the full method on Sintel. ATE scores the camera trajectory. Abs Rel scores depth.</li>
+<li><a href="https://arxiv.org/html/2504.13152v1">St4RTrack v1, Table 6</a> · From feed-forward to per-sequence adaptation. EPE is measured after global median scaling on Dynamic Replica and Panoptic Studio.</li>
+<li><a href="https://arxiv.org/html/2603.03269v1">LoGeR v1, Table 3</a> · From the variant without test-time training to the hybrid model on a ScanNet subset. Keep the two lengths separate.</li>
+</ul>
+<h3>Compute the most favorable and least favorable changes</h3>
+<p>Suppose positive errors were rounded to the nearest printed unit. Write h for half that unit. Allow each printed number a or b to represent any value in its closed interval. Including both endpoints gives conservative bounds when the tie rule is unspecified. With a &gt; h and b &gt; h, increasing the numerator raises the ratio and increasing the denominator lowers it.</p>
+<pre>r = 100 × (B / A − 1)
+minimum r = 100 × ((b − h) / (a + h) − 1)
+maximum r = 100 × ((b + h) / (a − h) − 1)</pre>
+<p>To claim a reduction of at least g percent, require r ≤ −g. The claim is guaranteed by rounding alone if even the maximum meets this cutoff. It is ruled out if the minimum exceeds the cutoff. Otherwise these bounds leave it unresolved.</p>
+<noscript><p>At 18% forward, the first MonST3R row is unresolved. The next three rows rule out the claim and the final two guarantee it under the assumed rounding convention. Use the Python commands below to inspect other cutoffs.</p></noscript>
+<div class="bench" id="precision" hidden>
+<label class="choice">Reported comparison<select id="paper-choice"></select></label>
+<div class="params">
+<label>Required reduction <span class="reading" aria-hidden="true"></span><input type="range" id="gain" min="0" max="40" value="18"></label>
+<label class="flip"><input type="checkbox" id="reverse">Reverse A and B</label>
+</div>
+<svg id="interval" role="img" viewBox="0 0 396 154"></svg>
+<p id="values"></p>
+<div class="pair" role="status"><div><span id="criterion"></span><strong id="verdict"></strong></div><div>Each interval uses its own horizontal scale. Compare numerical bounds across rows.</div></div>
+<pre id="precision-command"></pre>
+<button id="precision-reset">Reset comparison</button>
+</div>
+<p class="aside"><strong>Work it out.</strong> For 0.132 → 0.108 the nominal change is −18.18182%. Divide 0.1075 by 0.1325 for the favorable end, and 0.1085 by 0.1315 for the other. The range extends from about −18.86792% to −17.49049%. It straddles −18%. An improvement of at least 17% survives the rounding check. Reliability on future sequences is a separate question.</p>
+<details><summary>Does the 0.334 → 0.335 depth comparison establish a practically important change?</summary>
+<p>The range for signed change starts at zero under our conservative rule. Even if the true gap were strictly positive under a known tie convention, it could be arbitrarily small. Practical importance needs a task-specific margin and an error-to-action model. Neither a confidence interval nor a sampling distribution can be recovered from these two numbers.</p></details>
+<h2 id="paired">2 · Choose what gets equal weight</h2>
+<p>From this point on, every measurement is synthetic. Six robot episodes, labeled A through F, contain predictions by two estimators for the same visible part at the same instants. The estimator names A and B apply in every episode. We use millimeters in a surveyed world frame, with no fitted scale or registration. Only horizontal position differs, so absolute horizontal error equals 3D endpoint distance here.</p>
+<pre>episode index i = 0,…,5     frame k starts at 0
+true x = 200 + 30i + 5k
+A reports true x + 10 + [0,1,2,1][k mod 4]
+B reports A’s position + dᵢ
+d = [−6, −5, −4, −3, −2, +8] mm</pre>
+<p>All A and B residuals are positive in this exercise. Subtracting the two absolute errors therefore gives dᵢ at each frame. The first five episodes have four paired frames each. Episode F contains 4q frames, with q = 5 initially. All observations are paired and complete. A longer episode supplies more frames with the same run-specific effect.</p>
+<p>For a new job drawn uniformly from these six types, average the six per-episode differences equally. For a uniformly drawn observation from the logged frames, weight each episode by its length. Let f be the last difference, initially +8 mm. In frame weighting a factor of four cancels.</p>
+<pre>equal episode mean    (−20 + f) / 6
+pooled frame mean     (−20 + qf) / (5 + q)</pre>
+<p>At q = 5 and f = 8, equal episodes favor B by 2 mm. Pooling frames favors A by 2 mm. The estimates describe different targets. Freeze the target population before choosing a method. Neither a uniform job nor a uniform logged frame necessarily reflects the cost of a missed grasp.</p>
+<details><summary>Predict where the frame-weighted ranking changes</summary><p>With f = 8, solve 8q = 20. The continuous break point is 2.5. For integer multipliers, B wins at 1 and 2 and A wins from 3 onward. Set f = 4 for an exact tie at 5. Dropping F produces −4 mm under either weighting and changes which jobs are represented.</p></details>
+<h2 id="signs">3 · Design a paired swap test</h2>
+<p>Suppose the joint distribution under a proposed null hypothesis is invariant to exchanging the two methods within any subset of the six episodes. This permits one independent sign per episode conditional on the paired data orbit. Independence of recordings alone does not imply exchangeability. In particular, a zero mean on its own is insufficient. Here the data are fixed examples for studying that assumption.</p>
+<p>Let wᵢ be the weight fixed in advance and vᵢ = wᵢdᵢ. Swapping both method labels for every frame in episode i changes the sign of vᵢ and leaves its magnitude alone. Swapping arbitrary frames could destroy the temporal structure. Keep the sign unit fixed even when the target uses frame weighting.</p>
+<pre>observed     T = Σ vᵢ / Σ wᵢ
+swapped      T(s) = Σ sᵢ vᵢ / Σ wᵢ
+sᵢ is either −1 or +1</pre>
+<p>The exact two-sided tail fraction counts all 2⁶ = 64 sign assignments with |T(s)| ≥ |T|, including ties. The denominator of T cancels inside this comparison. Under the stated null and the prespecified statistic this is a permutation p-value. It describes the extremeness of the statistic under the swap rule. It gives no probability that a method is better on the next robot.</p>
+<p><strong>Small check.</strong> With steps [2, −2], the four signed sums are −4, 0, 0, 4. The observed sum is 0. Every assignment counts. With steps [2, 2] the same histogram applies, but only the two extreme assignments now count. Replacing a histogram with a set loses the repeated zero.</p>
+<p>For a discussion of restricted permutations under dependence, read <a href="https://pubmed.ncbi.nlm.nih.gov/26074200/">Winkler et al., Multi-level block permutation (2015)</a>. The six episodes below are a simplified teaching design. Real data may need blocks for shared scenes, hardware, subjects or sessions.</p>
+<h2 id="interactive">4 · Duplicate the file, keep the robot fixed</h2>
+<p>Select <strong>Copy trap</strong>. The orange curve gives every copied episode summary its own sign. The blue curve keeps copies together, which is equivalent to using the original six signs. The underlying robot observations and the observed mean are identical across the two curves.</p>
+<noscript><p>With episode weighting and the default 8 mm difference for F, 26 of 64 signs are at least as extreme as the observation. Treating six copies of each episode as separate trials gives 1,257,568,520 of 68,719,476,736. The second operation violates the independence of the signs. The example below and the Python script cover the experiment without JavaScript.</p></noscript>
+<div id="analysis" class="bench" hidden>
+<div class="bench-head"><strong>Six paired robot episodes</strong></div>
+<div id="presets" class="presets"><button>Copy trap</button><button>Weight by frame</button><button>Tied means</button><button>Zero effect in F</button><button>All favor B</button></div>
+<div class="params">
+<label>Length of F, q <span class="reading" aria-hidden="true"></span><input type="range" id="length" min="1" max="8"></label>
+<label>Difference in F <span class="reading" aria-hidden="true"></span><input type="range" id="last" min="-8" max="8"></label>
+<label class="choice">Target weighting<select id="unit"><option value="episode">Equal episodes</option><option value="frame">Pooled frames</option></select></label>
+<label>Copies per episode <span class="reading" aria-hidden="true"></span><input type="range" id="copies" min="1" max="6"></label>
+</div>
+<div class="pair"><div><span>Mean error B − A</span><strong id="effect"></strong><span id="direction"></span></div><div><span id="frames"></span><p id="stat"></p></div></div>
+<div class="plots">
+<div><h3>Who benefits from more frames?</h3><svg role="img" id="weight-plot" viewBox="0 0 378 254"></svg>
+<p>Dashed blue · equal episodes. Solid orange · pooled frames. Green dot · selected estimate. The two lines coincide when every episode has four frames.</p>
+<p id="weights"></p></div>
+<div><h3>How often is a swap this extreme?</h3><svg role="img" id="tail-plot" viewBox="0 0 378 254"></svg>
+<p>Solid blue · one sign per episode. Dashed orange · one per copy. Dots include ties at the observed magnitude. Read the top of a vertical step at equality.</p>
+<p id="diagnosis"></p></div>
+</div>
+<div class="pair"><div><span>Episode signs</span><strong id="correct"></strong><span id="fraction"></span></div>
+<div><span>Independent copy signs</span><strong class="invalid" id="wrong"></strong><span id="naive"></span></div></div>
+<p id="summary" role="status"></p>
+<div class="tablewrap" role="region" tabindex="0" aria-label="Per-episode and omission results"><table id="episode-table"><caption>MAE by episode · final column omits that run and recomputes the selected mean (mm)</caption>
+<thead><tr><th scope="col">Run</th><th scope="col">Frames</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th><th scope="col">Omit</th></tr></thead><tbody id="by-run"></tbody></table></div>
+<details id="sweep"><summary>Read the length sweep</summary><table><caption>Mean differences in millimeters</caption><thead><tr><th scope="col">q</th><th scope="col">Episode</th><th scope="col">Frame</th></tr></thead><tbody id="by-length"></tbody></table></details>
+<details id="masses"><summary>Count all 64 episode assignments</summary><table><caption>Group both signs of the statistic by magnitude</caption><thead><tr><th scope="col">|T| (mm)</th><th scope="col">Count</th><th scope="col">In tail?</th></tr></thead><tbody id="support"></tbody></table></details>
+<section id="switches" aria-labelledby="swap-head">
+<h3 id="swap-head">Trace one of the 64 assignments</h3>
+<p>Keep the original six episodes. Each box swaps the two methods on every frame of that episode. In the grid, a 1 means swap and a 0 means keep. The row gives A, B and C. The column gives D, E and F. Each entry is the signed weighted sum before division.</p>
+<fieldset><legend>Swap method labels</legend>
+<label><input type="checkbox" id="swap-A"> A</label>
+<label><input type="checkbox" id="swap-B"> B</label>
+<label><input type="checkbox" id="swap-C"> C</label>
+<label><input type="checkbox" id="swap-D"> D</label>
+<label><input type="checkbox" id="swap-E"> E</label>
+<label><input type="checkbox" id="swap-F"> F</label>
+</fieldset>
+<div class="presets"><button id="keep">Keep all</button><button id="invert">Invert six choices</button><button id="next-swap">Next assignment</button></div>
+<p id="picked" role="status"></p>
+<p id="addition"></p>
+<div class="tablewrap" tabindex="0" role="region" aria-label="All six episode swap choices">
+<table id="board"><caption>ABC down · DEF across · a dot marks an extreme sum</caption>
+<thead><tr><th scope="col">Bits</th><th scope="col">000</th><th scope="col">001</th><th scope="col">010</th><th scope="col">011</th><th scope="col">100</th><th scope="col">101</th><th scope="col">110</th><th scope="col">111</th></tr></thead>
+<tbody id="swap-board"></tbody></table></div>
+<p>Orange outline · selected assignment. Each assignment and its bitwise complement produce opposite sums. Because ties count, the observed assignment and its complement always belong to the two-sided tail.</p>
+<details><summary>Try a manual tally</summary><p>For the Copy trap preset, leave A, B and C unchecked. Tally the eight entries in row 000 with magnitude at least 12. Compare with row 111. Repeat across the four complementary row pairs. Use <strong>Count all 64 episode assignments</strong> to check your total.</p></details>
+</section>
+<h3>Reproduce the selected statistic</h3><pre id="run-command"></pre>
+<p>After implementing the sign histogram, compare the copy calculation.</p><pre id="copy-command"></pre>
+</div>
+<h3>Why the apparent evidence changes</h3>
+<p>In the default episode comparison the six observed steps sum to −12. Exactly 26 of 64 sign assignments have magnitude at least 12, giving 0.40625. Copying every row six times multiplies both the sum and divisor by six. The observed mean stays −2 mm. Keeping each group of copies together gives the same fraction.</p>
+<p>Assigning independent signs to the 36 rows instead permits impossible combinations. The resulting tail fraction is about 0.01830. A duplicated file has created no additional evidence. Selecting a favorable result after trying multiple cutoffs or weightings also needs a new evaluation plan. These controls are for exploration.</p>
+<details><summary>Why does weighting by frame give a tail fraction of one in the default case?</summary>
+<p>The last step contributes ±40. The first five contribute at most 20 in magnitude. Every signed sum therefore has magnitude at least 20. The actual weighted sum is +20, at the boundary of the least extreme outcomes. Counting only strict exceedances would remove valid ties.</p></details>
+<h2 id="implementation">5 · Implement the exact histogram</h2>
+<p>Use <a href="labs/trials.py" download>trials.py</a> with Python 3.9+ or open <a href="labs/trials.ipynb" download>the notebook</a>. The starter uses a six-sign enumeration as an independent control. The paper switch reads only the displayed pairs. Exported CSVs contain original synthetic measurements with one row per run and frame, regardless of copy count. Use a fresh filename.</p>
+<pre>python3 trials.py --test
+python3 trials.py --paper --gain 18
+python3 trials.py --paper --reverse --gain 0
+python3 trials.py --unit frame --drop
+python3 trials.py --length 5 --last 4 --unit frame
+python3 trials.py --export episodes.csv</pre>
+<p>Complete <code>sign_counts(steps)</code>. Start with one way to make zero. For each input step v, construct a fresh histogram, routing each previous count to both s − v and s + v. If v = 0, include both contributions. An update in place risks consuming a new value during the same step.</p>
+<pre>H₀(0) = 1
+Hⱼ(t) = Hⱼ₋₁(t − vⱼ) + Hⱼ₋₁(t + vⱼ)
+Σ Hⱼ(t) = 2ʲ</pre>
+<p>With n steps and S = Σ |vᵢ| there are at most 2S + 1 integer positions. A rolling pair of rows needs O(S + 1) count slots and O(n(S + 1)) additions in the worst case. This counts arithmetic operations. Large integers also require storage for their digits. Use exact counts through the final division.</p>
+<pre>python3 trials.py --grade
+python3 trials.py --copies 6
+python3 trials.py --unit frame --last 4 --copies 3</pre>
+<h2 id="proposal">6 · Write a review a robot team could use</h2>
+<div id="note-actions" hidden><p>Save the current paper comparison and synthetic settings as separate sections of a Markdown worksheet. Edit your own interpretation in the downloaded copy. All processing stays in this browser.</p>
+<button id="save-review">Save review worksheet (.md)</button><p id="saved" role="status"></p></div>
+<p>Pick a comparison from the <a href="seminar.html#discussion">paper seminar</a>. State the version and table, the quantity that was aligned, the evaluation unit and what cannot be recovered from the aggregate. Report the signed rounding bounds for one threshold. Request the minimum additional records needed to audit dependence. Do not assign the synthetic p-value to a paper.</p>
+<p>Then attach a separate six-run analysis. State the deployment target, the sign unit, the exchangeability assumption, a leave-one-out result and a reason the assumption could fail. Design a new collection using genuinely independent sessions. Specify what you would decide before seeing their outcomes.</p>
+<p class="aside"><strong>Transfer to the capstone.</strong> In the <a href="pipeline.html">two-part tracking lab</a> you can generate many files by changing only the marker period. Explain why these files might share a common source of variation. What would count as a new robot session? This is optional practice and adds no required points.</p>
+</article></main><script src="trials.js"></script><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer>
+</body></html>

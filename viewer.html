@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inspect a trajectory | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#picker{max-width:100%;font:15px system-ui;padding-block:10px}
+#plot{margin:1rem auto}
+#chart{max-width:710px}
+#plot text{font:14px ui-monospace,monospace}
+#plot .params{grid-template-columns:1fr}
+fieldset{border:0;display:flex;flex-wrap:wrap;padding:0;gap:8px 20px;margin:0}
+fieldset label{display:inline-flex;align-items:center;gap:6px}
+fieldset input{min-width:0;margin:0;width:18px;height:18px}
+legend{margin-bottom:10px;color:#c6dbef}
+#notice{font-size:15px;font-weight:600;margin-top:6px}
+#notice.bad{color:#ac3411}
+#notice.good{color:#155f49}
+ #tools,.tools{display:flex;flex-wrap:wrap;gap:8px}
+#tools button,.tools button,#survey{font:600 14px system-ui;border-radius:6px;padding:10px 14px;border:1px solid #59758b;background:white;color:#163c53;cursor:pointer}
+#tools button:disabled,.tools button:disabled{color:#7c8186;cursor:auto}
+#report{border-left:3px solid #238474;padding:7px 14px;background:#e9f2ef}
+table{table-layout:fixed;overflow-wrap:anywhere}
+#metrics th,#metrics td{font-size:clamp(12px,2vw,15px);padding:8px 4px}
+article #marker-check{margin:40px 0;padding:0}
+#marker-check .tools{margin-bottom:16px}
+#marker-check figure{margin:18px auto}
+#fix-chart{max-width:710px;font:14px ui-monospace,monospace;fill:#142739}
+#marker-check figcaption{font-size:15px;margin-top:12px}
+#marker-check :is(td,th){padding:7px 3px;font-size:clamp(12px,2vw,15px)}
+#marker-check .fix-status{background:#f7ede0;border-left:3px solid #a95420;padding:10px 14px}
+#chart,#fix-chart{margin:auto}
+@media(max-width:600px){
+ #marker-check figure,#plot{padding:10px;margin-inline:-5px}
+ #fix-chart text{font-size:20px}
+ #plot text{font-size:17px}
+ #marker-check .tools button{padding:10px 8px;min-height:44px}
+}
+#paired{margin:40px 0 0;padding:0}
+#paired .tools{margin:12px 0}
+#paired figure{margin:14px 0 22px}
+#paired figcaption,#pair-policy{font-size:15px}
+#pair-file{display:block;width:100%;max-width:100%;font:15px system-ui;padding:10px 0}
+#paired .methods{display:flex;gap:10px 20px;flex-wrap:wrap}
+#paired .methods label{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+#paired select{font:600 15px system-ui;background:white;color:#133e55;padding:10px;border-radius:5px;border:1px solid #456277}
+#paired caption{font-weight:600;text-align:left;padding-bottom:10px}
+#paired :is(td,th){font-size:clamp(12px,2vw,15px);padding:8px 4px;font-variant-numeric:tabular-nums}
+#paired td{text-align:right}
+#paired tbody th{text-align:left;font-weight:500}
+#paired #pair-table th:first-child{width:33%}
+#paired #pair-table th:not(:first-child),#paired #pair-values th:not(:first-child){text-align:right}
+#pair-story{border-left:3px solid #165b76;background:#e7f0f3;padding:12px 14px}
+#pair-source,#notice{overflow-wrap:anywhere}
+#pair-notice{font-size:15px;font-weight:600}
+#pair-notice.bad{color:#982a12}
+#pair-notice:empty,#pair-download:empty{display:none}
+#paired .params{grid-template-columns:1fr}
+#paired .bench svg{font:17px ui-monospace,monospace}
+#paired .status{margin:10px 0 12px}
+#pair-counts{font-size:15px;color:#d4e8f3}
+@media(max-width:600px){
+ #paired .bench{padding:12px;margin-inline:-6px}
+ #paired .bench svg{font-size:21px}
+ #paired .methods label{flex:1;min-width:115px}
+ #paired :is(button,select){min-height:44px}
+}
+@media print{
+ #paired .tools,#pair-file,#pair-policy,#paired label[for=pair-file],#pair-notice{display:none}
+ #paired figure{break-inside:avoid}
+}
+@media print{#tools,#picker,#picker-label,fieldset,#table{display:none}}
+</style><noscript><style>#marker-check,#tools,#plot,#picker,#picker-label,#table,#metrics,#report,#metrics+*{display:none}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="05.html">← Workbench project</a><p class="num">Project tool</p><h1>Inspect a trajectory</h1>
+<p>Compare your program’s output with held-out labels. The plot starts with the camera and pose baselines. Choose the optional CSV export from <a download href="labs/audit.ipynb">audit.ipynb</a> or a CSV from <a download href="labs/audit.py">audit.py</a> to inspect a run. Data stays in this browser tab and clears when you reload.</p>
+<pre>python3 audit.py --export baseline.csv
+# After implementing corrected()
+python3 audit.py --anchor --period 15 --export test15.csv</pre>
+<p><a href="#paired">Compare two runs on shared frames ↓</a></p>
+<label id="picker-label" for="picker"><b>Choose a workbench CSV</b> · up to 256 KB</label><br>
+<input id="picker" type="file" accept=".csv,text/csv">
+<p id="notice" role="status">JavaScript is needed to inspect a file. The Python script also reports the metrics.</p>
+<div id="tools"><button type="button" id="reset">Use built-in example</button><button type="button" id="save" disabled>Save plot as SVG</button></div>
+<figure class="bench" id="plot">
+<fieldset><legend>Quantity to plot</legend><label><input type="radio" name="mode" value="position" checked>Position (m)</label><label><input type="radio" name="mode" value="error">Signed error (mm)</label></fieldset>
+<svg id="chart" viewBox="0 0 550 345" role="img" aria-label="Trajectory against time with gaps for missing estimates. Numerical values follow in the frame table."></svg>
+<div class="params"><label for="frame">Inspect frame <span class="reading" aria-hidden="true"></span><input id="frame" type="range" min="0" max="100" step="1" value="50"></label></div>
+<p class="status" aria-live="polite"></p>
+<figcaption>Time advances in steps of 0.1 seconds. Shading marks missing block measurements. The dashed vertical cursor shows the selected frame. The reference line continues through occlusions because this is synthetic ground truth.</figcaption>
+</figure>
+<noscript><p>For offline comparison, record the MAE, peak, coverage and endpoint velocity printed by each Python run. Keep unavailable measurements as blanks in the CSV.</p></noscript><h2>Run metrics</h2>
+<table id="metrics"><thead><tr><th>Method</th><th>MAE (mm)</th><th>Peak (mm)</th><th>Valid / 101</th><th>Velocity¹ (mm/s)</th></tr></thead><tbody></tbody></table>
+<p>¹ Signed velocity between the first and last reported samples. MAE and peak use only reported values. Compare methods on identical valid frames when their coverage differs.</p>
+<p id="report"></p>
+<details id="table"><summary>All frames · positions in meters</summary><table><thead></thead><tbody></tbody></table></details>
+<section id="marker-check">
+<p class="num">Measurement audit</p>
+<h2>Is the marker stationary?</h2>
+<p>Inspect the table marker independently of the block. Each dot represents one marker observation in this synthetic trial. The vertical rule follows the frame cursor above. Use the buttons to examine consecutive updates, including those inside a block occlusion.</p>
+<div class="tools"><button type="button" id="prev-fix">Previous update</button><button type="button" id="next-fix">Next update</button></div>
+<label for="survey"><b>Assumed marker x</b></label>
+<select id="survey"><option value="0.4">0.40 m</option><option value="0.45">0.45 m</option></select>
+<figure>
+<svg id="fix-chart" viewBox="0 0 550 275" role="img" aria-label="Signed marker error versus time. Individual marker updates appear as dots. See the measurement table below."></svg>
+<figcaption>Vertical axis in millimeters. Each error is the marker position from the reported pose minus the selected survey. The survey choice changes this diagnostic only. Recompute your anchor estimates in Python to change the block plot.</figcaption>
+</figure>
+<p class="fix-status" role="status"></p>
+<details><summary>All marker observations</summary>
+<table><thead><tr><th>Frame</th><th>Pixel u</th><th>World x (m)</th><th>Error (mm)</th><th>Block seen?</th></tr></thead><tbody id="fix-rows"></tbody></table>
+</details>
+<details><summary>Interpret the discrepancy</summary>
+<p>For a stationary target and a translation along x, the predicted pixel change is −f ΔĈ / Z when depth is constant. Compare this prediction with the two observed pixels. A residual can come from motion of the marker, an error in the camera pose, or an incorrect depth model. Moving the assumed survey by a constant changes the position residual but leaves pixel differences unchanged. Try both settings on the same pair before interpreting either signal.</p>
+</details>
+</section>
+<section id="paired">
+<p class="num">Paired comparison</p>
+<h2>Did the estimate improve?</h2>
+<p>A shorter trace can look more accurate simply because it ends before drift accumulates. Compare two methods on the same timestamps, then assign a cost to every missing report.</p>
+<noscript><p>Try the default example below with Python. The two pose traces match for all 40 common observations. Charge each missing frame 150 mm to make the two mean losses equal.</p></noscript>
+<div id="pair-live" hidden>
+<p id="pair-source"></p>
+<div class="tools"><button type="button" id="pair-demo">Reset both to gap demo</button><button type="button" id="pair-same">Use A for both</button></div>
+<label for="pair-file"><b>Choose run B</b> · second workbench CSV</label>
+<input id="pair-file" type="file" accept=".csv,text/csv" aria-describedby="pair-policy">
+<p id="pair-policy">Load <a href="#picker">run A</a> at the top of this page first. Loading a new A clears B. Both files must use the same 101 reference positions, time grid and world frame. The reader checks frame indices and reference values within 10⁻⁹ m. Verify the coordinate system and units yourself.</p>
+<p id="pair-notice" role="status"></p>
+<div class="methods"><label>Method A <select id="pair-a"></select></label><label>Method B <select id="pair-b"></select></label></div>
+<table id="pair-table">
+<caption>Report count and mean absolute error (mm)</caption>
+<thead><tr><th scope="col">Frames</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead><tbody></tbody></table>
+<p id="pair-story"></p>
+<figure class="bench">
+<strong>Change in absolute error</strong>
+<svg id="pair-plot" viewBox="0 0 600 278" role="img" aria-label="B minus A on paired frames. Vertical marks above zero indicate a larger error in B. The lower two strips indicate available outputs for each method. See counts and frame table below."></svg>
+<p id="pair-counts"></p>
+<div class="params"><label>Inspect a frame <span class="reading" id="pair-frame-number" aria-hidden="true"></span><input type="range" id="pair-frame" min="0" max="100" step="1" value="50"></label></div>
+<p id="pair-observation" class="status" role="status"></p>
+<figcaption>Each vertical mark represents one shared observation. Dots on zero indicate ties. Gaps have no paired difference. The two strips show where each method returned a position. Move the cursor to read values rounded to 0.001 mm.</figcaption>
+</figure>
+<details><summary>All paired errors in millimeters</summary>
+<table id="pair-values"><thead><tr><th scope="col">Frame</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B − A</th></tr></thead><tbody></tbody></table></details>
+<h3>How much does a missed report cost?</h3>
+<p>Assign a loss of λ millimeters to each frame without an estimate. At other frames charge the absolute error. Divide the sum by 101. This hypothetical loss treats every missing output alike, including unavoidable occlusions. It is separate from the project’s three acceptance tests.</p>
+<figure class="bench">
+<div class="params"><label>Loss per missing output <span class="reading" id="pair-price" aria-hidden="true"></span><input id="pair-cost" type="range" min="0" max="400" step="1" value="150"></label></div>
+<svg id="pair-loss" viewBox="0 0 600 286" role="img" aria-label="Mean loss versus cost per missing report. The solid line represents A and the dashed line represents B. Numerical values and any crossover follow."></svg>
+<p class="status" id="pair-costs" role="status"></p>
+<figcaption id="pair-crossing"></figcaption>
+</figure>
+<div class="tools"><button type="button" id="pair-export">Save per-frame errors (.csv)</button></div>
+<p id="pair-download" role="status"></p>
+</div>
+<details><summary>Derive the three contributions</summary>
+<p>Let A and B also denote the sets of frames reported by each method, C their intersection, and m_i(S) the mean absolute error of method i over S. Insert and subtract the two shared means.</p>
+<pre>m_B(B) − m_A(A) =
+  [m_A(C) − m_A(A)]
++ [m_B(C) − m_A(C)]
++ [m_B(B) − m_B(C)]</pre>
+<p>First restrict A to shared frames. Then change from A to B on those frames. Finally expand B to its own reported set. Only the middle term holds timestamps fixed. If the two sets are disjoint, this decomposition is undefined. Pairing does not isolate a causal effect if other inputs also changed.</p>
+<p>Write Sᵢ for total absolute error and nᵢ for the number of reports. Subtracting the two mean losses gives [S_B − S_A + (n_A − n_B)λ]/101. With unequal counts the crossing is (S_A − S_B)/(n_A − n_B). A negative crossing is outside the allowed cost range. Equal counts give parallel or identical lines.</p>
+</details>
+<h3>Reproduce a surprising result</h3>
+<p>Save <a href="labs/pairscore.py" download>pairscore.py</a> beside <a href="labs/audit.py" download>audit.py</a>. Run the first command for the built-in comparison. Then generate both files independently. Use new filenames for repeat runs.</p>
+<pre>python3 pairscore.py
+python3 audit.py --gap 10 --export a.csv
+python3 audit.py --gap 61 --export b.csv
+python3 pairscore.py a.csv b.csv --cost 150
+python3 pairscore.py --test</pre>
+<p>The default pose estimate drifts by 2 mm per frame. A reports 91 positions, with 9,210 mm of total absolute error. B reports the first 40, totaling 1,560 mm. Both have mean error 39 mm on frames 0–39. The loss difference vanishes at (9,210 − 1,560)/(91 − 40) = 150 mm per missing report. Explain why the preferred run reverses as you move through this point.</p>
+<p>Next, load a single run and select two methods. Compare this to changing the marker interval while keeping the method fixed. After completing the anchor estimator, run the two commands below. Identify the first shared frame where an error differs, then check the marker data at that timestamp.</p>
+<pre>python3 audit.py --anchor --period 15 --export p15.csv
+python3 pairscore.py p15.csv --left pose --right anchor --export changes.csv</pre>
+<p>For a comparison between two anchor runs, pass both filenames and set both method flags to <code>anchor</code>. Use a fresh output filename. Empty fields in the comparison export mean unavailable. Use the original workbench files as inputs. The web and Python readers compare values before display rounding and count differences within 10⁻⁶ mm as ties.</p>
+</section>
+<h2>Before submitting</h2>
+<p>Inspect both ends of the gap. Switch to error view and locate the largest absolute error. Explain why the sign matters. Save one figure and include the exact command used to generate its data. Your memo should discuss any assumption the display cannot check.</p>
+<p>This reader accepts the numerical export format produced by the accompanying script. Keep the header and exactly 101 data rows in frame order. Missing observations must be blank. It does not interpret spreadsheet formulas or execute notebook code.</p>
+<a class="cta" href="05.html#submit">Project checklist →</a></article></main><script src="viewer.js"></script></body></html>

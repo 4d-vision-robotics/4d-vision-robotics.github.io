@@ -1,0 +1,167 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When was this pixel measured? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#scan{color:#eff6fb}
+#scan [hidden]{display:none}
+#scan .twins{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#scan .twins>div{min-width:0}
+#scan h3{font-size:17px;margin:9px 0}
+#scan svg{width:100%;display:block;margin:0 auto;font:15px ui-monospace,monospace;max-width:500px}
+#scan .params{margin:20px 0;gap:14px 22px}
+#scan .params input{height:36px}
+#scan .row-buttons{display:flex;gap:8px;flex-wrap:wrap}
+#scan #intersection .params{grid-template-columns:1fr}
+#scan .modes{display:flex;flex-wrap:wrap;gap:12px 18px}
+#scan select{font:inherit;max-width:100%;min-height:42px;border:1px solid #829baa;background:#f5fafc;color:#0d3449;padding:6px 9px;border-radius:5px}
+#scan .modes label{display:flex;flex-direction:column;font-size:15px;gap:6px}
+#scan button{min-height:42px}
+#scan .stats strong{font-size:18px}
+#scan .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;overflow-wrap:anywhere}
+#scan .presets{margin:0 0 16px}
+#scan p,#scan figcaption,#scan summary{font-size:15px;line-height:1.5;margin:9px 0}
+#scan details{background:#18354b;color:white;padding:12px}
+#scan table{table-layout:fixed;font:14px/1.45 system-ui;font-variant-numeric:tabular-nums;margin:12px 0}
+#scan td,#scan th{padding:6px 2px;text-align:right;background:transparent;border-color:#678292;overflow-wrap:anywhere}
+#scan .key{border-left:3px solid #ff995d;padding:3px 12px;background:#1a384e}
+#scan :focus-visible{outline:3px solid #ffb66e;outline-offset:3px}
+#scan button[aria-pressed=true]{background:#c6edff;color:#12283e}
+.run a{display:inline-flex;min-height:42px;align-items:center;margin-right:1em}
+#trials td,#trials th{font-size:15px;padding:10px 6px}
+@media(max-width:720px){
+ #scan .twins,#scan .params{grid-template-columns:1fr}
+ #scan .modes label{flex:1 1 130px}
+ #scan .stats strong{font-size:15px}
+ #scan .stats{font-size:13px}
+ #scan .params{gap:8px}
+ #scan{padding:12px;margin-inline:-4px}
+ #scan .reading{font-size:14px}
+ #scan .presets button{font-size:14px}
+ #scan table{font-size:13px}
+ #trials td,#trials th{font-size:14px}
+}
+@media print{#scan .modes,.run{display:none}#scan .twins{grid-template-columns:1fr 1fr}#scan .twins svg{max-height:48mm}}
+</style></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="index.html#extensions">← Optional investigations</a>
+<p class="num">Camera geometry &amp; motion · After 01–02</p>
+<h1>When was this pixel measured?</h1>
+<p>A robot moves past a calibration board. In one image a stationary dot appears five pixels left of its surveyed position. Could a detector that exposes its rows in sequence explain the whole discrepancy?</p>
+<div class="toc"><a href="#scan">Try the scan</a><a href="#geometry">Solve for time</a><a href="#fit">Fit the clock</a><a href="#lab">Run the lab</a><a href="#cases">Unknown clocks</a><a href="#report">Report</a></div>
+<p><b>Before starting</b> · Use the pinhole model from <a href="01.html#theory">lesson 01</a> and the sign convention for static flow from <a href="02.html#theory">lesson 02</a>. You should be able to fit a line with an intercept. By the end, you will predict the row that captures a point, test whether a calibration is identifiable and separate horizontal object motion from a timing offset.</p>
+<h2>A moving camera and a row clock</h2>
+<p>The reference image is an independent survey at t = 0. All targets lie at depth 2 m. Camera velocities are given in a fixed world basis with +X right and +Y down. The camera translates without rotating. Only the orange query may move in the world. Its initial column is 420 px.</p>
+<figure class="bench" id="scan">
+<div id="live" hidden>
+<div class="presets" aria-label="Experiment presets">
+<button type="button">Static dot</button><button type="button">Moving dot</button><button type="button">Reverse scan</button><button type="button">Narrow board</button><button type="button">One row</button><button type="button">Zero delay</button></div>
+<div class="twins">
+<div><h3>01 · Image plane</h3><svg id="grid" viewBox="0 0 340 284" role="img" aria-label="Dashed survey grid, measured control points and the projected query. Numerical coordinates follow the diagrams."></svg></div>
+<div><h3>02 · Delay by row</h3><svg id="timing" viewBox="0 0 340 284" role="img" aria-label="Measured row increases downwards. Horizontal position is delay in milliseconds. The dashed line is the simulator clock, the solid line is the fit."></svg></div>
+</div>
+<p>Dashed lines show the survey or supplied timing. Blue circles are static controls, the orange diamond is the query and mint lines show the projected board or estimated clock. Open the row intersection below the controls to test the timing equation. The orange dashed guide marks the observed query row. On the right, the diamond marks the true delay and a mint tick marks the fit. The white cross on the left marks the reference position. Repeated marks may overlap.</p>
+<div class="stats"><div>Fitted delay<strong id="delay"></strong></div><div>Raw change<strong id="shift"></strong></div><div>Residual X<strong id="residual"></strong></div></div>
+<p id="reading" role="status"></p>
+<p class="key" id="condition"></p>
+<div class="params">
+<label for="readout">Signed readout <span class="reading"></span><input type="range" min="-40" max="40" step="2" value="24" id="readout"></label>
+<label for="offset">Center delay <span class="reading"></span><input type="range" min="-8" max="8" step="1" value="2" id="offset"></label>
+<label for="cx">Camera X velocity <span class="reading"></span><input type="range" min="-4" max="4" step=".5" value="2" id="cx"></label>
+<label for="cy">Camera Y velocity <span class="reading"></span><input type="range" min="-6" max="6" step=".5" value="-4" id="cy"></label>
+<label for="speed">Query X velocity <span class="reading"></span><input type="range" min="-3" max="3" step=".5" value="0" id="speed"></label>
+<label for="row">Reference row <span class="reading"></span><input type="range" min="60" max="420" step="10" value="390" id="row"></label></div>
+<div class="modes"><label>Control rows<select id="layout"><option value="spread">Wide spread</option><option value="band">Central band</option><option value="single">One row</option></select></label>
+<label>Measurement step<select id="pitch"><option value="0">Continuous</option><option value="0.25">0.25 px</option><option value="1">1 px</option></select></label></div>
+<details id="intersection"><summary>Trace the row that meets the moving dot</summary>
+<p>Try a row number. The sensor reads it at a known time. At that instant, where would the point project? The dashed diagonal is the chosen row itself. The mint line gives the point’s row at the corresponding time. They must agree for capture.</p>
+<div class="twins">
+<div><svg id="cross" viewBox="0 0 340 300" role="img" aria-label="Candidate detector row increases to the right. Projected image row increases downward. The crossing of the projected row with the diagonal gives the continuous capture row."></svg></div>
+<div><p class="key" id="meeting"></p>
+<p id="mismatch" role="status"></p>
+<div class="params"><label for="candidate">Candidate row <span class="reading"></span><input type="range" id="candidate" min="0" max="480" step="1" value="390"></label></div>
+<div class="row-buttons"><button id="reference" type="button">Try original row</button><button id="nearest" type="button">Nearest integer row</button></div>
+</div></div>
+<p>The diamond marks the continuous solution before rounding. At any trial row r, projected row minus trial row equals D times (capture row − r). A nonzero gap at the nearest integer is possible. The continuous model has no finite integration window.</p>
+</details>
+<details id="measurements"><summary>Measured coordinates and timing pairs</summary>
+<p id="query"></p>
+<p>For each reference row, the three control columns have the same shift in this model. The table shows the center control at u₀ = 320 px. The fit uses all marks. Dashes indicate unavailable quantities.</p>
+<table><thead><tr><th scope="col">v₀ px</th><th scope="col">u px</th><th scope="col">v px</th><th scope="col">Delay ms</th><th scope="col">Fit ms</th></tr></thead><tbody id="ticks"></tbody></table>
+<p id="rms"></p></details></div>
+<noscript><p>At the default setting, a board with rows at 60, 150, 240, 330 and 420 px spans the image. Lower rows are captured later. A static point starting at (420, 390) is recorded at (415, 400). It moves 5 px left and 10 px down because the camera moves during the 10 ms delay. A fit to the controls gives a 2 ms center delay and 24 ms signed readout. The horizontal residual becomes zero. Use the script below to compare more cases.</p></noscript>
+<figcaption>The 641 × 481 sensor has pixel centers from 0 to 640 and 0 to 480. Delays are relative to the survey. Negative times are earlier exposures. Positions are snapped to the chosen grid after finding the continuous intersection. Each row has an infinitesimal exposure. Motion blur and lens distortion are excluded.</figcaption>
+</figure>
+<h2 id="geometry">1. Find the row that actually saw the dot</h2>
+<p>A global shutter samples all rows at the same time. Under a linear rolling shutter each row samples at its own time. Define δ as the delay at row 240 and R as the delay at row 480 minus that at row 0, both in ms. The sensor spans 480 intervals. With R positive the bottom row is last.</p>
+<pre>q(v) = (v − 240) / 480
+t(v) = δ + R q(v)</pre>
+<p>At optical depth Z and focal length f, velocities U and V of a material point relative to the camera give image rates a = fU/(1000Z) and b = fV/(1000Z) in px/ms. For static controls, U and V are the negatives of camera velocity. For the query, add its horizontal world velocity to U. Depth stays fixed, so the trajectories are linear.</p>
+<pre>u(t) = u₀ + a t
+v(t) = v₀ + b t</pre>
+<p>Evaluating the clock at v₀ assumes that the spot stays on its original row. A moving spot can meet a different row. Substitute v(t) into t(v), collect the terms in t and check the resulting denominator.</p>
+<pre>t [1 − R b / 480] = δ + R (v₀ − 240) / 480
+D = 1 − R b / 480
+t = [δ + R q(v₀)] / D</pre>
+<p>If D vanishes, a nonzero right-hand side gives no intersection. With both sides zero the point follows the scan, so the equation alone cannot select one time. The controls here keep D ≥ 0.875. A unique intersection must also fall on the sensor.</p>
+<h3>Work one row by hand</h3>
+<p>Set f = 500 px and Z = 2 m. A static spot seen by a camera moving at (+2, −4) m/s has (a, b) = (−0.5, +1) px/ms. For v₀ = 390, R = 24 and δ = 2, the numerator is 9.5 ms. D = 0.95, giving a 10 ms exposure delay and image position (415, 400). Substituting the observed row 400 returns exactly 10 ms. Using 9.5 ms would leave a false −0.25 px horizontal residual even with exact calibration.</p>
+<h2 id="fit">2. Infer the clock from static controls</h2>
+<p>For control i, project its measured displacement onto its known image velocity. The least-squares delay minimizes (Δu − at)² + (Δv − bt)². Differentiating gives a scalar equation in t.</p>
+<pre>tᵢ = (a Δuᵢ + b Δvᵢ) / (a² + b²)
+qᵢ = (vᵢ − 240) / 480</pre>
+<p>A stationary camera gives no timing signal on a static board. Otherwise fit tᵢ ≈ δ + R qᵢ. Center both vectors to remove δ from the slope equation. Bars indicate sample means.</p>
+<pre>R̂ = Σ(qᵢ − q̄)(tᵢ − t̄) / Σ(qᵢ − q̄)²
+δ̂ = t̄ − R̂ q̄</pre>
+<p>One row gives a single linear constraint even with many columns. A narrow spread is more subtle. Rounding makes both q and t noisy because both use v. This two-stage estimate can be biased. A low fit residual at the controls does not validate the clock far away from them. The repeated columns share a deterministic rounding pattern here.</p>
+<h2>3. Keep the query out of the fit</h2>
+<p>Evaluate the fitted clock at the observed query row. Undo only the projected camera displacement. The remaining change estimates how far the material moved since its independently known reference position.</p>
+<pre>t̂ = δ̂ + R̂ q(v)
+rₓ = (u − u₀) + f Cₓ t̂ / (1000 Z)
+V̂ₓ = 1000 Z rₓ / (f t̂)</pre>
+<p>Cₓ is the horizontal camera velocity. The query’s horizontal velocity is identifiable here only with a known starting position, correct depth, a valid clock and a nonzero time interval. At a zero estimated delay, report the velocity as unavailable. Near zero even a small localization error can dominate division by time.</p>
+<details><summary>Prediction check · Reverse the scan</summary>
+<p>Keep δ = 2 ms but set R = −24 ms. The numerator becomes −5.5 ms and D becomes 1.05. The query is measured about 5.238 ms before the reference and appears 2.619 px to the right. A timestamp earlier than the reference reverses the displacement of a static point under constant camera velocity.</p></details>
+<h2 id="lab">4. Calibrate a synthetic sensor</h2>
+<p class="run"><a href="labs/scan.py" download>Python starter</a><a href="labs/scan.ipynb" download>Jupyter notebook</a></p>
+<p>Use Python 3.9 or newer. The first three commands run without edits. The third creates a new CSV of nominal and observed coordinates. It deliberately excludes true capture times and object velocities. Record the simulator settings separately.</p>
+<pre>python3 scan.py --test
+python3 scan.py --speed 1.5
+python3 scan.py --layout band --pitch 1 --export board.csv</pre>
+<p>Complete <code>solve_clock(samples)</code>. Accept a one-pass iterable of finite (normalized row, delay in ms) pairs. Return (offset, signed span). Reject non-finite inputs with ValueError. Return None for fewer than two readings or a centered row sum of squares no larger than 10⁻¹². Do not round estimates before prediction. Run the checks, then use your fitted clock.</p>
+<pre>python3 scan.py --grade
+python3 scan.py --fit
+python3 scan.py --fit --readout -24
+python3 scan.py --fit --layout band --pitch 1
+python3 scan.py --fit --layout single
+python3 scan.py --fit --cx 0 --cy 0</pre>
+<table id="trials"><thead><tr><th>Case</th><th>What to verify</th></tr></thead><tbody>
+<tr><td>Default</td><td>15 timing pairs, 2 ms offset, 24 ms readout and 0 px corrected horizontal residual.</td></tr>
+<tr><td>Moving dot</td><td>At 1.5 m/s, predict +3.75 px residual and recover the sign of the velocity.</td></tr>
+<tr><td>Reverse scan</td><td>Verify the sign of the delay independently of the sign of R.</td></tr>
+<tr><td>Central band</td><td>Compare the control RMS to the error in delay at the query. Explain the difference using rounding.</td></tr>
+<tr><td>One row or no camera motion</td><td>Explain two distinct causes of an unavailable fit. Distinguish these from a successful fit with R = 0.</td></tr>
+</tbody></table>
+<h2 id="cases">5. Test six unknown clocks</h2>
+<p>Open the <a download href="labs/scan-trials.csv">measurement table (CSV)</a> or use the identical observations embedded in the starter and notebook. Cases A–F use the same 500 px focal length and 2 m optical depth. Camera velocities and the measurement step are supplied. Readout, center delay and horizontal query velocity are withheld. The simulator flags do not change these records.</p>
+<pre>python3 scan.py --case all
+# After completing solve_clock
+python3 scan.py --case all --fit</pre>
+<ol><li>Fit only the rows labeled <code>control</code>. Preserve each case as a separate experiment. A case with too little row variation gets no fit.</li>
+<li>Use the two independent static <code>probe</code> rows as a check. For each, evaluate the fitted delay at its observed row. Subtract the predicted displacement (a t̂, b t̂) from its measured displacement. Compute the Euclidean length of the remaining vector in pixels.</li>
+<li>Reject a clock if either probe residual exceeds 0.75 px. Otherwise withhold query velocity when |t̂| &lt; 1 ms. Report a velocity only when both checks pass. These are classroom thresholds. Treat values within 10⁻⁹ of a boundary as equal.</li>
+<li>Write a row for each case giving control RMS in ms, maximum probe error in px, candidate velocity, decision and one reason. A missing fit, failed validation and a short elapsed time are different outcomes.</li></ol>
+<details><summary>Further challenge · How precise is a passing estimate?</summary>
+<p>In case F, assume for this calculation that the fitted time and survey are exact. A coordinate rounded to a 1 px grid can differ from its continuous value by up to 0.5 px. Convert that bound to m/s by multiplying by 1000 Z/(f |t̂|). Report a conservative interval for the query velocity. Explain why a small probe error cannot remove the rounding uncertainty at the query.</p>
+<p>Repeat with a hypothetical timing interval of 3.75–4.25 ms. Would a zero-crossing interval for the delay still allow a bounded speed estimate from this formula? Identify the extra independent measurement you would seek.</p></details>
+<h2 id="report">6. Write a calibration decision</h2>
+<p>Submit a table for the five simulation checks and a decision for each unknown clock, a diagram showing the image row and time of one query, a command another student can reproduce and one test of a failure mode. Recommend a control layout. State which observation would change your recommendation. Keep the held-out dot out of the clock estimate.</p>
+<p><b>Optional rubric · 10 points</b> · Time equation and units (2), implementation with rank checks (3), query prediction and signed residual (2), control design and failure analysis (2), reproducibility (1). These points are for self-study.</p>
+<h3>Connection to the literature</h3>
+<p><a href="https://arxiv.org/abs/cs/0503076">Meingast, Geyer and Sastry, Geometric Models of Rolling-Shutter Cameras</a>, equation (3) and §2.1, derive the scanline constraint and examine fronto-parallel motion. Identify the projected vertical coordinate and moving scanline in their equation. Translate their timing origin and scan direction to the center-row convention used here. This original exercise assumes known translations, known reference pixels and one depth plane. Real sensor timing and camera poses require independent validation.</p>
+<div class="toc"><a href="01.html#study">Calibration study</a><a href="02.html#study">Motion study</a><a href="reproject.html">Two-plane experiment</a><a href="index.html#extensions">All investigations</a></div>
+</article></main>
+<footer>4D Vision for Robotics · Independent learning materials</footer>
+<script src="scan.js"></script></body></html>

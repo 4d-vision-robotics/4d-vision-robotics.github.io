@@ -1,0 +1,295 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which query owns the measurement? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#carry button[aria-pressed=true]{background:#92ebd6;color:#112638}
+#carry [hidden],#match-lab [hidden]{display:none}
+#match-lab {line-height:1.52}
+#match-lab h3{font-size:18px;margin:15px 0 5px}
+#match-lab p{font-size:16px;color:#d4e2ef;margin:12px 0}
+#match-lab .paired{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+#match-lab .flags{margin:16px 0 20px}
+#match-lab .flags label{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer;min-height:40px}
+#match-lab .flags input{flex:none;min-width:20px;width:20px;height:20px;margin:0}
+#match-lab .flags input:focus-visible{outline:3px solid #ffe694;outline-offset:3px}
+#match-lab svg{font:14px system-ui;max-width:440px}
+#match-lab .plots{border-block:1px solid #3e5d71;margin:16px 0 22px}
+#match-lab .points{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px}
+#match-lab .points ul{padding:0;list-style:none;margin:6px 0 10px}
+#match-lab .points li{font:15px/1.6 ui-monospace,monospace;margin:2px 0}
+#match-lab .points b{color:#88f1d4}
+#match-lab button[aria-pressed=true]{background:#92ebd6;color:#112638}
+#match-lab details{background:#193149;padding:14px 18px}
+#match-lab summary{font-size:16px}
+#match-lab table{font-size:15px;margin:12px 0 18px}
+#match-lab :is(th,td){border-color:#537185;padding:8px 5px;text-align:center}
+#match-lab th{background:transparent}
+#match-lab caption{text-align:left;font-weight:650;margin:10px 0}
+#match-lab .grid{table-layout:fixed}
+#match-lab .grid td{padding:4px 3px;color:#bdcfde}
+#match-lab .grid th:first-child{width:42px}
+#match-lab .grid button{width:100%;font:600 15px system-ui;min-height:45px;padding:6px 2px}
+#match-lab #feedback{color:#f8d09f;min-height:2em;font-size:16px}
+#match-lab .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+#match-lab #inspect{background:#ffb67e;color:#18293b;border-color:#ffb67e}
+#match-lab .ribbon{table-layout:fixed;border-spacing:3px;border-collapse:separate}
+#match-lab .ribbon :is(td,th){padding:5px 0;border:0}
+#match-lab .ribbon td{font:600 15px ui-monospace,monospace;border-radius:3px}
+#match-lab .correct{background:#205b59;color:#e9fff8}
+#match-lab .wrong{background:#88452a;color:#fff7de}
+#match-lab .skipped{background:#304963;color:#f0f6ff}
+#match-lab .selected{outline:2px solid white;outline-offset:-2px}
+#match-lab .divider{border-top:1px solid #496074;margin-top:18px;padding-top:18px}
+@media(max-width:680px){
+ #match-lab .paired{grid-template-columns:1fr;gap:6px}
+ #match-lab .flags{gap:1px}
+ #match-lab .presets{display:grid;grid-template-columns:1fr 1fr}
+ #match-lab .points li{font:13px/1.5 system-ui}
+ #match-lab .points h3{font-size:15px}
+ #match-lab .stats{grid-template-columns:1fr}
+ #match-lab .stats>div{display:flex;justify-content:space-between;align-items:baseline}
+ #match-lab .stats strong{font-size:15px}
+ #match-lab details{padding:12px 9px}
+ #match-lab :is(th,td){font-size:13px;padding:8px 2px}
+ #match-lab .grid td{padding:4px 2px}
+ #match-lab .grid th:first-child{width:27px}
+ #match-lab .grid button{font-size:13px}
+ #match-lab .ribbon{border-spacing:2px}
+ #match-lab .ribbon td{font-size:13px}
+}
+@media print{article #match-lab{break-inside:auto}#match-lab .flags,#match-lab .actions{display:none}#match-lab .grid button{display:block}#match-lab table,#match-lab svg{break-inside:avoid}}
+#belief{margin-top:3em}
+#mass-panel{padding:20px;margin:18px 0;background:#e9f2f2;color:#143544;border:1px solid #c9dada;border-radius:12px}
+#mass-presets{display:flex;flex-wrap:wrap;gap:6px}
+#mass-presets button,#mass-event{background:#fff;font:600 14px system-ui;min-height:42px;border:1px solid #648490;border-radius:6px;color:#123a58;padding:6px 10px;cursor:pointer}
+#mass-presets button:hover{background:#d5e6ea}
+#mass-panel .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(272px,100%),1fr));gap:10px;margin:18px 0 4px}
+#mass-panel label{color:#143544;font:15px system-ui}
+#mass-panel input[type=range]{display:block;width:100%;margin:4px 0 0;min-height:36px;accent-color:#0b6063}
+#mass-panel .mass-given{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+#mass-panel .reading{float:right;color:#913905;font-weight:700}
+.mass-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}
+.mass-figures figure{margin:0;background:#fff;border:1px solid #bdd1d3;border-radius:8px;overflow:hidden}
+.mass-figures svg{width:100%;max-width:380px;display:block;margin:auto}
+.mass-figures figcaption{padding:8px 12px 14px;font-size:14px;line-height:1.45;color:#123955}
+.mass-decisions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:10px;margin:14px 0}
+.mass-decisions p{padding:10px;background:#d1e6e8;font-size:15px;margin:0}
+.mass-decisions b{display:block;font-size:16px}
+#mass-status{padding:10px 14px;border-left:3px solid #a24000;background:#fff9f0}
+#mass-panel table{font-variant-numeric:tabular-nums;background:white;font-size:15px}
+#mass-panel th,#mass-panel td{padding:6px;text-align:right}
+#mass-panel th:first-child{text-align:left}
+#mass-panel caption{font-weight:600;text-align:left;margin-bottom:6px}
+.mass-scroll{overflow:auto}
+#mass-log table{min-width:0}
+#mass-log .in-event>*{background:#c9e8dd;color:#153c40}
+#mass-log{background:#f8fbfb;color:#173c4a}
+@media(max-width:540px){#mass-panel{padding:10px;margin-inline:-6px}#mass-panel table{font-size:13px}#mass-panel th,#mass-panel td{padding:6px 3px}#mass-log{padding:9px}}
+@media print{#mass-presets,#mass-panel .params,#mass-panel .mass-given{display:none}.mass-figures,#mass-panel table{break-inside:avoid}.mass-figures svg{max-height:200pt}#belief{break-before:page}}
+</style></head><body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header><main id="main"><article>
+<a href="03.html#theory">← Tracking the same point over time</a>
+<p class="num">Lesson 03 · Multi-target association</p>
+<h1>Which query owns the measurement?</h1>
+<p>Three marks move through a robot’s work area. At a crossing, the cheapest update for two tracks is the same detection. If the robot needs a separate position for each mark, who should get it? When should the robot decline an update?</p>
+<div class="toc"><a href="#match-lab">Try the assignment</a><a href="#model">Measurement model</a><a href="#solver">Exact solver</a><a href="#audit">Evaluate the clip</a><a href="#feedback-lab">One-step feedback</a><a href="#code">Python lab</a><a href="#reading">Readings</a><a href="#belief">Uncertain identities</a></div>
+<p><strong>Before starting.</strong> Review the single-query tracker in lesson 03. You will need squared distance, tuples and basic recursion. Learn to construct a cost matrix with prohibited edges, count tied optimal matches and diagnose cases where a better score hides an identity error.</p>
+<h2>1. Solve one frame by hand</h2>
+<p>Start at frame 5. Each query has a predicted position and a reference tag. Each numbered column represents one anonymous detection. Choose a number in each row of the matrix below. A column can serve only one query, but any number of queries can skip. You can change your mind without changing the scene.</p>
+<p class="aside"><strong>Prediction.</strong> A can take column 1 for 4 or column 0 for 64. Before choosing the cheaper one, check what B would have to pay. Can you keep the third query unchanged?</p>
+<figure id="match-lab" class="bench">
+<noscript><p>At frame 5 the rows of the cost matrix are [64, 4, ×], [324, 64, ×] and [×, ×, 64]. Skipping costs 625 per query. Write a path with one column per row. Compare independent picks (1, 1, 2), greedy picks (1, 0, 2) and joint picks (0, 1, 2). Their sums are 132, 392 and 192 mm². Only the latter two are legal. The worked examples below and Python commands cover the other settings.</p></noscript>
+<div id="enabled" hidden>
+<div class="bench-head"><strong>The crossing · Frame <span id="instant"></span> of 0–10</strong></div>
+<div class="presets"><button>Shared column</button><button>Reverse greedy</button><button>Two optima</button><button>Misleading tag</button><button>Occlusion</button><button>Cheap skips</button></div>
+<div class="params">
+<label>Frame <span class="reading" aria-hidden="true"></span><input type="range" min="0" max="10" value="5" id="frame"></label>
+<label>Depth offset <span class="reading" aria-hidden="true"></span><input type="range" min="-20" max="20" value="-8" id="bias"></label>
+<label>Distance gate <span class="reading" aria-hidden="true"></span><input id="gate" type="range" min="0" max="60" value="45"></label>
+<label>Cost per skip <span class="reading" aria-hidden="true"></span><input type="range" min="0" max="900" step="5" value="625" id="miss"></label>
+<label>Tag mismatch <span class="reading" aria-hidden="true"></span><input id="penalty" type="range" min="0" max="400" value="0"></label>
+</div>
+<div class="paired flags">
+<label><input type="checkbox" id="hide">Hide B in frames 4–6</label>
+<label><input type="checkbox" id="clutter">Add clutter in frames 4–6</label>
+<label><input type="checkbox" id="flip">Swap tags a and b in frames 4–6</label>
+<label><input type="checkbox" id="reverse">Reverse the greedy order</label>
+</div>
+<p>Changing a setting returns your picks to independent nearest choices under the current costs. The reference forecasts stay fixed. No edits are saved.</p>
+<div class="points"><div><h3>Queries · (X, Z) mm</h3><ul id="queries"></ul></div><div><h3>Columns · (X, Z) mm</h3><ul id="detections"></ul></div></div>
+<div class="paired plots"><svg id="plane" role="img" viewBox="0 0 348 277"></svg><svg id="links" role="img" viewBox="0 0 344 277"></svg></div>
+<p>Squares are forecasts, dots are detections. Dashed horizontal lines trace the predicted paths. The world axes have different scales. The link diagram shows your choices. Dashed links to a shared column violate exclusivity. The tag ? supplies no evidence.</p>
+<h3>Pick one option per query</h3>
+<p>Entries are squared millimeters, including a tag penalty where applicable. × marks an edge outside the gate. Use Tab and Space or select a cell directly.</p>
+<table class="grid" aria-label="Your assignment cost matrix" id="grid"></table>
+<div class="stats" aria-live="polite" aria-atomic="true"><div>A · B · C<strong id="your-path"></strong></div><div>Sum<strong id="your-cost"></strong></div><div>Constraint<strong id="your-status"></strong></div></div>
+<div class="actions"><button id="inspect">Check my path</button><button id="revert">Independent picks</button><button id="clear">Skip all</button></div>
+<p role="status" id="feedback"></p>
+<details id="solutions"><summary>Compare the three policies</summary>
+<p>Greedy order <b id="order"></b>. Paths are always printed in A, B, C order. The dash means skip. A sum with a repeated column violates the assignment constraint.</p>
+<table><thead><tr><th>Rule</th><th>A · B · C</th><th>Sum</th><th>Extra uses</th></tr></thead><tbody id="frame-rows"></tbody></table>
+<p>Number of minimum-cost legal paths · <strong id="joint-count"></strong></p>
+</details>
+<details id="clip"><summary>Reveal identities and score all 11 frames</summary>
+<p id="truth"></p>
+<p>Read across one query. A letter is the identity actually reached. An asterisk means clutter and a dash means no answer. Outlined cells mark the current frame. A wrong letter on row A, for example B, means the measurement belongs to another mark.</p>
+<div id="ribbons"></div>
+<table><caption>Counts over 33 query frames</caption><thead><tr><th>Event</th><th>Independent</th><th>Greedy</th><th>Joint</th></tr></thead><tbody id="results"></tbody></table>
+<p>Wrong includes all reported assignments that failed to reach the query’s identity. Clutter calls are a subset of wrong. A repeated column can also be clutter. These counts overlap.</p>
+</details>
+</div>
+<figcaption>All matchers see the same forecasts. The timeline evaluates each frame independently. Reassigning a detection does not change a later prediction. Labels used for scoring are withheld from the solvers.</figcaption>
+</figure>
+<h2 id="model">2. Build the observation model</h2>
+<p>The marks lie at the same Y. Work in a fixed X–Z slice of the world, in millimeters. Frame k runs from 0 to 10. The three forecasts are also the true noiseless paths in this experiment. This isolates the matching error. An ordinary tracker would have to estimate the paths.</p>
+<pre><code>query     X          Z      reference tag
+  A     20(k−5)    2000          a
+  B     20(5−k)    2010          b
+  C     10 + 5k    2070          c</code></pre>
+<p>The instrument adds a common depth offset d to every position. We sort measured pairs by X, breaking ties by Z. Column 0 means leftmost at this instant. It can belong to a different mark at the next instant. The simulator records the physical identity of each column. The matcher sees only the measured position and a fallible tag.</p>
+<p>Frames 4, 5 and 6 can contain three disturbances. The tags of A and B can be exchanged, B can disappear, and a spurious measurement at (0, 2011 + d) can enter with unknown tag ?. When both B and the false measurement are present at the crossing their depths differ by just 1 mm. Use the coordinate list to distinguish overlapping dots.</p>
+<h3>First decide what is possible</h3>
+<p>Let r² be (X<sub>i</sub> − X′<sub>j</sub>)² + (Z<sub>i</sub> − Z′<sub>j</sub>)². If r² &gt; G², remove the edge. Otherwise use cost c<sub>ij</sub> = r² + w · I[known tag disagrees]. A gate G of 45 mm includes its boundary. The penalty w is in mm² and applies only after gating. An unknown tag contributes zero, which can give a false detection an advantage.</p>
+<h3>Then decide what is worth paying for</h3>
+<p>Each query may skip for M mm². An unused detection costs nothing. With d = −8 mm, G = 45 mm, M = 625 mm² and w = 0, frame 5 has Z measurements 1992, 2002 and 2062. The first two have X = 0. C has X = 35. For A, the second measurement is only 2 mm away. For B the first one is 18 mm away.</p>
+<pre><code>        0      1      2    skip
+A      64      4      ×     625
+B     324     64      ×     625
+C       ×      ×     64     625</code></pre>
+<p>Independent choices (1, 1, 2) cost 132 but spend the same observation twice. Greedy A first gives (1, 0, 2), costing 392. Giving A its second choice costs 60 extra but saves B 260. The minimum legal cost is 192. Greedy C first, followed by B then A, happens to find it. Greedy breaks ties by preferring a skip, then the smallest available column.</p>
+<details><summary>Does a common depth offset change the best full permutation?</summary>
+<p>Hold the measurements and tags fixed before adding d. For a complete one-to-one permutation π of n columns, expand the depth terms. The change in total cost is n d² + 2d Σ<sub>i</sub>(Z′<sub>π(i)</sub> − Z<sub>i</sub>), where Z′ denotes the original depth. Every permutation spends every column, so the sum is constant. In this clean clip it vanishes. If the same full permutations remain feasible, their ranking is unchanged. A gate may remove a permutation. Skips or a choice among surplus detections allow different subsets, and the constant argument no longer applies in general.</p></details>
+<h2 id="solver">3. Derive an exact partial assignment</h2>
+<p>Set x<sub>ij</sub> = 1 for a selected edge and s<sub>i</sub> = 1 for a skipped row. All variables are binary. Omit prohibited edges.</p>
+<pre><code>minimize  Σᵢⱼ cᵢⱼ xᵢⱼ + M Σᵢ sᵢ
+subject to
+  Σⱼ xᵢⱼ + sᵢ = 1   for each query i
+  Σᵢ xᵢⱼ ≤ 1        for each detection j</code></pre>
+<p>Process rows in order. Two different prefixes that reach row i with the same set S of used columns have exactly the same choices left. Define F(i,S) as the minimum remaining cost. The terminal value F(n,S) is zero. Compare a skip, M + F(i+1,S), to c<sub>ij</sub> + F(i+1,S ∪ {j}) for each allowed j outside S. These cases are exhaustive and disjoint because the first action differs.</p>
+<p>Keep the number of optimal suffixes and the first optimal path in lexicographic order. At the terminal state there is one empty path. When several actions attain the minimum, add their counts. Prepend the current action to each surviving suffix and retain the lexicographically smallest tuple. Encode a skip as −1, so it wins an exact tie with a measurement.</p>
+<p>For n rows and m columns there are at most (n+1)2<sup>m</sup> states and O(n(m+1)2<sup>m</sup>) transitions. Storing and comparing entire path tuples adds overhead. This teaching solver is suitable for small cases. For larger problems that only need a minimum, a rectangular linear assignment solver can use one private dummy column per query at cost M. Forbid every other row from using that dummy.</p>
+<details><summary>Why keep skip columns private?</summary><p>If both rows defer and there are two interchangeable dummies, swapping the dummies gives the same physical answer twice. The minimum cost survives but the number of distinct decisions is inflated. Conversely, a single shared dummy permits at most one skip.</p></details>
+<h2 id="audit">4. Audit the 11-frame clip</h2>
+<p>Select <strong>Two optima</strong>. At frame 5 the correct assignment pays 192 + 2w because both tags are wrong. Swapping A and B pays 392. With w = 100 they tie. Try entering each path and checking it. At w = 101 the wrong assignment wins outright. The clip now has 31 correct and 2 wrong answers. A unique minimum only tells you that the chosen costs prefer one path.</p>
+<p>Open the timeline. There are 3 × 11 = 33 query frames. With B hidden, 30 are visible. Count any non-skip as answered. Count a correct physical label as correct, and any other answer as wrong. The extra-use count is the number of assigned real columns with repetitions minus the number of distinct assigned columns, summed across frames. A clutter answer is also wrong. These per-frame errors do not measure identity switches between adjacent frames.</p>
+<p>Under <strong>Occlusion</strong>, the joint policy answers all 33, correctly reaches 30 and spends three calls on clutter. For <strong>Cheap skips</strong>, M drops to 25. At frame 5, A can take the clutter at Z = 2003 for 9 and B and C can skip for 50 total. This is the only answer in the entire clip, and it is wrong. Report both correct / visible and correct / answered. If a denominator vanishes, mark the rate undefined.</p>
+<details><summary>Can you reduce the false calls by changing only M?</summary><p>At frame 5 with B hidden, the false point is closer to A than A’s own measurement. A cheap skip can therefore remove the true edge from consideration before it removes the false one. Try setting M to zero. Every row now skips by tie convention. Ask what additional evidence could distinguish an unknown tag from a reliable return.</p></details>
+<h3 id="feedback-lab">What if a false measurement changes the next forecast?</h3>
+<p>Run this separate two-frame experiment. At frame 5, fix d = −8 mm, G = 45 mm, M = 625 mm² and w = 0. Hide B and add clutter. The joint solver updates B from (0, 2010) to the false return (0, 2003). At frame 6 keep the same sensor and occlusion, change the skip price and choose how much of the previous measurement residual to carry forward.</p>
+<pre><code>innovation = assigned position₅ − forecast₅
+prediction₆ = forecast₆ + α × innovation
+0 ≤ α ≤ 1</code></pre>
+<p>The update applies to all three marks. B predicts (−20, 2010 − 7α). The false point is still at (0, 2003). Its cost to B is 20² + 7²(1 − α)². A and C can take their own observations for at most 64 each. Under the skip prices below, no other match competes with this pair. B can take the false return or skip. Predict the first whole percentage at which the wrong measurement wins again.</p>
+<figure class="bench" id="carry">
+<div hidden id="carry-live">
+<div class="bench-head"><strong>Frame 6 · Will the false update repeat?</strong></div>
+<div class="presets"><button>No feedback</button><button>Exact tie</button><button>Just across</button><button>Full feedback</button></div>
+<div class="params">
+<label>Gain α <span class="reading" aria-hidden="true"></span><input id="gain" type="range" min="0" max="100" value="0"></label>
+<label>Skip price <span class="reading" aria-hidden="true"></span><input id="price" type="range" min="380" max="470" value="425"></label>
+</div>
+<svg id="cost-plot" viewBox="0 0 370 235" role="img"></svg>
+<p id="consequence" class="status" role="status"></p>
+<p class="status" id="boundary"></p>
+</div>
+<noscript>At 0%, B skips for 425 instead of accepting the false return at cost 449. At 100% the false return costs 400, so B accepts. The crossover and tie case are derived below.</noscript>
+<figcaption>Solid curve · B’s cost for the false point, falling from 449 to 400 mm². Dashed line · cost of skipping. Lower wins. A tie leaves B unassigned under the fixed path rule.</figcaption>
+</figure>
+<details><summary>Derive the boundary at a skip price of 425 mm²</summary>
+<p>Solve 400 + 49(1 − α)² &lt; 425. Because 1 − α is nonnegative, the inequality reduces to α &gt; 2/7. At 28% the false point costs 425.4016. At 29% it costs 424.7009. If the price is exactly 400, full feedback yields a tie and B skips. If the price exceeds 449, even the uncorrected prediction accepts the false point.</p></details>
+<h2 id="code">5. Implement and challenge the solver</h2>
+<p><a href="labs/association.py" download>Download Python starter</a> · <a href="labs/association.ipynb" download>Download notebook</a></p>
+<p>Run with Python 3.9 or newer from the download directory. These controls use a small exhaustive reference for the joint decision. Each command prints one frame and the totals over all frames for those same settings.</p>
+<pre><code>python3 association.py --test
+python3 association.py --frame 5
+python3 association.py --reverse
+python3 association.py --flip --penalty 100
+python3 association.py --flip --penalty 101
+python3 association.py --hide --clutter
+python3 association.py --hide --clutter --miss 25</code></pre>
+<p>For the separate two-frame experiment, pass an integer gain percentage followed by the frame 6 skip price. The first frame always uses 625. These two inputs override the ordinary clip settings. The program recomputes all three matches using hundredths of a millimeter internally for exact cost comparisons.</p>
+<pre><code>python3 association.py --replay 28 425
+python3 association.py --replay 29 425
+python3 association.py --replay 0 449</code></pre>
+<p>Implement <code>assign(rows, miss)</code> without calling <code>oracle</code>, <code>exhaustive</code> or enumerating all paths. Accept a rectangular, possibly single-pass iterable of row iterables. Each entry is a nonnegative integer cost or <code>None</code> for a forbidden edge. The skip price must be a nonnegative integer. Reject booleans, invalid costs and ragged rows with <code>ValueError</code>. Return a tuple containing the integer minimum, the first optimal tuple of column indices and the integer number of optimal paths. Use −1 for every skip.</p>
+<pre><code>python3 association.py --grade
+python3 association.py --student --flip --penalty 100</code></pre>
+<p>Check the empty table, three rows without detections, a gate exactly at equality, and a 2 × 2 all-zero matrix with free skips. The last one has seven optimal paths. With eight rows and eight columns of zero costs and a skip price of one, expect 40,320. Explain why the latter test is challenging for a naive enumeration.</p>
+<p class="aside"><strong>Optional submission · 10 points.</strong> Submit your solver and tests (4), a proof of the tie count including the empty state (2), a comparison of greedy order and tag corruption with exact costs (2), and a short decision memo about abstention and visibility using two denominators (2). Provide one new skip price, predict the first whole gain percentage that repeats the error, and verify that boundary by replay.</p>
+<h2 id="reading">6. Connect the abstraction to tracking research</h2>
+<p><a href="https://arxiv.org/pdf/1602.00763">Bewley et al., Simple Online and Realtime Tracking, §3.3</a> use predicted bounding boxes, overlap and linear assignment with an overlap threshold. Identify which component of this exercise plays the role of the similarity measurement. Compare filtering an assigned pair after optimization with forbidding an edge beforehand.</p>
+<p><a href="https://arxiv.org/pdf/1703.07402">Wojke et al., Simple Online and Realtime Tracking with a Deep Association Metric, §2.2</a> describe motion gating with a Mahalanobis distance and appearance comparison with cosine distance. Our tags are deliberately crude. Explain how an uncertain prediction could alter the shape of a spatial gate.</p>
+<p><a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Figure 1</a> distinguishes tracking earlier points in a world frame from reconstructing the current scene. Describe what a correct current point cloud could omit about query A. The synthetic forecasts and association costs here are independent teaching devices. They do not reproduce the paper’s inference procedure.</p>
+<section id="belief" aria-labelledby="mass-title">
+<p class="num">Second experiment · Association uncertainty</p>
+<h2 id="mass-title">7. Which identity would you commit to?</h2>
+<p>One system must supply a complete assignment to a simulator. Another earns one point for each correctly predicted query state. Both see the same measurements. Should they return the same assignment?</p>
+<p><strong>Preparation.</strong> You will use conditional probability, expected value and the occupied-column recurrence above. Learn to sum the probabilities of legal assignments, condition on a known identity and choose an action for a stated loss. This example assigns model probabilities by design. A high probability is not evidence of calibration against real tracking outcomes.</p>
+<h3>Reduce the crossing to seven states</h3>
+<p>Retain A and B from frame 5. Their predicted depths are 2000 and 2010 mm. We omit query C and its return. Both remaining detections have X = 0. Their depths are 1992 and 2002 mm. Use squared distance and ignore tags. Every pair here passes the 45 mm gate. A skip, written S, costs M = 100 mm² in this experiment. Real columns are exclusive. Both rows may skip.</p>
+<pre>                 S     0     1
+A              100    64     4
+B              100   324    64</pre>
+<p>For example, (1, S) costs 4 + 100 = 104. The nine possible pairs lose (0, 0) and (1, 1) to exclusivity. Given costs C(h) for the seven remaining paths, assign each a weight and normalize. T is a positive temperature with the same units as cost.</p>
+<pre>w(h) = exp(−(C(h) − Cmin) / T)
+P(h) = w(h) / Σg w(g)</pre>
+<p>Subtracting the minimum adds the same constant to all log weights. It makes the largest weight one and leaves probabilities unchanged. A higher T spreads probability across alternatives. It preserves the ranking by cost. <strong>Predict</strong> which of A’s two real alternatives will have more probability after summing over B.</p>
+<div id="mass-panel" hidden>
+<div id="mass-presets"><button type="button">Crossing</button><button type="button">Lower temperature</button><button type="button">Joint tie</button><button type="button">Conflicting votes</button><button type="button">Expensive skips</button></div>
+<div class="params">
+<label>Column 0 offset <span class="reading" aria-hidden="true" id="mass-left-v"></span><input id="mass-left" type="range" min="-20" max="0" value="-8"></label>
+<label>Column 1 offset <span class="reading" aria-hidden="true" id="mass-right-v"></span><input id="mass-right" type="range" min="0" max="15" value="2"></label>
+<label>Skip cost M <span class="reading" aria-hidden="true" id="mass-miss-v"></span><input id="mass-miss" type="range" min="0" max="625" value="100"></label>
+<label>Temperature T <span class="reading" aria-hidden="true" id="mass-temp-v"></span><input id="mass-temp" type="range" min="10" max="400" value="100"></label>
+</div>
+<p>Offsets are measured from 2000 mm. Both predictions stay fixed. Coincident returns still have distinct column IDs.</p>
+<label class="mass-given">Condition on A choosing <select id="mass-event"><option value="-1">Skip</option><option value="0" selected>Column 0</option><option value="1">Column 1</option></select></label>
+<div class="mass-figures">
+<figure><svg role="img" id="mass-all" viewBox="0 0 328 282" aria-label="Joint assignment probabilities"></svg><figcaption>Pairs list A first. Dots mark every path consistent with the selected event. Sum these probabilities to obtain the marginal for A.</figcaption></figure>
+<figure><svg role="img" id="mass-after" viewBox="0 0 328 282" aria-label="Conditional assignment probabilities"></svg><figcaption>For each choice by B, compare the original probability with the probability after learning A’s choice. Each bar has a full scale of one.</figcaption></figure>
+</div>
+<div class="mass-decisions"><p>Whole path<b id="mass-joint"></b></p><p>Row agreement<b id="mass-row"></b></p><p>Separate votes<b id="mass-free"></b></p></div>
+<p id="mass-status" role="status"></p>
+<p>The three decisions use the original evidence. Conditioning updates the highlighted event and the conditional probabilities. Rounded probabilities need not sum to exactly one.</p>
+<div class="mass-scroll" tabindex="0" role="region" aria-label="Association costs and probabilities"><table><caption>Costs (mm²) and choice probabilities</caption><thead><tr><th scope="col">Query</th><th scope="col">Skip</th><th scope="col">0</th><th scope="col">1</th></tr></thead><tbody id="mass-rows"></tbody></table></div>
+<details id="mass-log"><summary>Inspect all seven paths</summary>
+<div class="mass-scroll" tabindex="0" role="region" aria-label="Seven legal assignment hypotheses"><table><caption>P is the original probability. Score is expected row agreement. In marks the selected event.</caption><thead><tr><th scope="col">(A, B)</th><th scope="col">Cost</th><th scope="col" aria-label="Probability">P</th><th scope="col" aria-label="Expected row agreement">Score</th><th scope="col" aria-label="In event">In</th></tr></thead><tbody id="mass-paths"></tbody></table></div></details>
+<pre id="mass-cmd">python3 association.py --mass</pre>
+</div>
+<h3>Marginalize or condition?</h3>
+<p>At T = 100 mm² the largest single probability belongs to (1, S). To ask about just A, keep every legal path with the specified A choice. To ask about B after learning that A chose 0, divide only by the mass of that event.</p>
+<pre>P(A = 0) = P(0, S) + P(0, 1)
+         ≈ 0.160736 + 0.230388 = 0.391124
+P(A = 1) = P(1, S) + P(1, 0)
+         ≈ 0.292880 + 0.031180 = 0.324060
+P(B = 1 | A = 0) = P(0, 1) / P(A = 0)
+                 ≈ 0.589040</pre>
+<p>Column 0 is more expensive for A but frees up column 1 for B. Those extra alternatives change the marginal ranking. Observing that A took column 1 forces P(B = 1 | A = 1) to zero. If both queries skip there is no collision.</p>
+<h3>Choose a loss before you choose a path</h3>
+<p>For an action a and a hidden path H drawn from this model, one loss is 1 if the whole path differs and 0 otherwise. Its expectation is 1 − P(H = a). Minimize it by choosing the highest-probability path, the joint mode. A second loss counts how many rows differ. Expand it as a sum of indicator variables. Linearity of expectation works even when the assignments are dependent.</p>
+<pre>Expected row errors
+  = 2 − P(A = a₁) − P(B = a₂)</pre>
+<p>Maximize the sum of the two row probabilities over <em>legal</em> paths. At the starting settings, (1, S) earns about 0.889818 expected agreements. The legal action (0, S) earns 0.956882. The gain is about 0.067064. Here a correctly predicted skip earns an agreement. The visible-identity score earlier on this page awards no correct detection for skipping. Do not report these model expectations as measured tracking accuracy.</p>
+<details><summary>Check · Can each row’s favorite be illegal?</summary>
+<p>Select Conflicting votes. The offsets are −20 and +3 mm. With M = 400 and T = 100, A favors column 1 with probability 0.421654. B favors it with probability 0.561503. Their sum is below one, so the probability model respects exclusivity. Independently rounding each row to its favorite gives (1, 1), which is impossible. The best feasible row score comes from (1, S), narrowly beating (S, 1).</p></details>
+<details><summary>Check · Does a joint tie require equal marginals?</summary>
+<p>Return to the initial offsets and set M = 124. Both (1, S) and (0, 1) cost 128. At T = 100 the best legal action under the row objective is (0, S). The two joint modes have different expected agreement because their component choices occur in different sets of paths. Display ties use the first path in skip, 0, 1 order, starting with A. For row scores, differences up to 10⁻¹⁰ are treated as a tie.</p></details>
+<h3>Implement a solver without enumerating every path</h3>
+<p>Use <a href="labs/association.py" download>association.py</a> or section 7 of the <a href="labs/association.ipynb" download>notebook</a>. The <a href="mass.pdf" download>two-sided exercise (PDF)</a> starts with the seven-state calculation. Implement <code>marginals</code> separately from the minimum-cost solver. The flag <code>--mass</code> selects this two-query experiment with M = 100 by default. The earlier three-query experiment keeps its default M = 625.</p>
+<pre>python3 association.py --mass
+python3 association.py --mass --left -20 --right 3 --miss 400
+python3 association.py --mass --miss 124 --temp 100
+python3 association.py --grade-mass</pre>
+<p>Let U contain the occupied column IDs. For action j let U′ be U with j added, or U unchanged on a skip. Define L(i, U) as the log total weight of all suffixes starting at query i. Work with unshifted log weights −cost/T. The terminal value is zero because one empty completion has weight one.</p>
+<pre>vⱼ = −cost(i, j) / T + L(i+1, U′)
+r  = maxⱼ vⱼ
+L(i,U) = r + log Σⱼ exp(vⱼ − r)
+P(j | i,U) = exp(vⱼ − r) / Σₖ exp(vₖ − r)</pre>
+<p>Exclude forbidden or used real columns. Start a forward pass with probability one at the empty mask. Distribute each state’s mass according to the conditional probabilities above. Accumulate each contribution twice, once in the current query’s marginal and once in the next state. Several different prefixes may reach the same mask. Add their contributions. For n rows and m columns there are at most (n+1)2ᵐ states, each with at most m+1 choices. This is still expensive for large m.</p>
+<ol><li>Show your marginal and conditional calculations. Sweep integer T from 10 through 400 at the original costs. Locate each change of the best legal action under row loss.</li>
+<li>Test a forbidden edge, a matrix with no real columns, equal weights and a case where direct exponentiation would produce only zeros. Check that each row sums to one and each real column sums to at most one.</li>
+<li>Report a conflict between independent votes and an explanation of what a correct skip means in each experiment. Name one kind of measured evidence you would need before trusting the probabilities on a robot.</li></ol>
+<p><strong>Reading.</strong> In <a href="https://arxiv.org/pdf/1209.6299">Williams and Lau, Approximate Evaluation of Marginal Association Probabilities with Belief Propagation</a>, identify the variables that represent track and measurement choices. How does their model enforce mutual exclusion? Their paper studies approximate inference. The short code exercise computes exact sums on small tables under its own cost model. Return to <a href="https://arxiv.org/html/2504.13152v1">St4RTrack</a> and describe what physical correspondence a tracker should preserve even when two assignments both look plausible.</p>
+</section>
+<div class="toc"><a href="03.html">Return to lesson 03</a><a href="routes.html#route-05">Compare decision policies</a><a href="05.html">Capstone</a></div>
+</article><script src="association.js"></script><script src="mass.js"></script></main><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer></body></html>

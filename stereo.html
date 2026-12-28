@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stereo under occlusion | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#stereo .topview{max-height:395px}
+#stereo .pixels{max-height:270px}
+#stereo .series{color:#ffb789;font:600 15px/1.5 ui-monospace,monospace}
+#stereo details{background:#142f43}
+#stereo th{background:#254660}
+#stereo td,#stereo th{border-color:#3e5d72}
+#stereo summary {color:#e4f5ff}
+</style><noscript><style>.bench>*:not(noscript){display:none!important}.bench noscript{display:block}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="05.html">← The moving workbench</a>
+<p class="num">Optional extension · Stereo reconstruction</p>
+<h1>Two cameras, one missing point</h1>
+<p>A robot scans a moving target behind a narrow panel. A wider separation between its cameras improves depth sensitivity. Could the same change make the target harder to measure?</p>
+<p>Use this experiment after the capstone. Apply a rotating camera pose, compute which rays are obstructed and compare position estimates on shared visible frames.</p>
+<div class="toc"><a href="#stereo">Stereo viewer</a><a href="#method">Geometry</a><a href="#code">Experiment</a><a href="#review">Review</a></div>
+<figure id="stereo" class="bench">
+<div class="bench-head"><strong>Moving camera pair</strong><button type="button">Reset</button></div>
+<noscript>JavaScript is required for the live views. The numerical example and Python lab below reproduce the configurations.</noscript>
+<svg class="topview" role="img" aria-label="Top-down schematic. A moving stereo pair observes a point through two rays. A panel may block either ray." viewBox="0 0 432 366"></svg>
+<svg class="pixels" role="img" aria-label="The rectified left and right images with projected panel and visible target pixels" viewBox="0 0 432 220"></svg>
+<p class="status" aria-live="polite"></p><p class="series" aria-live="polite"></p>
+<div class="params">
+<label for="frame">Frame <span class="reading" aria-hidden="true"></span><input id="frame" type="range" min="0" max="40" step="1" value="6"></label>
+<label for="baseline">Baseline <span class="reading" aria-hidden="true"></span><input id="baseline" type="range" min="6" max="20" step="1" value="12"></label>
+<label for="bias">Disparity bias <span class="reading" aria-hidden="true"></span><input id="bias" type="range" min="-1" max="1" step=".1" value="0"></label>
+<label for="yaw">Pose yaw error <span class="reading" aria-hidden="true"></span><input id="yaw" type="range" min="-3" max="3" step=".5" value="0"></label>
+</div>
+<div class="presets"><button type="button">One eye blocked</button><button type="button">Biased match</button><button type="button">Wider rig</button><button type="button">Wrong pose</button></div>
+<figcaption>World view with unequal axis scales. The orange dot is truth. A white ring shows the estimate. A broken ray crosses the panel. The two images below show unperturbed pixel measurements. Bias is added only after matching.</figcaption>
+<details><summary>Inspect all 41 frames</summary><p>✓ visible · × blocked · — unavailable</p><table><thead><tr><th>Frame</th><th>Left / right</th><th>Depth (m)</th><th>Error (mm)</th></tr></thead><tbody></tbody></table></details>
+</figure>
+<h2 id="method">Where does depth come from?</h2>
+<p>Take two parallel pinhole cameras with the same focal length and principal point. In the left camera frame the right camera center sits at (B, 0, 0). The same point has coordinates (X, Y, Z) on the left and (X − B, Y, Z) on the right. The vertical pixel coordinates therefore agree. Subtract the two horizontal projections to remove the unknown X and principal point.</p>
+<pre>u_L = f X / Z + cₓ
+u_R = f (X − B) / Z + cₓ
+d = u_L − u_R = f B / Z
+Z = f B / d</pre>
+<p>This is rectified stereo with zero vertical baseline, synchronized exposure, known correspondence and equal principal points. Use the calibrated projection matrices if the principal points differ. See the stereo rectification and disparity sections of <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV’s camera geometry reference</a>.</p>
+<h3>Why a half pixel matters</h3>
+<p>With f = 500 px, B = 0.12 m and Z = 2.5 m, the true disparity is 24 px. Add 0.5 px and the recovered depth becomes 60/24.5 ≈ 2.449 m, about 51 mm too near. Near this operating point a first-order perturbation predicts the sign and magnitude.</p>
+<pre>∂Z/∂d = −f B / d² = −Z² / (f B)
+δZ ≈ −Z² δd / (f B)</pre>
+<p>At fixed range a larger baseline reduces the magnitude of this derivative. But cameras farther apart see the occluding panel from more different viewpoints. Stereo requires visibility in both. A lower error on a smaller set is an incomplete comparison.</p>
+<h3>Compute the occlusion instead of assigning a gap</h3>
+<p>The panel occupies z = 1.4 m with |x| ≤ 0.055 m and |y| ≤ 0.19 m. For each camera center C and target P, write the viewing segment as C + λ(P − C). Intersect with the plane, reject λ outside (0,1) and test whether the intersection falls within the rectangle. Here the panel is opaque and infinitely thin. Only one target is simulated.</p>
+<pre>λ = (1.4 − C_z) / (P_z − C_z)
+hit = C + λ(P − C)</pre>
+<p>At frame 20 the target is at (0, 0, 2.6) and the left camera is at the origin. The central ray hits the panel. The right camera can still provide a pixel, but a single bearing cannot determine metric range without further information. Test what changes at a 6 cm baseline.</p>
+<h3>Recover the world trajectory</h3>
+<p>The rig translates and rotates through a yaw of +6° to −6°. Position the right camera by rotating the baseline vector before adding it to the left camera center. Backproject the left pixel at the measured depth. Then use the full camera-to-world pose to estimate the point. Ignoring the rotation creates a position error even at perfect disparity.</p>
+<pre>P_camera = Z [(u_L − 320)/500, (v_L − 240)/500, 1]ᵀ
+P_world  = R_y(θ) P_camera + C_left</pre>
+<h2 id="code">Experiment · sensitivity or selection?</h2>
+<p>Prefer a notebook? <a download href="labs/stereo.ipynb">Download stereo.ipynb</a> and run the cells in order with a Python 3.9+ kernel. It includes the model, a plot with a data table and the implementation checks.</p>
+<p><a download href="labs/stereo.py">Download stereo.py</a>. This independent script uses Python 3.9+ and synthetic data. The pose model gives a runnable reference. Implement <code>estimate</code> independently using scalar rotation equations and compare it to the reference.</p>
+<pre>python3 stereo.py --test
+python3 stereo.py --model ignore_yaw
+python3 stereo.py --disparity-bias 0.5 --export narrow.csv
+python3 stereo.py --baseline 0.20 --disparity-bias 0.5 --export wide.csv
+python3 stereo.py --grade</pre>
+<p>The final command checks your implementation after editing. Use new CSV filenames for repeat runs. Each row contains a frame number, true disparity, estimated depth, world XYZ and Euclidean error in millimeters. Empty fields indicate missing or invalid measurements.</p>
+<table><thead><tr><th>Trial</th><th>Visible pairs</th><th>Position RMS</th></tr></thead><tbody>
+<tr><td>12 cm, exact</td><td>31 / 41</td><td>≈ 0 mm</td></tr>
+<tr><td>12 cm, ignore yaw</td><td>31 / 41</td><td>184.35 mm</td></tr>
+<tr><td>12 cm, +0.5 px</td><td>31 / 41</td><td>55.54 mm</td></tr>
+<tr><td>20 cm, +0.5 px</td><td>29 / 41</td><td>33.75 mm</td></tr>
+</tbody></table>
+<p>First reproduce the table. Next join the two biased runs by frame index, discarding every frame unavailable in either run. Recompute RMS over that identical support. Finally vary yaw error with exact disparity. Identify whether depth in camera coordinates or position in world coordinates changes.</p>
+<h2 id="review">Lab handoff</h2>
+<p>Submit a table with both coverage and common-support RMS, a diagram of one rejected ray and a short recommendation that distinguishes precision from visibility. Explain what a second sensor would have to supply during an outage. Treat the simulated visibility model as a simplified experiment.</p>
+<details><summary>Check · What is the difference between pixel bias and pose bias?</summary><p>A disparity error changes the depth used to lift the left ray. A yaw error acts on the already reconstructed camera point. With exact disparity a wrong world rotation can preserve camera-frame depth while moving the point substantially in the world.</p></details>
+<a class="cta" href="index.html#course">Return to syllabus →</a></article></main><script src="stereo.js"></script></body></html>

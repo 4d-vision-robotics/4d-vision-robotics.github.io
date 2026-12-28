@@ -1,0 +1,119 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How many matches make a pose? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="cloud.css"><link rel="stylesheet" href="registration.css"></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main">
+<article class="cloud-intro">
+<a href="cloud.html">← Reconstructing a moving part</a>
+<p class="num">Integrated RGB-D experiment · Pose estimation</p>
+<h1>How many matches make a pose?</h1>
+<p>The point-cloud experiment gave you the motion of a rigid part. Now estimate it from up to nine noisy matches. Can every match agree with a pose that misses the far corner by half a meter?</p>
+<div class="toc"><a href="#compare">Experiment</a><a href="#derive">Derivation</a><a href="#case">Two-point case</a><a href="#code">Python lab</a><a href="#reading">Reading</a></div>
+</article>
+<section class="cloud-wrap" aria-labelledby="compare"><div class="wrap">
+<p class="num">Frame 0 to frame k · horizontal plane</p>
+<h2 id="compare">Fit the matches. Test the corners.</h2>
+<p>Follow the orange part from a moving camera. The blue screen hides different marks over time. Start with the end labels swapped, then reverse all visible labels. Watch which error decreases.</p>
+<noscript><p>The interactive plots require JavaScript. The derivation, trace table and offline program below cover the same inputs, including the fully reversed labels.</p></noscript>
+<div id="live" hidden>
+<div class="cloud-examples" role="group" aria-label="Load a comparison"><button id="reset">Swap ends</button><button id="full">Clean pairs</button><button id="reverse">Reverse all</button><button id="sparse">Two left</button><button id="missing">One left</button><button id="bias">Camera error</button></div>
+<div class="cloud-inputs">
+<div><label for="frame">Target frame <span id="frame-value"></span></label><input type="range" id="frame" min="1" max="20" value="20"></div>
+<div><label for="radius">Radius <span id="radius-value"></span></label><input type="range" id="radius" min="1" max="60" value="20"></div>
+<div><label for="offset">Target x error <span id="offset-value"></span></label><input type="range" id="offset" min="-80" max="80" value="0"></div>
+<div><label for="fault">Correspondences</label><select id="fault"><option value="clean">Clean</option><option value="swap" selected>Swap ends</option><option value="reverse">Reverse order</option></select></div>
+</div>
+<div class="cloud-pair">
+<figure class="cloud-map"><h3>Who matched whom?</h3>
+<svg viewBox="0 0 520 410" id="pairs" role="img" aria-label="Image matches"></svg>
+<figcaption>Circles mark matches within the radius. Squares and dashed paths mark the others. White highlights the selected pair. With no estimate, gray circles show inputs only.</figcaption></figure>
+<figure class="cloud-map"><h3>Overhead view · evaluation</h3>
+<svg viewBox="0 0 520 410" id="map" role="img" aria-label="Overhead geometry"></svg>
+<figcaption>Dashed mint outline for truth. Solid orange for the estimate. Thick edges mark the front. The colored circle and square mark the same physical corner. Scale changes with the view.</figcaption></figure>
+</div>
+<div class="reg-stats"><div>Estimated yaw<b id="yaw"></b></div><div>Within radius<b id="count"></b></div><div>All-pair RMS<b id="rms"></b></div><div>Worst corner<b id="peak"></b></div></div>
+<div class="reg-options">
+<div><label for="method">Fit method</label><select id="method"><option value="all">All rows</option><option value="pair">Winning two rows</option><option value="refit" selected>Refit support</option></select></div>
+<div><label for="drop">Omit after relabeling</label><select id="drop"><option value="-">Keep all</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>H</option><option>I</option></select></div>
+<div><label for="follow">Follow an input</label><select id="follow"></select></div></div>
+<p id="screen" role="status"></p><p id="pose-note"></p>
+<div class="cloud-trace"><div><table><caption>Three fits on the same input rows</caption><thead><tr><th scope="col">Fit</th><th scope="col">Within</th><th scope="col">RMS mm</th><th scope="col">Peak mm</th></tr></thead><tbody id="comp-body"></tbody></table>
+<p id="sample" role="status"></p>
+<p>The RMS includes every retained pair, even rejected matches. Peak uses four corresponding corners withheld from fitting. A dash means unavailable.</p>
+<p>Reproduce this view with the <a href="#code">Python lab</a>. All rows and Refit support require your implementation.</p><pre id="command"></pre></div>
+<div><table id="matched"><caption>Pixel centers (u, v) and residual (mm)</caption><thead><tr><th scope="col">ID</th><th scope="col">Source</th><th scope="col">Target</th><th scope="col">Error</th><th scope="col">Within?</th></tr></thead><tbody id="res-body"></tbody></table>
+<p>The images show cropped samples. Their horizontal origins differ. The table uses absolute image coordinates. The white symbols on the overhead plot indicate the selected target observation and its prediction.</p></div></div>
+</div></div></section>
+<article class="cloud-body">
+<h2 id="derive">Estimate yaw without a rotation library</h2>
+<p><strong>Prerequisites.</strong> Backprojection, vectors and derivatives of sine and cosine. Use the <a href="cloud.html#theory">3D measurement model</a> for the optical conventions. After this exercise you should be able to derive the planar fit, diagnose insufficient support and test a pose on a point excluded from fitting.</p>
+<h3>1 · Build two lists of measured points</h3>
+<p>In frame 0 take pixel centers (3, 47), (7, 47), …, (35, 47) and label them A through I. They lie along the front face of a rigid part. For each later frame the simulator follows each exact material point, tests visibility on the continuous target ray, then reports the nearest sampled pixel center and its measured optical depth. Odd pixel centers are two pixels apart. The feature labels are idealized inputs. We do not estimate them from appearance.</p>
+<p>Lift both measurements using their own camera poses, then keep horizontal coordinates (x, z) in millimeters. The target camera error adds the same horizontal x offset to every target position. Swap ends exchanges the first and last visible target entries. Reverse order flips the entire visible target list. The omission control removes a source row <em>after</em> relabeling. A hidden feature has no row.</p>
+<h3>2 · Remove the translation</h3>
+<p>Write pᵢ for a source point and qᵢ for its measured partner. The part turns about the vertical axis. Only a rotation and translation in the x,z plane are permitted. In this camera convention a positive quarter turn maps +x into −z.</p>
+<pre>         [ cos θ   sin θ ]
+R(θ) =   [−sin θ   cos θ ]
+
+L(θ,t) = Σ ‖R(θ)pᵢ + t − qᵢ‖²</pre>
+<p>Differentiate with respect to each component of t. At the optimum the residuals sum to zero, so t = q̄ − R p̄. This vector describes the action on the origin of the base frame. The displacement of the part’s center b is Rb + t − b.</p>
+<h3>3 · Find the direction of strongest agreement</h3>
+<p>Subtract the two centroids. Call the centered source coordinates (x, z) and centered target coordinates (u, v). Here u and v are in millimeters. Expand the square. Since rotation preserves lengths, only the cross term depends on θ.</p>
+<pre>L(θ) = constant − 2(A cos θ + B sin θ)
+A = Σ (xu + zv)
+B = Σ (zu − xv)
+θ = atan2(B, A)</pre>
+<p>The vector (cos θ, sin θ) has unit length. It maximizes the dot product when it points along (A, B). If both coefficients vanish, all angles attain the same loss. One pair cannot determine yaw. Two distinct separated pairs can determine it even on a line under this planar model. A general 3D rotation has an additional ambiguity around a line of collinear points.</p>
+<details><summary>Why can a camera error stay invisible?</summary><p>Adding the same vector δ to every destination point adds δ to the centroid. Centering cancels the change, leaving yaw and residuals unchanged. The fitted translation increases by δ, moving every predicted corner. Compare Clean pairs and Camera error with the other controls fixed.</p></details>
+<h3>4 · Test consensus before trusting a fit</h3>
+<ol>
+<li><strong>All rows.</strong> Fit once to all retained correspondences. Least squares gives a large residual more influence through the squared loss.</li>
+<li><strong>Winning two rows.</strong> Enumerate all distinct two-row seeds. Fit each seed, then count all rows whose Euclidean residual is at most the radius τ, with a 10⁻⁹ mm tolerance. Discard seeds supported by fewer than two rows.</li>
+<li><strong>Ties.</strong> Prefer lower clipped loss Σ min(eᵢ², τ²), rounded to the nearest 10⁻⁶ mm² with half steps upward. If still tied, choose the alphabetically earlier seed. This rule makes the experiment reproducible. Correspondence truth is unavailable to the selector.</li>
+<li><strong>Refit support.</strong> Freeze the winning seed’s support, then fit once to that set. Recalculate residuals for every retained pair. The final set inside the radius can change. There is no second refit. The display and the program’s <code>used</code> field identify the rows used to calculate the final pose. For a two-row estimate only the seed enters the fit, even when nine labels pass the radius test.</li>
+</ol>
+<p>There are at most 36 seeds for nine rows. Scoring every row for every seed takes cubic time in the number of pairs. Coherent label errors can support a completely wrong motion. Add an independent cue or a landmark away from the sampled line before interpreting high support as evidence of identity.</p>
+<h2 id="case">Two matches. Two explanations.</h2>
+<p>Select <strong>Two left</strong>. Frame 10 contains only A and B. Reconstruct the following coordinates from the <a href="labs/registration.csv" download>observation CSV</a> and the camera poses. Numbers below are rounded to 0.001 mm for tracing.</p>
+<table><thead><tr><th>ID</th><th>Source x,z (mm)</th><th>Target x,z (mm)</th></tr></thead><tbody>
+<tr><th scope="row">A</th><td>−606.435, 1454.103</td><td>−184.814, 1520.454</td></tr>
+<tr><th scope="row">B</th><td>−567.396, 1471.754</td><td>−159.322, 1520.454</td></tr>
+</tbody></table>
+<p>Subtract A from B. The measured source segment is 42.8445 mm long and the target segment is 25.4915 mm long. The target feature centers have snapped to nearby odd pixel centers. A rigid fit can align the two midpoints and directions but cannot change length. Each endpoint keeps half the mismatch, about 8.6765 mm.</p>
+<p>Now swap the targets. The target direction reverses and its length stays the same. Each endpoint still has the same residual. The fitted yaw differs by half a turn. The maximum displacement of a corresponding corner jumps from about 3.43 to 993.72 mm. Lowering the radius to 8 mm rejects the only seed in <em>both</em> cases. With only one visible point at frame 11, infinitely many rotations can be paired with a translation to match it exactly.</p>
+<h3>Reference comparisons</h3>
+<p>Use frame 20, radius 20 mm, no omitted row. The two rightmost columns are in mm. “Within” is evaluated after the indicated fit. Corner error compares the same physical corners, even when a different corner is closer.</p>
+<table><thead><tr><th>Setting</th><th>Fit</th><th>Within</th><th>RMS</th><th>Peak</th></tr></thead><tbody>
+<tr><th scope="row">Clean</th><td>All</td><td>9/9</td><td>5.86</td><td>1.62</td></tr>
+<tr><th scope="row">Clean +60 mm</th><td>All</td><td>9/9</td><td>5.86</td><td>61.62</td></tr>
+<tr><th scope="row">Swap ends</th><td>All</td><td>2/9</td><td>173.09</td><td>741.89</td></tr>
+<tr><th scope="row">Swap ends</th><td>Refit</td><td>7/9</td><td>183.78</td><td>0.85</td></tr>
+<tr><th scope="row">Reverse</th><td>Two</td><td>9/9</td><td>12.09</td><td>737.57</td></tr>
+</tbody></table>
+<p>The refit can have higher all-pair RMS and much lower corner error. The all-row solution minimizes exactly that RMS, including corrupted labels. The refit uses a smaller set that can better represent the part.</p>
+<h2 id="code">Lab · challenge the estimator</h2>
+<p>Use <a href="labs/registration.py" download>registration.py</a> or the <a href="labs/registration.ipynb" download>self-contained notebook</a> with Python 3.9 or newer. The measured pixel and depth tuples are embedded. The two-row solver runs before you edit the file.</p>
+<pre>python3 registration.py --test
+python3 registration.py --frame 10 --fault clean
+python3 registration.py --frame 10 --fault swap
+python3 registration.py --frame 11
+python3 registration.py --grade</pre>
+<p>Implement <code>fit_yaw(pairs)</code>. Read the iterable once. Return (θ, tₓ, t_z) in radians and millimeters. Return <code>None</code> for fewer than two rows or √(A² + B²) ≤ 10⁻⁹ mm². Reject malformed pairs and nonfinite coordinates with <code>ValueError</code>. Use the supplied check after editing.</p>
+<pre>python3 registration.py --method all
+python3 registration.py --method refit
+python3 registration.py --method refit --radius 5
+python3 registration.py --fault reverse --method pair</pre>
+<ol>
+<li>Reproduce the two-point residual from full-precision coordinates. Predict which fit becomes unavailable when reducing the radius.</li>
+<li>Plot maximum corner error by frame. Leave gaps for missing poses. Compare a clean and corrupted trial on shared frames. Report the number omitted and why.</li>
+<li>Change only the target x offset. Explain analytically why the residuals can stay fixed. Propose a measurement that could identify the offset.</li>
+<li>Supply a failing test for an incorrect yaw sign or a vanishing cross term. Show the correction. Explain why a landmark outside the sampled line can reveal a label reversal.</li>
+</ol>
+<h2 id="reading">Reading and limits</h2>
+<p><a href="https://pubmed.ncbi.nlm.nih.gov/21869429/">Arun, Huang and Blostein (1987)</a> describe a least-squares fit of two 3D point sets using a 3 × 3 singular value decomposition. Compare the free rotations in that problem with the single angle here. Which sensor or mechanical constraint would justify the restriction?</p>
+<p>This exercise assumes sparse matches and prescribed camera geometry. It evaluates an idealized moving box. It does not recover full 3D motion or establish contact safety. Return to the <a href="cloud.html#visibility">visibility comparison</a>, the <a href="03.html#theory">identity lesson</a> or the <a href="05.html#submit">core memo</a>.</p>
+</article></main>
+<script src="cloud-data.js"></script><script src="registration-data.js"></script><script src="registration-model.js"></script><script src="registration.js"></script>
+</body></html>

@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+The table is fixed. The block moves to the right.
+Both start at a depth of 2 m. Track horizontal pixels.
+
+00:00:08.000 --> 00:00:16.000
+Translate the camera 0.10 m right and the block 0.06 m right.
+The static table shifts farther left than the moving block.
+
+00:00:16.000 --> 00:00:24.000
+If both sites were stationary, each would shift −25 px.
+Compare the hollow prediction with each measurement.
+
+00:00:24.000 --> 00:00:32.000
+The block moved −10 px in the image. Its residual is +15 px.
+A residual above 4 px in magnitude triggers a motion flag.
+
+00:00:32.000 --> 00:00:40.000
+Raise only the assumed depth from 2 to 2.5 m.
+The rigid prediction shrinks in magnitude to −20 px.
+
+00:00:40.000 --> 00:00:48.000
+The table residual is now −5 px. Both sites are flagged.
+A motion flag can also reflect an error in depth.
+

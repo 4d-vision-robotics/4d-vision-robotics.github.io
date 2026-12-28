@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When geometry loses identity | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+.frames{display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;margin:20px 0}
+.frames canvas{border-radius:5px;outline:1px solid #42617b}
+.frames p{font-size:14px;color:#d5e2ea;margin:6px 0;line-height:1.5}
+#source-map,#diagnostic{cursor:crosshair}
+#pointmaps .params{margin:14px 0}
+#pointmaps .params label:last-child{grid-column:1/-1}
+#pointmaps select{font:inherit;color:white;background:#172e45;padding:8px 12px;border:1px solid #63859d;border-radius:6px;max-width:100%}
+#pointmaps .stats{grid-template-columns:1fr}
+#pointmaps .stats div{display:flex;align-items:center;justify-content:space-between}
+#pointmaps .stats strong{font-size:17px}
+#pointmaps table{table-layout:fixed;overflow-wrap:anywhere}
+#pointmaps td,#pointmaps th{font-size:15px;background:transparent;color:#f3f8fe;border-color:#395671}
+#pointmaps table th[scope=row]{width:38%;color:#a9cde5;font-weight:500}
+#pointmaps td{font-family:ui-monospace,monospace}
+#pointmaps details{background:#172d45;padding:10px}
+#pointmaps details td,#pointmaps details th{font-size:13px;padding:6px 3px}
+#pointmaps details table{table-layout:auto}
+@media(max-width:590px){
+.frames{grid-template-columns:1fr;gap:6px;margin:12px 0}
+.frames canvas{max-width:330px;margin:auto}
+#pointmaps .params{grid-template-columns:1fr 1fr}
+#pointmaps .params label{font-size:13px}
+#pointmaps .params .reading{font-size:13px}
+#pointmaps td,#pointmaps th{font-size:14px}
+#pointmaps details td,#pointmaps details th{font-size:11px}
+#pointmaps details{padding:5px}
+}
+@media print{#pointmaps details{display:none}#pointmaps.bench{break-inside:auto}.frames{break-inside:avoid}.frames canvas{max-height:42mm;object-fit:contain}}
+</style><noscript><style>.bench>*:not(noscript){display:none!important}.bench noscript{display:block}</style></noscript>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="03.html">← Lesson 03</a>
+<p class="num">Bridge lab · Dynamic geometry and tracking</p>
+<h1>When geometry loses identity</h1>
+<p>We can reconstruct every visible point perfectly and still follow the wrong object. In this lab you will build two dense pointmaps, inspect one material point and evaluate all 6,144 source pixels.</p>
+<div class="toc"><a href="#pointmaps">Inspect a point</a><a href="#derive">Derivation</a><a href="#experiment">Python lab</a><a href="#critique">Paper discussion</a></div>
+<p class="aside"><strong>Make a prediction.</strong> The card moves right at 0.9 m/s while the camera moves right at 0.4 m/s. Does the source pixel (30, 31) still see the same material after one second? Where should you look instead?</p>
+<figure class="bench" id="pointmaps">
+<div class="bench-head"><strong>One point, two index grids</strong><button type="button">Reset</button></div>
+<noscript>The Python script and numerical walk-through below reproduce this experiment without JavaScript.</noscript>
+<div class="presets"><button type="button">Hidden wall</button><button type="button">Outside view</button><button type="button">Follow the card</button><button type="button">Static room</button></div>
+<div class="frames">
+<div><canvas id="source-map" width="768" height="512" role="img" aria-label="First image with a white ring at the chosen source pixel. Select the query with the column and row sliders."></canvas><p><b>Source · t = 0</b> &nbsp; White ring marks the chosen material point.</p></div>
+<div><canvas id="target-map" width="768" height="512" role="img" aria-label="Later image. The square remains at the source pixel index. The ring follows the material point when visible."></canvas><p><b>Target · t variable</b> &nbsp; A square stays at the original pixel. A ring follows the point. A cross means hidden.</p></div>
+</div>
+<p class="status" id="query-result" aria-live="polite"></p>
+<div class="params">
+<label for="u">Column u <span class="reading" aria-hidden="true"></span><input id="u" type="range" min="0" max="95" value="30"></label>
+<label for="v">Row v <span class="reading" aria-hidden="true"></span><input id="v" type="range" min="0" max="63" value="31"></label>
+<label for="cam">Camera velocity <span class="reading" aria-hidden="true"></span><input type="range" min="-.4" max=".4" step=".05" id="cam" value=".4"></label>
+<label for="card">Card velocity <span class="reading" aria-hidden="true"></span><input type="range" min="0" max="1.2" step=".05" id="card" value=".9"></label>
+<label for="time">Target time <span class="reading" aria-hidden="true"></span><input id="time" type="range" min="0" max="1" step=".05" value="1"></label>
+</div>
+<table><caption>World coordinates in meters · (x, y, z)</caption><tbody id="coords-map"></tbody></table>
+<div class="frames">
+<div><canvas id="diagnostic" width="768" height="512" role="img" aria-label="A source-indexed map highlighting visible, occluded and out-of-view queries. Counts and row data follow."></canvas>
+<p id="legend-map"></p><p>Hatched gold · hidden. Hatched navy · outside.</p></div>
+<div><label for="overlay">Source-grid map</label><br>
+<select id="overlay"><option value="surface">Surface and visibility</option><option value="flow">Flow discrepancy</option><option value="error">Fixed-pixel error</option></select>
+<div class="stats" id="stats-map"></div>
+<p id="summary-map" aria-live="polite"></p></div>
+</div>
+<figcaption>Pick a source pixel with the sliders or click the first or third image. The texture is a visual aid. The simulator knows the physical surface at every pixel. No model is estimating these labels.</figcaption>
+<details><summary>Inspect every query in the selected row</summary>
+<table><thead><tr><th>u</th><th>Surface</th><th>State</th><th>Target u</th><th>Error (m)</th></tr></thead><tbody id="row-map"></tbody></table></details>
+</figure>
+<h2 id="derive">1 · Decide what each index means</h2>
+<p>Place the world origin at the initial camera center. A front-facing orange card is 2 m away, with a stationary blue wall at 4 m. Camera axes stay aligned with the world. Each image has 96 columns and 64 rows, with a focal length of 80 pixels and principal point (47.5, 31.5). Pixel centers use integer coordinates.</p>
+<p>Write G₀[p] for the world point visible at pixel p in the first image. Write Gₜ[p] for the point visible at the same pixel in the later image. The physical surface can change even when both coordinates are measured without error. To track, define T₀→ₜ[p] by locating the original physical point at time t. Its index stays on the source grid.</p>
+<pre>G₀[p]      = M(0, 0, 0)[p]
+Gₜ[p]      = M(0, t, t)[p]
+T₀→ₜ[p]    = M(0, 0, t)[p]
+Scene flow = T₀→ₜ[p] − G₀[p]</pre>
+<p>Here M(reference, source, evaluation time) follows the convention introduced in <a href="03.html#theory">lesson 03</a>. The source determines what we are following. The reference determines the coordinate axes. The last argument determines when the position is measured.</p>
+<h2>2 · Construct the ground truth</h2>
+<p>At time t and optical depth z, a ray through (u, v) intersects the plane at the following world coordinates. The camera velocity is c and the card velocity is b. Both are signed x velocities in meters per second.</p>
+<pre>x(z) = ct + (u − 47.5) z / 80
+y(z) =      (v − 31.5) z / 80
+card center = (−0.45 + bt, 0, 2)</pre>
+<p>Test the near plane first. The card has half-width 0.30 m and half-height 0.25 m. When the intersection lies within those bounds, save the coordinates relative to the card center. Otherwise save the wall intersection. A card point rides with its center. A wall point stays fixed. This material-coordinate representation supplies an exact trajectory even when it is hidden.</p>
+<h3>One query by hand</h3>
+<p>At (30, 31) the initial card point is (−0.4375, −0.0125, 2) m. At one second it becomes (0.4625, −0.0125, 2) m. Subtract 0.4 m of camera travel and reproject. Its new column is 50. A static prediction would have landed at column 14. The difference is 36 px.</p>
+<p>What does the camera see at column 30 now? The near-plane intersection misses the card. The visible wall point is (−0.475, −0.025, 4) m. A tracker that always reads the original pixel makes a large error while the reconstructed wall remains exact.</p>
+<h2>3 · Decide which errors you can observe</h2>
+<p>Project the tracked material point into the target camera. If its center lies outside [−0.5, 95.5) × [−0.5, 63.5), label it outside. Otherwise intersect the target ray with the scene. A nearer surface makes the original point occluded. Evaluate intersections at real-valued pixel coordinates. Rounding first can change the visibility decision near a silhouette.</p>
+<p>For the visible source set V, compute mean Euclidean distance between each fixed-index prediction and its tracked location. This has units of meters. A different baseline holds each world point fixed and compares its projected pixel with the actual landing point. That discrepancy has units of pixels.</p>
+<pre>fixed-index error = mean over V of ‖Gₜ[p] − T₀→ₜ[p]‖₂
+static-flow error = mean over V of ‖πₜ(G₀[p]) − πₜ(T₀→ₜ[p])‖₂
+coverage          = |V| / 6144</pre>
+<p>The two baselines encode different assumptions. One keeps a pixel index. The other keeps a world position. Under <b>Follow the card</b>, the card’s projected position stays fixed even though the card moves through the room. Under <b>Static room</b>, the world is fixed while the camera still moves.</p>
+<h2 id="experiment">4 · Reproduce the experiment</h2>
+<p>Prefer a notebook? <a download href="labs/pointmaps.ipynb">Download pointmaps.ipynb</a> and run the cells in order with a Python 3.9+ kernel. It includes the model, a plot with a data table and the implementation checks.</p>
+<p><a download href="labs/pointmaps.py">Download pointmaps.py</a> and run with Python 3.9 or later. The first command below updates with your current controls. The test and export commands use the default configuration.</p>
+<pre id="point-command">python3 pointmaps.py --pixel 30 31 --time 1 --camera .4 --travel .9</pre>
+<pre>python3 pointmaps.py --test
+python3 pointmaps.py --export source_grid.csv</pre>
+<p>The default run has 5,152 visible, 480 occluded and 512 outside queries. Its fixed-index mean error is about 0.5706 m. Each CSV row identifies the source pixel, material surface, visibility, three world positions, landing pixel and static prediction. Paths must be new to avoid overwriting prior experiments.</p>
+<ol>
+<li>Implement <code>evaluate_static</code> in a single pass over the rows. Return a count and two means per surface. Preserve empty groups explicitly. Run <code>python3 pointmaps.py --grade</code>.</li>
+<li>Compare <code>--groups --travel 0</code>, <code>--groups --travel .4</code> and <code>--groups --travel .9</code>. Explain any case with zero projected object displacement and a nonzero static-flow residual.</li>
+<li>Keep card motion fixed and reverse the camera. Record visible support for each surface. Compare a pooled metric with equally weighted surface means and explain why the values differ.</li>
+<li>Modify the simulator to round target coordinates before testing visibility. Pick fractional travel and time settings. Find a counterexample or explain why your chosen parameters never cross a silhouette.</li>
+</ol>
+<h2 id="critique">5 · Read the paper critically</h2>
+<p>In <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Figure 3 and the time-dependent pointmap definition</a>, identify which prediction uses the original image as its index grid. Compare that requirement with <a href="https://arxiv.org/html/2410.03825v1">MonST3R’s camera-induced flow test</a>. Which quantities do our surface labels provide that an RGB system would need to estimate?</p>
+<p>Submit one annotated query, your per-surface error table and a two-paragraph argument. Include a failure case for fixed-pixel tracking and a different one for frozen-world tracking. These simulator results measure the stated baselines only.</p>
+<details><summary>Check · Can perfect camera poses resolve an occlusion?</summary><p>A pose lets us project a hypothesized position and test visibility against known geometry. It does not reveal the hidden material’s motion. Here the trajectory is available because we supplied the card’s motion law.</p></details>
+<a class="cta" href="04.html">Next · Long sequences and map drift →</a>
+</article></main><script src="pointmaps.js"></script></body></html>

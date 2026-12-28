@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When a new observation changes an old answer | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#memory .panels{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#memory svg{font:14px ui-monospace,monospace;width:100%;max-width:400px}
+#memory .stats{margin-top:18px}
+#memory table{font-size:14px;table-layout:fixed;overflow-wrap:anywhere}
+#memory th,#memory td{padding:8px 4px}
+#memory .readout{overflow-x:auto}
+#memory details{background:#173149}
+#memory th{color:#e2eef8;background:#1c3b55}
+#memory td,#memory th{border-color:#54758c}
+#memory summary{cursor:pointer}
+@media(max-width:680px){#memory .panels{display:block}#memory table{font-size:12px;min-width:410px}#memory details{padding:8px}}
+@media print{#memory .panels{display:grid}#memory .params,#memory .presets,#memory button,#memory details{display:none}}
+#tm-panel svg{max-width:475px;font-size:13px}
+#tm-panel .tm-views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#tm-panel p{font-size:16px;line-height:1.5}
+#tm-panel .tm-views p{font-size:15px;color:#d6e7ef;line-height:1.45}
+#tm-panel .tm-info{padding-left:14px;border-left:3px solid #ffb078}
+#tm-panel .stats{margin:16px 0}
+#tm-panel details{background:#162f46;margin:12px 0;padding:10px}
+#tm-panel :is(th,td){padding:6px;border-color:#4d6884;background:transparent;white-space:nowrap}
+#tm-panel table{font-size:14px;font-variant-numeric:tabular-nums}
+#tm-panel tr[aria-current]{background:#265472}
+#tm-panel .tm-scroll{overflow:auto;max-height:360px}
+#tm-panel caption{text-align:left;color:#bddce8;margin-bottom:10px}
+#tm-panel thead th{position:sticky;top:0;background:#1a3b55}
+#tm-panel #tm-rows th{position:sticky;left:0;background:#1e455f}
+#tm-panel #tm-note{color:#c2efdb}
+#tm-panel .tm-pick{grid-template-columns:1fr;border-top:1px solid #395a77;padding-top:15px;margin-bottom:15px}
+@media(max-width:740px){#tm-panel .tm-views{display:block}#tm-panel svg{font-size:14px}}
+@media(max-width:400px){#tm-panel .reading{font-size:14px}#tm-panel .params label{font-size:14px}}
+@media print{#tm-panel,#tm-run{display:none}#timing{break-before:page}}
+</style><noscript><style>#memory{display:none}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="04.html">← Long sequences and map drift</a>
+<p class="num">Research lab · Lesson 04</p>
+<h1>When a new observation changes an old answer</h1>
+<p>A robot passes one shelf label, spends several frames looking at another, then turns back. What could it remember about the first shelf? We will separate the disappearance of an old observation from the gradual corruption of a compressed representation.</p>
+<div class="toc"><a href="#model">Model</a><a href="#memory">Experiment</a><a href="#math">Derivation</a><a href="#paper">Paper</a><a href="#lab">Lab</a><a href="#timing">Chunk timing</a></div>
+<p class="aside"><strong>Before you start.</strong> Review the dot product, the chain rule and the window counts in lesson 04. By the end you should be able to calculate one online update, predict when two features interfere and evaluate a memory claim without conflating context length with reliable recall.</p>
+<h2 id="model">One sequence, three ways to answer</h2>
+<p>The two labels A and B have world x coordinates +0.60 m and −0.40 m. A two-number descriptor acts as a lookup key. We choose unit keys with dot product ρ. A value of zero means orthogonal descriptors. A value of one makes them identical.</p>
+<pre>a = (1, 0)     b = (ρ, √(1 − ρ²))
+v_A = +0.60 m   v_B = −0.40 m
+stream = A, B, B, …, B
+probe  = A after each write</pre>
+<p>Each observation supplies its key and a scalar coordinate. The coordinate is available as the training signal only after the prediction for that observation. A probe reads the current state without adding a new observation. The letters identify physical landmarks for evaluation. The retrieval rule receives only their descriptors.</p>
+<ol>
+<li><strong>Recent cache.</strong> Store the last W key-value records including duplicates. Search newest first for an identical key. Report a miss when no key matches.</li>
+<li><strong>Fast weights.</strong> Begin with two zero weights. Predict by a dot product, then take a gradient step using the observed coordinate. Probe both keys after each step.</li>
+<li><strong>Combined rule.</strong> Use the cache answer whenever available. Fall back to the weight prediction on a miss. This choice is deliberately simple so that you can break it.</li>
+</ol>
+<noscript><p>The worked trace and Python lab below reproduce the experiment without JavaScript.</p></noscript>
+<figure class="bench" id="memory">
+<div class="bench-head"><strong>Recall the first landmark</strong><button type="button">Reset</button></div>
+<div class="presets"><button type="button">Orthogonal keys</button><button type="button">Keep one more</button><button type="button">Identical keys</button><button type="button">Overshoot</button></div>
+<div class="panels">
+<svg id="keys" viewBox="0 0 330 300" role="img" aria-label="Two unit descriptors and a timeline of retained and evicted records. The cache holds the latest W writes."></svg>
+<svg id="reads" viewBox="0 0 330 300" role="img" aria-label="Predicted coordinates after each update. Values are available in the trace below."></svg>
+</div>
+<figcaption>Orange circles and the solid curve represent A. Blue squares and the dashed curve represent B. Horizontal dotted lines mark their targets. At zero B writes, the weights have already received A once.</figcaption>
+<div class="stats"><div>A · weights<strong></strong></div><div>A · cache<strong></strong></div><div>A · combined<strong></strong></div></div>
+<p class="status" id="memory-status" role="status"></p>
+<div class="params">
+<label for="rho">Similarity ρ <span class="reading" aria-hidden="true"></span><input id="rho" type="range" min="0" max="1" step=".05" value=".6"></label>
+<label for="rate">Step size η <span class="reading" aria-hidden="true"></span><input id="rate" type="range" min="0" max="1.5" step=".1" value=".5"></label>
+<label for="repeats">B writes <span class="reading" aria-hidden="true"></span><input id="repeats" type="range" min="0" max="12" value="3"></label>
+<label for="capacity">Cache size W <span class="reading" aria-hidden="true"></span><input id="capacity" type="range" min="0" max="13" value="3"></label>
+</div>
+<details><summary>Inspect the update trace</summary>
+<p>Row 0 writes A. Every later row writes B. The first prediction uses the weights before that row. Other columns probe the state after the write.</p>
+<div class="readout" tabindex="0" role="region" aria-label="Scrollable memory results">
+<table><caption>Scalar predictions in meters</caption><thead><tr><th>B writes</th><th>Current key before</th><th>A after</th><th>B after</th><th>Cache A</th><th>Combined A</th></tr></thead><tbody id="trace"></tbody></table></div>
+</details>
+</figure>
+<p>Repeat this exact configuration with the downloadable Python program.</p><pre id="command">python3 memory.py --rho 0.6 --rate 0.5 --repeats 3 --capacity 3</pre>
+<h2 id="math">Derive the interference term</h2>
+<p>Store a scalar value in a linear predictor with weight vector w. For one observed key k, the derivative of its predicted value with respect to w is k. The chain rule gives an update parallel to that key. Use the weights entering the observation for the prediction.</p>
+<pre>p = w · k
+loss = ½ (p − v)²
+∇ loss = (p − v) k
+w′ = w + η (v − p) k</pre>
+<p>Now probe a different key q before and after the write. The change in its answer is the projection of the update onto q.</p>
+<pre>w′ · q − w · q = η (v − p) (k · q)</pre>
+<p>The sign comes from the residual and the geometry of the keys. A zero dot product protects the earlier read even when the new residual is large. That protection alone does not guarantee that the earlier value was ever written accurately.</p>
+<h3>Repeated writes admit an independent check</h3>
+<p>After the first write, the read on A is s = ηv_A and the read on B is ρs. Call B’s read after j B writes pⱼ. Since b is a unit vector, each update removes a fraction η of the remaining residual.</p>
+<pre>pⱼ₊₁ = pⱼ + η(v_B − pⱼ)
+pⱼ₊₁ − v_B = (1 − η)(pⱼ − v_B)
+pₘ = v_B + (1 − η)ᵐ(ρs − v_B)
+
+A after m = s + ρ(pₘ − ρs)</pre>
+<p>The final line follows because all B updates are parallel to b. Their combined change on B is pₘ − ρs, and the projection of this change onto A introduces one factor of ρ. For 0 &lt; η &lt; 2 the residual contracts on repeated unit keys. It alternates in sign when η exceeds one. For a non-unit key the multiplier becomes 1 − η‖k‖². Derive the corresponding stability interval before changing the implementation.</p>
+<h3>Worked trace</h3>
+<p>Take ρ = 0.6 and η = 0.5. Then b = (0.6, 0.8). The first write leaves w = (0.30, 0). Before B is written, its predicted value is 0.18 m. The update equals 0.5 × (−0.40 − 0.18) × b, so the weights become (0.126, −0.232). Verify each dot product in the first two rows.</p>
+<table><caption>Three B observations, cache capacity three. All readouts in meters.</caption>
+<thead><tr><th>B writes</th><th>A via weights</th><th>B via weights</th><th>A via cache</th></tr></thead>
+<tbody><tr><td>0</td><td>0.3000</td><td>0.1800</td><td>0.60</td></tr><tr><td>1</td><td>0.1260</td><td>−0.1100</td><td>0.60</td></tr><tr><td>2</td><td>0.0390</td><td>−0.2550</td><td>0.60</td></tr><tr><td>3</td><td>−0.0045</td><td>−0.3275</td><td>Miss</td></tr></tbody></table>
+<p>With distinct keys, the cache can retrieve A exactly when W ≥ m + 1. At step three, the oldest record has just disappeared from a size-three cache. The combined estimate switches to the fast weights and its absolute error jumps to 0.6045 m. The new B observation altered the weights by a small amount, yet the retrieval policy changed abruptly.</p>
+<details><summary>What if both keys are identical?</summary>
+<p>Set ρ = 1, η = 1 and W = 4. Write A and two copies of B. The cache still stores A, but searching newest first returns B. The weight predictor also returns −0.40 m. Both estimates are wrong by 1 m for A. The stored descriptor is insufficient to identify the query. A timestamp or spatial neighbor could disambiguate it.</p></details>
+<details><summary>Can both targets be encoded in two weights?</summary>
+<p>For 0 ≤ ρ &lt; 1 the simultaneous solution has w₁ = 0.60 and w₂ = (−0.40 − 0.60ρ)/√(1 − ρ²). As ρ approaches one, the required second component grows without bound. Exact representability and learning a solution from this one-pass stream are separate questions. At ρ = 1 the two equations conflict.</p></details>
+<details><summary>Why distinguish predictions from probes?</summary>
+<p>Using an updated state to score the incoming example leaks its own target into the assessment. With unit keys and η = 1 a read immediately after writing that observation is perfect. It says nothing about the ability to predict an unseen observation, or retain an earlier one. Here the probes explicitly measure the state after each write.</p></details>
+<h2 id="paper">Read LoGeR at two different scales</h2>
+<p>Open <a href="https://arxiv.org/html/2603.03269v1">LoGeR, Figure 2 and equations 1–7</a>. First read the per-token background. Then trace a chunk through the actual block in Section 4.1. Mark the superscript on the weights used in the apply operation, and the one on the weights emitted by the update. This ordering is easy to miss if you read only the introductory equations.</p>
+<ol>
+<li>Within a frame, attention exchanges information between image tokens. Selected layers also give the current chunk direct access to features of its neighbor.</li>
+<li>The fast-weight module applies its incoming state to current features. An update produces the state carried to the next chunk. This allows older chunks to influence future processing without retaining all raw features in that module.</li>
+<li>Bidirectional attention within the chunk lets its frames support one another. The method can therefore process chunks in order while using later frames inside the current chunk. A claim of strict frame-by-frame causality would require a different timing analysis.</li>
+</ol>
+<p>Our keys have two components, the loss supervises a single coordinate, and the recent cache performs exact matching. LoGeR uses learned features, attention and nonlinear fast weights. It predicts pointmaps and poses. Its recent context and weight state interact inside the network. Our fallback rule is an original control experiment. No accuracy, speed or memory measurement from it transfers to the paper.</p>
+<h3>One claim to test</h3>
+<p>Suppose a teammate claims that all long-range failures come from short recent context. To test the claim, vary the gap since a landmark was seen while independently varying how distinctive the intervening observations are. Start from the same state for each trial. Within each gap length, compare streams with identical timing and values but different descriptor similarities. Report error on the first revisit before its new label is available. A fixed gap with different interference provides a counterexample to a gap-only explanation in this model.</p>
+<h2 id="lab">Implementation lab</h2>
+<p><a download href="labs/memory.py">Download memory.py</a> or <a download href="labs/memory.ipynb">use the notebook</a>. The Python 3.9+ script requires only the standard library. It prints the closed-form control before you write any code.</p>
+<pre>python3 memory.py --test
+python3 memory.py
+python3 memory.py --rho 0 --rate 1 --repeats 6 --capacity 3</pre>
+<p>Implement <code>read_then_write(weights, key, target, rate)</code>. It takes arbitrary nonempty, equal-length vectors. Return the prediction using the old weights and an immutable tuple of updated weights. Preserve the raw key norm. Validate the input domain in the docstring. Run the following commands to compare sequential updates with the closed-form control.</p>
+<pre>python3 memory.py --grade
+python3 memory.py --replay
+python3 memory.py --replay --rho 0.8 --rate 1.4 --repeats 6</pre>
+<p>For the default replay the first two predictions before updating should be 0 and 0.18 m. After three B writes the A and B probes should equal −0.0045 and −0.3275 m. A disagreement in row zero usually indicates an ordering error. A disagreement only on non-unit keys suggests unintended normalization.</p>
+<h3>Submission · optional research extension</h3>
+<ol>
+<li>Derive the residual multiplier for a non-unit key. Give an explicit finite input for which the update amplifies the prediction error. Test it in code.</li>
+<li>Fix η = 0.5 and compare ρ ∈ {0, 0.6, 1} at W ∈ {0, 3, 4}. For each configuration record A’s weight error, cache hit or miss, cache correctness on hits, and combined error after three B writes. Treat a miss separately from a wrong hit.</li>
+<li>Use a graph and a 150-word reading note to explain one failure caused by interference and one caused by descriptor ambiguity. Point to an equation in LoGeR and state what your experiment cannot establish about it.</li>
+</ol>
+<p><strong>10 optional points</strong> · Correct derivation and stability example (3), sequential implementation with tests (3), controlled comparison (2), interpretation bounded by the evidence (2).</p>
+<h2 id="timing">When is the answer available?</h2>
+<p>A robot requests a position for frame 5. The camera has captured frame 5, but the estimator also uses frame 6. Does a fast processor remove the wait for that measurement? Build a clock for the camera, the processor and the consumer of the estimate. Then test a claim about causality by changing one later input.</p>
+<p>Read the <a href="https://arxiv.org/html/2603.03269v1">LoGeR overview and Section 4.1, especially Equation 7</a>. Frames within a chunk can exchange information in both directions. Chunks advance in order and the model transfers information between them. The overview describes minimal overlap and potentially variable lengths. Our example uses fixed-width chunks with an optional short final chunk, a single worker and a simple mean. Every timing parameter is hypothetical. No measurements of LoGeR runtime or accuracy enter this simulator.</p>
+<p class="aside"><strong>Before you start.</strong> You need integer indexing, averages and the difference between a camera timestamp and a processing timestamp. You will derive the latency of one frame, identify a growing queue and use a controlled intervention to detect dependence on future observations.</p>
+<h3>Define the delivery contract</h3>
+<p>Capture 23 frames, numbered 0 through 22, at interval P ms. The first chunk takes C frames. Each subsequent full chunk reuses O frames and adds H = C − O new ones. Index endpoints are inclusive. Every prediction is delivered when its first containing chunk finishes. Later appearances of the same frame provide context only. Never count an output twice.</p>
+<p>At frame 22 the sensor explicitly signals end of input. Flush a short final chunk immediately if it contains new frames. In a continuous stream with no end signal, a short chunk would require an additional policy such as a timeout. Capturing the next frames and processing an earlier chunk can overlap. Two jobs cannot run at once on this worker.</p>
+<pre>Job j contains frames l through r, m = r − l + 1
+Ready Rⱼ = capture time of r
+Start Sⱼ = max(Rⱼ, previous finish)
+Work  Wⱼ = 12 + 8m + m² + extraⱼ    ms
+Finish Fⱼ = Sⱼ + Wⱼ
+
+For frame k first issued by this job
+Fⱼ − tₖ = (Rⱼ − tₖ) + (Sⱼ − Rⱼ) + Wⱼ
+latency = fill wait + queue wait + work</pre>
+<p>Start the worker free at time zero. The optional extra work affects the third job only, numbered 2. Compare latency with an inclusive deadline. A deadline hit at exactly 120 ms counts as on time. Here p95 is the 22nd smallest latency, using rank ⌈0.95 × 23⌉.</p>
+<h3>Change one observation while keeping the clock fixed</h3>
+<p>Each frame measures the position of a stationary shelf label at 600 mm. In a second clip, only input p changes, by +120 mm. For each output k, average all readings in its first chunk [l, r]. Compare that estimate with a prefix control that only averages readings l through k. Each control uses the same delivery schedule so that the comparison isolates information access.</p>
+<pre>Full change   = 120 / (r − l + 1) if l ≤ p ≤ r
+Prefix change = 120 / (k − l + 1) if l ≤ p ≤ k
+Otherwise each corresponding change is zero.</pre>
+<p>If a change at p &gt; k affects output k, the full estimator depends on a future input relative to that frame. This can be legitimate if the consumer knows the release time. A zero response to a single intervention cannot prove that an arbitrary model is causal.</p>
+<figure class="bench" id="tm-panel" hidden>
+<figcaption>Every output appears once. The two plots share the selected frame. Use the final two tables for exact per-job times, per-frame delays and changes in position.</figcaption>
+<div class="bench-head"><strong>23 captures · one worker</strong><button type="button">Reset</button></div>
+<div class="presets"><button type="button">One frame</button><button type="button">Queue grows</button><button type="button">Third job stalls</button><button type="button">Final flush</button><button type="button">Shared frame</button><button type="button">Worksheet</button></div>
+<div class="params"><label for="tm-c">Frames per chunk<span class="reading" id="tm-c-v" aria-hidden="true"></span><input id="tm-c" type="range" min="1" max="10" step="1" value="4"></label>
+<label for="tm-o">Reused frames<span class="reading" id="tm-o-v" aria-hidden="true"></span><input id="tm-o" type="range" min="0" max="3" step="1" value="1"></label>
+<label for="tm-period">Capture period<span class="reading" id="tm-period-v" aria-hidden="true"></span><input id="tm-period" type="range" min="10" max="80" step="5" value="40"></label>
+<label for="tm-stall">Extra work on chunk 2<span class="reading" id="tm-stall-v" aria-hidden="true"></span><input id="tm-stall" type="range" min="0" max="300" step="10" value="0"></label>
+<label for="tm-limit">Deadline<span class="reading" id="tm-limit-v" aria-hidden="true"></span><input id="tm-limit" type="range" min="20" max="400" step="5" value="120"></label>
+<label for="tm-pulse">Pulse frame<span class="reading" id="tm-pulse-v" aria-hidden="true"></span><input id="tm-pulse" type="range" min="0" max="22" step="1" value="6"></label></div>
+<div class="stats"><div>On time<strong id="tm-hits"></strong></div><div>p95<strong id="tm-p95"></strong></div><div>Worst<strong id="tm-max"></strong></div></div>
+<p id="tm-note"></p>
+<div class="tm-views">
+<div><svg id="tm-bars" viewBox="0 0 360 275" role="img" aria-label="Time spent filling, waiting and computing"></svg>
+<p>Each bar stacks fill, queue and work from bottom to top. The dashed line is the deadline. The outlined bar identifies the selected frame.</p></div>
+<div><svg id="tm-matrix" viewBox="0 0 360 345" role="img" aria-label="Which input frames can affect each output"></svg>
+<p>Squares show current and earlier inputs. Triangles show later inputs used only in the full mean. The horizontal outline selects the output. The vertical outline marks the pulse.</p></div>
+</div>
+<div class="params tm-pick"><label for="tm-k">Inspect output frame<span class="reading" id="tm-k-v" aria-hidden="true"></span><input id="tm-k" type="range" min="0" max="22" step="1" value="5"></label></div>
+<div class="tm-info" role="status"><p id="tm-trace"></p><p id="tm-effect"></p></div>
+<details id="tm-jobs-panel"><summary>Inspect processor jobs</summary><div class="tm-scroll" tabindex="0" role="region" aria-label="Scrollable job timestamps">
+<table><caption>Absolute times in ms. The selected job is highlighted.</caption><thead><tr><th scope="col">Job</th><th scope="col">Inputs</th><th scope="col">Ready</th><th scope="col">Start</th><th scope="col">Finish</th></tr></thead><tbody id="tm-jobs"></tbody></table></div></details>
+<details id="tm-rows-panel"><summary>Read all 23 deliveries</summary><div class="tm-scroll" tabindex="0" role="region" aria-label="Delivery and intervention table">
+<table><caption>Lookahead counts later frames in the first job. Changes compare the perturbed clip with the clean clip.</caption><thead><tr><th scope="col">Frame</th><th scope="col">Job</th><th scope="col">Capture ms</th><th scope="col">Lookahead</th><th scope="col">Fill ms</th><th scope="col">Queue ms</th><th scope="col">Work ms</th><th scope="col">Issue ms</th><th scope="col">Delay ms</th><th scope="col">On time</th><th scope="col">Full Δ mm</th><th scope="col">Prefix Δ mm</th></tr></thead><tbody id="tm-rows"></tbody></table></div></details></figure>
+<pre id="tm-run">python3 memory.py --timing --chunk 4 --overlap 1 --period-ms 40 --stall-ms 0 --budget-ms 120 --pulse 6 --frame 5</pre>
+<p><a href="timing.pdf">Two-page worksheet · Reconstruct the queue and mark the accessible inputs (PDF)</a>. Work through a new capture period and stall, then check your answers with the Worksheet preset.</p>
+<h3>Work two adjacent chunks</h3>
+<p>Set C = 4, O = 1 and P = 40 ms. The first chunk covers frames 0–3 and is ready at 120 ms. Its four frames cost 60 ms to process, so frame 0 arrives 180 ms after capture. The second chunk reuses frame 3 and ends at frame 6. All three new outputs first appear at 300 ms.</p>
+<table><caption>Default operation · all times in ms</caption><thead><tr><th scope="col">Frame</th><th scope="col">Captured</th><th scope="col">First issue</th><th scope="col">Latency</th></tr></thead><tbody>
+<tr><th scope="row">3</th><td>120</td><td>180</td><td>60</td></tr>
+<tr><th scope="row">4</th><td>160</td><td>300</td><td>140</td></tr>
+<tr><th scope="row">5</th><td>200</td><td>300</td><td>100</td></tr>
+<tr><th scope="row">6</th><td>240</td><td>300</td><td>60</td></tr>
+<tr><th scope="row">22</th><td>880</td><td>932</td><td>52</td></tr>
+</tbody></table>
+<p>The frame 6 pulse changes estimates 4 and 5 by 30 mm before their own reading prefix contains the pulse. Both are delivered after the perturbed measurement arrives. Frame 3 keeps its first result from [0, 3]. A scorer that silently replaces it with the later value from [3, 6] would change the scientific question.</p>
+<details><summary>Why does the final frame incur a queue wait?</summary><p>The preceding chunk [18, 21] runs from 840 to 900 ms. The explicit end signal makes [21, 22] ready at 880 ms. Frame 22 waits zero for collection and 20 ms for the worker. Work on two frames takes 12 + 16 + 4 = 32 ms. The total is 52 ms, and frame 21 keeps its original release.</p></details>
+<h3>Throughput and latency answer different questions</h3>
+<p>For full chunks in a periodic stream, ready times are HP ms apart. If Qⱼ is queue time and Wⱼ is actual work, the next complete job waits Qⱼ₊₁ = max(0, Qⱼ + Wⱼ − HP). Under constant work W, a sustained overload adds W − HP to the wait each job. Equality handles a steady stream but leaves no margin to clear an isolated stall. When W &lt; HP, backlog drains by up to HP − W per ordinary chunk.</p>
+<p>Without a queue, the average fill delay among the H new outputs of a regular full job is (H − 1)P/2. The oldest of those H outputs waits (H − 1)P before work begins. The first chunk instead owns C frames. A steady-state capacity check alone can miss this startup delay, periodic missed deadlines and partial-chunk effects.</p>
+<details><summary>How can less lookahead give worse latency?</summary><p>With C = 4, increase overlap to three. Each full job now adds one new frame, so its new output has no lookahead after startup. Jobs arrive every 40 ms while each costs 60 ms. The 20th job is 19 intervals past the first, giving 380 ms of queue time. Frame 22 has no fill delay and still takes 440 ms to emerge. Five frames meet the deadline. With the original overlap, 15 frames meet it.</p></details>
+<details><summary>What does a 180 ms stall change?</summary><p>The third job consumes 240 ms from 360 to 600 ms. The job that owns frame 10 is ready at 480 ms and waits 120 ms. It finishes at 660 ms. The frame was captured at 400 ms, so latency is 260 ms. The next full job waits 60 ms, and the one after that has no queue. The dependency matrix remains unchanged because no chunk boundaries moved.</p></details>
+<h3>Code challenge · schedule irregular timestamps</h3>
+<p>Choose <a href="labs/memory.py" download>memory.py</a> or <a href="labs/memory.ipynb" download>the notebook, section 7</a>. Implement <code>timeline(capture, width, shared, stall)</code> independently of the memory update in section 4. Accept a one-pass iterable of strictly increasing nonnegative integer capture times. Validate with <code>checked_times</code>. Return a list of <code>Chunk</code> records with inclusive indices and absolute integer times. An empty stream has no jobs. Avoid a last job containing only reused frames.</p>
+<pre>python3 memory.py --timing
+python3 memory.py --timing --overlap 3 --frame 22
+python3 memory.py --timing --stall-ms 180 --frame 10
+python3 memory.py --timing --csv releases.csv
+python3 memory.py --grade-timing
+python3 memory.py --timing --mine --chunk 6 --overlap 1</pre>
+<p>The unedited control counts 15 on-time deliveries, mean 101.391 ms, p95 140 ms and maximum 180 ms. Export to a new CSV filename. Compare the irregular timestamps [8, 21, 61, 77, 91] with widths three and four at one reused frame. Give each delivered frame exactly one owner.</p>
+<p><strong>Optional report.</strong> Derive the backlog recurrence. Exhibit one queue-free deadline miss and one delayed output with no later dependency. Verify a future-input counterexample and a negative control. Explain what timestamps and hardware measurements would be needed to test real-time claims about a specific reconstruction implementation.</p>
+<p><a href="seminar.html#memory">Paper seminar · Evaluate the reported evidence →</a></p>
+<a class="cta" href="04.html#practice">Back to the drift lab →</a>
+</article></main><script src="memory.js"></script><script src="timing.js"></script></body></html>

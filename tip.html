@@ -1,0 +1,296 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A perfect path and a misplaced tool | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="cloud.css"><link rel="stylesheet" href="registration.css">
+<style>
+@media(min-width:941px){.cloud-inputs{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.cloud-wrap #reset{order:1}
+.cloud-map figcaption{min-height:86px}
+.cloud-wrap .cloud-map p{color:#8fdbf7;font-size:15px;padding:0 14px 8px}
+.cloud-wrap details table{margin-bottom:8px}
+.cloud-wrap .cloud-trace th:first-child{width:25%}
+@media(max-width:525px){.cloud-wrap .cloud-trace table :is(td,th){font-size:12px;padding:6px 2px}}
+.tip-mode{display:flex;flex-wrap:wrap;align-items:center;gap:10px 36px;margin-bottom:16px}
+.tip-mode select{width:auto;min-width:150px}
+.tip-mode input{height:22px;width:22px}
+.tip-mode label{gap:10px}
+.cloud-wrap .cloud-trace .tip-table{width:100%;table-layout:fixed}
+.cloud-wrap .cloud-trace .tip-table th:first-child{width:8%}
+.cloud-wrap .cloud-trace .tip-table :is(td,th){font-variant-numeric:tabular-nums}
+.cloud-wrap .trace-box{display:block}
+.cloud-wrap .trace-box>details{margin-top:18px}
+#chord-proof svg{display:block;width:100%}
+.reading-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.cloud-wrap .cloud-trace table:not(.tip-table) th:first-child{width:31%}
+@media(max-width:590px){
+ .cloud-wrap .cloud-trace .tip-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:14px;border-top:1px solid #5d889c}
+ .cloud-wrap .cloud-trace .tip-table tr th:first-child{width:100%;grid-column:1/-1;color:#98efe0}
+ .cloud-wrap .tip-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .cloud-wrap .cloud-trace .tip-table td:before{display:block;content:attr(data-key);font-size:13px;color:#b3d7eb}
+ .cloud-wrap .cloud-trace .tip-table :is(th,td){font-size:15px;padding:6px}
+ .cloud-wrap .cloud-trace .tip-table tbody th:before{content:"Sample "}
+}
+#sweep{margin-top:3em}
+#arc-panel{padding:20px;margin:18px 0;background:#e9f2f2;color:#143544;border:1px solid #c9dada;border-radius:12px}
+#arc-presets{display:flex;flex-wrap:wrap;gap:6px}
+#arc-presets button{background:#fff;font:600 14px system-ui;min-height:42px;border:1px solid #648490;border-radius:6px;color:#123a58;padding:6px 10px;cursor:pointer}
+#arc-presets button:hover{background:#d5e6ea}
+#arc-panel .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin:18px 0 4px}
+#arc-panel label{color:#143544;font:15px system-ui}
+#arc-panel input[type=range]{display:block;width:100%;margin:4px 0 0;min-height:36px;accent-color:#0b6063}
+#arc-panel .reading{float:right;color:#913905;font-weight:700}
+.arc-figures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}
+.arc-figures figure{margin:0;background:#fff;border:1px solid #bdd1d3;border-radius:8px;overflow:hidden}
+.arc-figures svg{width:100%;max-width:380px;display:block;margin:auto}
+.arc-figures figcaption{padding:8px 12px 14px;font-size:14px;line-height:1.45;color:#123955}
+#arc-status,#arc-bound{padding:10px 14px;border-left:3px solid #a24000;background:#fff9f0}
+#arc-panel table{font-variant-numeric:tabular-nums;background:white;font-size:15px}
+#arc-panel th,#arc-panel td{padding:6px;text-align:right}
+#arc-panel th:first-child{text-align:left}
+#arc-panel caption{font-weight:600;text-align:left;margin-bottom:6px}
+.arc-scroll{overflow:auto}
+#arc-log table{min-width:485px}
+#arc-refine table{margin-top:0;min-width:0}
+#arc-panel #arc-refine th:first-child{width:6%}
+#arc-inputs{display:none}
+#arc-panel #arc-refine table{table-layout:auto}
+@media(max-width:750px){
+ #arc-inputs{display:block}
+ #arc-bounds :is(th,td):nth-child(n+2):nth-child(-n+4){display:none}
+ #arc-panel #arc-refine table{font-size:13px}
+ #arc-panel #arc-refine :is(th,td){padding:7px 3px}
+}
+#arc-refine .arc-scroll{max-height:350px;border-bottom:2px solid #92b1b5;margin-bottom:18px}#arc-refine .arc-scroll:last-child{margin-bottom:0}
+#arc-refine thead th{background:#e9f2f2;position:sticky;top:0}
+#arc-refine tr[aria-current=true]>*{background:#c6e3e5;color:#123e54;font-weight:700}
+#arc-refine p{font-size:15px}
+@media(min-width:850px){#arc-presets{display:grid;grid-template-columns:repeat(4,1fr)}}
+#arc-panel .arc-scrub{display:block;margin:10px 0;padding:10px 14px;background:white;border-radius:7px}
+#arc-panel .arc-scrub input{accent-color:#3957a3}
+#arc-panel #arc-instant{margin:8px 0;font-size:15px;color:#2f4084}
+#arc-panel .arc-figures{margin-top:12px}
+@media print{#arc-panel .arc-scrub{display:none}}
+#arc-panel p{line-height:1.5;font-size:16px}
+#arc-log{background:#f8fbfb;color:#173c4a}
+@media(max-width:540px){#arc-panel{padding:10px;margin-inline:-6px}#arc-panel table{font-size:13px}#arc-panel th,#arc-panel td{padding:6px 3px}#arc-log{padding:9px}}
+@media print{#arc-presets,#arc-panel .params{display:none}.arc-figures,#arc-panel table{break-inside:avoid}.arc-figures svg{max-height:200pt}#sweep{break-before:page}}
+</style></head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main">
+<article class="cloud-intro">
+<a href="04.html#theory">← Long sequences and map drift</a>
+<p class="num">Workbench · pose evaluation</p>
+<h1>A perfect path and a misplaced tool</h1>
+<p>The wrist center follows the reference at every sample. Each relative turn is correct. Yet a bolt driver misses its target by five centimeters. What did the evaluation leave out?</p>
+<div class="toc"><a href="#compare">Compare systems</a><a href="#derive">Pose metrics</a><a href="#case">Worked example</a><a href="#gap-case">Missing poses</a><a href="#code">Lab</a><a href="#reading">Reading</a><a href="#sweep">Between frames</a></div>
+</article>
+<section class="cloud-wrap" aria-labelledby="compare"><div class="wrap">
+<p class="num">Known robot base · 17 poses</p>
+<h2 id="compare">Where does the tip land?</h2>
+<p>System A gets the wrist center right but reports a biased heading. System B shifts each center 12 mm along base y and gets the angle right. Shorten the tool. Then compare neighboring frames with pairs two steps apart.</p>
+<noscript><p>The interactive estimates require JavaScript. The worked cases below reproduce the ranking reversal and missing interval. Run the Python script to vary the inputs.</p></noscript>
+<div id="live" hidden>
+<div class="cloud-examples" role="group" aria-label="Load settings">
+<button id="compact">Short tool</button><button id="walk">Moving wrist</button><button id="odd">Odd lag</button><button id="even">Even lag</button><button id="pulse">Error burst</button><button id="missing">Omit burst</button><button id="bridge">Bridge gap</button><button id="reset">Reset</button></div>
+<div class="tip-mode">
+<label for="profile">A heading bias<select id="profile"><option value="fixed">Constant</option><option value="ramp">Linear ramp</option><option value="flip">Alternating</option><option value="pulse">Burst at 6–10</option></select></label>
+<label for="gap"><input type="checkbox" id="gap">Hide A at samples 6–10</label></div>
+<div class="cloud-inputs">
+<div><label for="amplitude">Amplitude <span id="amplitude-value"></span></label><input type="range" id="amplitude" min="-40" max="40" value="12"></div>
+<div><label for="travel">Travel per step <span id="travel-value"></span></label><input type="range" id="travel" min="0" max="25" value="0"></div>
+<div><label for="lag">Pair lag <span id="lag-value"></span></label><input type="range" id="lag" min="1" max="16" value="1"></div>
+<div><label for="length">Tool length <span id="length-value"></span></label><input type="range" id="length" min="0" max="400" value="240"></div>
+<div><label for="k">Inspect sample <span id="k-value"></span></label><input type="range" id="k" min="0" max="16" value="2"></div>
+</div>
+<div class="reg-stats"><div>A poses<b id="poses"></b></div><div>A pairs<b id="pairs"></b></div><div>A tip RMS<b id="a-tip"></b></div><div>B tip RMS<b id="b-tip"></b></div></div>
+<div class="cloud-pair">
+<figure class="cloud-map"><h3>Tip displacement from truth</h3>
+<svg viewBox="0 0 520 410" id="offsets" role="img" aria-label="Tool displacement"></svg>
+<p>Mint × is the true tip. Orange circle for A. Blue square for B. Coordinates follow base x right and y up. The view zooms to fit the errors at the selected instant.</p>
+<figcaption id="off-note"></figcaption></figure>
+<figure class="cloud-map"><h3>Tip error over time</h3>
+<svg viewBox="0 0 520 410" id="series" role="img" aria-label="Error series"></svg>
+<p>Orange circles show A. The dashed blue line tracks B. Vertical marks indicate the selected sample and its partner, if in range. Gaps preserve missing reports.</p>
+<figcaption id="pair-note"></figcaption></figure>
+</div>
+<p id="screen" role="status"></p><div id="live-description" class="reading-only" aria-live="polite"></div>
+<div class="cloud-trace"><div>
+<table><caption>Root mean square errors and sample counts</caption><thead><tr><th scope="col">Metric</th><th scope="col">A</th><th scope="col">B</th><th scope="col">B paired</th></tr></thead><tbody id="results"></tbody></table>
+</div><div><p id="survive"></p>
+<p>Use B paired to compare the same poses and pairs as A. Identical B scores on different subsets follow from its constant displacement. The table counts endpoints even if an interior frame is missing.</p>
+<p>Run the <a href="#code">Python baseline</a> with these settings. The sample cursor affects only the diagrams.</p><pre id="command"></pre></div></div>
+<div class="cloud-trace trace-box"><details><summary>Read all 17 samples</summary>
+<table class="tip-table"><caption>System A. Yaw angles in degrees, distances in mm. Each pair starts at the indicated index. A dash means missing or beyond the end.</caption><thead><tr><th scope="col">Index</th><th scope="col">True yaw</th><th scope="col">A yaw</th><th scope="col">Tip error</th><th scope="col">Rel. move</th><th scope="col">Signed turn error</th></tr></thead><tbody id="trace"></tbody></table></details></div>
+</div></div></section>
+<article class="cloud-body">
+<h2 id="derive">A pose describes more than the origin</h2>
+<p><strong>Preparation.</strong> Review planar rotations, a root mean square and the <a href="alignment.html#relative">corridor experiment</a>. This investigation asks you to express relative motion in the correct frame, select a physically meaningful error and audit the sample set behind a ranking.</p>
+<h3>1 · Fix the frame before scoring</h3>
+<p>The robot base has a surveyed coordinate system. A pose Qᵢ consists of a center cᵢ and an orientation Rᵢ that rotates local vectors into the base. We work in a horizontal plane with x to the right, y up and positive angles counterclockwise, viewed from above. This is a top view, separate from the camera image axes. Every distance is in millimeters. The log has 17 equally spaced instants with indices 0 through 16.</p>
+<pre>cᵢ = (i v, 0)
+θᵢ = wrap(165° + 5° i)
+R(θ)(x,y) = (x cos θ − y sin θ,
+              x sin θ + y cos θ)
+wrap(x) = ((x + 180°) mod 360°) − 180°</pre>
+<p>Travel v is the advance per sample. Both systems observe exactly the same instants. A reports cᵢ and heading θᵢ + bᵢ. B reports cᵢ + (0,12) and the correct heading. Each heading is stored in [−180°,180°). At sample 2 the reference angle is 175° and A with a fixed +12° offset reports −173°. The raw subtraction gives −348°. Wrapping gives +12°.</p>
+<table><caption>Choose the signed error bᵢ given amplitude a</caption><thead><tr><th scope="col">Profile</th><th scope="col">Formula</th><th scope="col">Physical question</th></tr></thead><tbody>
+<tr><th scope="row">Constant</th><td>a</td><td>Can a fixed heading offset cancel from relative rotations?</td></tr>
+<tr><th scope="row">Ramp</th><td>ai / 16</td><td>How does lag expose a slow drift?</td></tr>
+<tr><th scope="row">Alternating</th><td>a(−1)ⁱ</td><td>Can sampling every other estimate erase jitter?</td></tr>
+<tr><th scope="row">Burst</th><td>a at 6–10, zero elsewhere</td><td>Who is evaluated during the difficult interval?</td></tr></tbody></table>
+<p>We compare positions directly in the surveyed base. A free post-hoc translation of B by (0,−12) would make its centers exact. That describes shape agreement up to a coordinate change. A controller relying on this base would need the correction to be known before use. When all centers coincide, fitting a rotation from their positions alone cannot identify a heading.</p>
+<h3>2 · Move the evaluation point</h3>
+<p>Let ℓ = (L,0) be a fixed tool vector in wrist coordinates. Its tip is tᵢ = cᵢ + Rᵢℓ. For a prediction marked with a hat, the error is the sum of the center and rotation contributions. Add vectors before taking the norm.</p>
+<pre>Δtᵢ = (ĉᵢ − cᵢ) + (R̂ᵢ − Rᵢ)ℓ
+‖Δtᵢ‖² for A = L²[(cos bᵢ − 1)² + sin² bᵢ]
+              = 2L²(1 − cos bᵢ)
+‖Δtᵢ‖ for A = 2L |sin(bᵢ/2)|</pre>
+<figure class="derivation" id="chord-proof">
+<svg viewBox="0 0 460 230" role="img" aria-label="Two 240 millimeter tool vectors diverge by 12 degrees. The bisector splits the 50.174 millimeter vertical chord into equal halves.">
+<g fill="none" stroke-width="2">
+<path d="M42 115 L362.236 81.342 L362.236 148.658 Z" fill="#edf5f6" stroke="none"/>
+<path d="M42 115 H362.236" stroke="#516d7b" stroke-dasharray="6 4"/>
+<path d="M42 115 L362.236 148.658" stroke="#11664e" stroke-width="4"/>
+<path d="M42 115 L362.236 81.342" stroke="#a13c16" stroke-width="4"/>
+<path d="M362.236 81.342 V148.658" stroke="#095779" stroke-width="4"/>
+<path d="M352.236 115 V105 H362.236 M177.255 100.784 A136 136 0 0 1 178 115" stroke="#095779"/>
+<path d="M178 107 L140 45 H94 M362.236 81.342 V43 H336 M362.236 148.658 V186 H336 M365 115 H387" stroke="#6a8290" stroke-width="1.5"/>
+</g>
+<g fill="#182e42" font-size="17" font-weight="550">
+<text x="92" y="38">6°</text><text x="10" y="148">Wrist</text>
+<text x="327" y="49" text-anchor="end" fill="#a13c16">A tip</text>
+<text x="327" y="192" text-anchor="end" fill="#11664e">True tip</text>
+<text x="392" y="111" fill="#095779">50.174</text><text x="392" y="132" fill="#095779">mm</text>
+<text x="206" y="170" text-anchor="middle" transform="rotate(6 206 170)">240 mm</text>
+</g>
+<circle cx="42" cy="115" r="5" fill="#182e42"/><circle cx="362.236" cy="148.658" r="6" fill="#11664e"/><circle cx="362.236" cy="81.342" r="6" fill="#a13c16"/>
+</svg>
+<figcaption>Both vectors have length 240 mm. Rotate the drawing so the dashed bisector is horizontal. The two right triangles have angle 6° at the wrist. Each vertical leg is 240 sin 6° mm. Adding them gives the tool error. The wrist’s heading in the base does not change this length.</figcaption></figure>
+<p>For A, factoring out the true rotation leaves the chord of a circle of radius L. For B the rotation term vanishes and its tip stays 12 mm off. For a general system neither simplification is justified. With center error (3,4), true yaw 0°, predicted yaw 90° and L = 3, the tool contribution is (−3,3). The total is (0,7), so the error is 7 mm. Adding magnitudes would give about 9.24 mm.</p>
+<h3>3 · Measure motion over a lag</h3>
+<p>Choose j = i + h. The true displacement in the starting wrist frame is d = Rᵢᵀ(cⱼ − cᵢ). Compute the estimated displacement using its own starting orientation. For rigid poses, the relative error transform compares the two relative motions. Its translational norm can be obtained without composing homogeneous matrices.</p>
+<pre>D = Qᵢ⁻¹ Qⱼ        D̂ = Q̂ᵢ⁻¹ Q̂ⱼ
+E = D⁻¹ D̂
+translation(E) = rotation(D)ᵀ (d̂ − d)
+‖translation(E)‖ = ‖d̂ − d‖
+angle(E) = wrap((θ̂ⱼ − θ̂ᵢ) − (θⱼ − θᵢ))</pre>
+<p>The last rotation preserves length. For A, apply the same circle argument to the distance hv. Relative translation error is 2hv |sin(bᵢ/2)| and signed rotation error is wrap(bⱼ − bᵢ). With a stationary wrist center, the former is zero for every possible heading error. B’s constant translation disappears from every difference, so both of its relative metrics vanish.</p>
+<p>Average the squared errors separately for each metric over its valid rows, then take the square root. Keep the angle and distance units separate. Center, heading and tip use poses. Relative movement and relative turn use pairs. Return an unavailable result if the corresponding set is empty.</p>
+<h2 id="case">Which system would you choose?</h2>
+<p>Set a = 12°, L = 240 mm, v = 0 and use the constant profile. System A has perfect centers, perfect relative translation and perfect relative rotations. Its absolute heading error is 12°. Its tool tip misses by 480 sin 6° = 50.174 mm. System B misses by 12 mm. Choosing by wrist center and choosing by tool tip lead to different answers.</p>
+<pre>L* = 12 / (2 sin 6°) = 57.4006 mm
+L = 57 mm → A misses by 11.916 mm
+L = 58 mm → A misses by 12.125 mm</pre>
+<p>With the same poses, tool length alone switches the preferred estimate. With a zero angle offset the denominator vanishes. In that special case A remains exact for every length. These are synthetic comparisons without physical tolerances or a safety model.</p>
+<details><summary>Check · Can increasing the lag improve an angular score?</summary><p>With alternating ±12° errors, each adjacent difference has magnitude 24°. At lag two every signed difference is zero, although the absolute heading error and tool miss are unchanged. There are 16 adjacent pairs and 15 lag-two pairs. Repeat with v = 20 mm. The relative translation error is now about 4.181 mm for lag one and 8.362 mm for lag two.</p></details>
+<details><summary>Check · What does the moving wrist preset measure?</summary><p>The ramp increases 12° over 16 steps. Four steps add 3°. The 13 pairs have 3° relative turn RMS and 7.400 mm relative translation RMS. The average uses the first angle of each valid pair for the translation term. The endpoint tip error of 50.174 mm exceeds the 29.436 mm tip RMS.</p></details>
+<h2 id="gap-case">When the worst frames disappear</h2>
+<p>Select Error burst. Only samples 6 through 10 have a nonzero heading error. The tip RMS is 50.173662 × √(5/17) = 27.210 mm. Now choose Omit burst. A appears exact on the remaining 12 poses. The five poses where it failed are precisely those no longer available. B paired measures B on those same 12 observed poses. Comparable support alone cannot reveal performance at missing times.</p>
+<table><caption>A with the burst hidden, original frame indices retained</caption><thead><tr><th scope="col">Lag</th><th scope="col">Possible</th><th scope="col">Usable</th><th scope="col">Valid starts</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td>16</td><td>10</td><td>0–4 and 11–15</td></tr>
+<tr><th scope="row">2</th><td>15</td><td>8</td><td>0–3 and 11–14</td></tr>
+<tr><th scope="row">6</th><td>11</td><td>1</td><td>5 only</td></tr></tbody></table>
+<p>For lag six, the pair from 5 to 11 is legal because both endpoints exist. It provides no evidence about intermediate poses. Deleting the missing rows first would turn that same interval into a fictitious single step. A metric that requires continuous coverage would use a different validity rule.</p>
+<h2 id="code">Implement an evaluation protocol</h2>
+<p><a href="labs/tip.py" download>Download tip.py</a> · <a href="labs/tip.ipynb" download>Jupyter notebook</a>. The lab runs with Python 3.9 or newer on a CPU using only the standard library. The initial commands use formulas specific to this synthetic scene.</p>
+<pre>python3 tip.py --test
+python3 tip.py
+python3 tip.py --length 57
+python3 tip.py --profile flip --lag 2
+python3 tip.py --profile pulse --gap --lag 6 --export pulse.csv</pre>
+<p>Open the new CSV. It preserves the original index and writes x, y and yaw for truth, A and B. The five missing A records have three empty fields each. Choose a new filename on repeated exports. Expect 12 available A poses, one usable lag-six pair for A and 11 pairs for B.</p>
+<p>Implement <code>score(rows, lag, length)</code> for arbitrary planar pose logs. The iterable can be read once. Use the supplied <code>tip</code>, <code>rotate</code>, <code>wrap</code> and <code>rms</code> helpers. Do not call the scene generator inside the scorer. The function contract specifies output order, the handling of missing rows and invalid input checks.</p>
+<pre>python3 tip.py --grade
+python3 tip.py --student --profile ramp --travel 20 --lag 4
+python3 tip.py --student --profile pulse --gap --lag 6</pre>
+<h3>Submit a reproducible decision</h3>
+<ol><li>Derive the crossover length for a different nonzero amplitude. Test integer lengths on both sides. State the comparison frame and the assumptions on the mounting point.</li>
+<li>Compare odd and even lags with and without translation. Report both relative metrics and the tool error. Construct a two-pose test in which rotating displacement by the final heading gives a wrong result.</li>
+<li>Show the valid pair starts for two lags with the burst hidden. Compare full and paired B. List the measurements you still need before claiming an advantage across the entire run.</li>
+<li>Submit the implementation, a command or notebook cell to reproduce each row and a counterexample to choosing by center error alone. Explain the effect of moving both logs into one new coordinate system.</li></ol>
+<h2 id="reading">What would a trajectory benchmark report?</h2>
+<p>Read <a href="https://www.cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf">Sturm et al., A Benchmark for the Evaluation of RGB-D SLAM Systems (IROS 2012)</a>, equations 1–5. Identify the lag, the alignment and the translation extracted from each error transform. The paper treats 3D rigid poses and uses an alignment for absolute trajectory error. Our planar exercise preserves the surveyed frame for absolute errors and adds a known point on the tool. Keep that distinction in your report.</p>
+<p>Compare the <a href="alignment.html#protocol">alignment protocols</a>, revisit <a href="sync.html#case">time interpolation of a rotating mount</a> or use this test when discussing the <a href="05.html#submit">capstone evaluation</a>.</p>
+<section id="sweep" aria-labelledby="sweep-title">
+<h2 id="sweep-title">Can two perfect poses hide a collision?</h2>
+<p>Suppose two synchronized images locate a tool tip exactly. Between those images the wrist turns. Your task is to report when the tip touches a circular fixture, compare the answer to a straight interpolation, and defend the conclusion under a stated error bound.</p>
+<p><strong>Before you begin.</strong> Review the lever arm calculation above, dot products and the half-angle identity. This separate one-second test uses a stationary wrist at the origin. The point on the tool is at distance L. We study a single tip and a single circular obstacle. Other links, the shaft, braking, compliance and controller behavior are outside the model. Use this as a simulation exercise only.</p>
+<p><a href="arc.pdf" download>Two-page field sheet</a> · <a href="labs/tip.ipynb" download>Notebook §7</a> · <a href="labs/tip.py" download>Python starter</a> · <a href="05.html#submit">Project memo</a></p>
+<h3>1 · State the motion between frames</h3>
+<p>Time t runs from 0 to 1 second. Let the wrist orientation be θ(t) = −60° + Δt. Positive Δ turns counterclockwise. Put the fixture center o at polar distance ρ and bearing β. Use R as the sum of the fixture and tip radii, so we can trace the tip center as a point. Use degrees for inputs and radians inside trigonometric functions.</p>
+<pre>u(a) = (cos a, sin a)
+p(t) = L u(θ(t))      o = ρ u(β)
+g(t) = ‖p(t) − o‖ − R</pre>
+<p>Positive clearance g means separation. Zero includes first touch. A negative value means overlap. Pause at L = ρ = 240 mm, R = 24 mm, β = 0° and Δ = 120°. The two camera frames are at t = 0 and 1. Which side of the fixture does the tip pass on? Predict before moving the time control.</p>
+<div id="arc-panel" hidden>
+<div id="arc-presets" role="group" aria-label="Choose a tip motion"><button type="button">Hidden contact</button><button type="button">False alarm</button><button type="button">Split in two</button><button type="button">Touch once</button><button type="button">Uncertain gap</button><button type="button">Cross −180°</button><button type="button">Stationary</button><button type="button">Miss the midpoint</button></div>
+<div class="params"><label>Signed turn Δ<span class="reading" aria-hidden="true" id="arc-span-v"></span><input type="range" id="arc-span" min="-170" max="170"></label>
+<label>Lever L<span class="reading" aria-hidden="true" id="arc-length-v"></span><input type="range" id="arc-length" min="100" max="360"></label>
+<label>Center range ρ<span class="reading" aria-hidden="true" id="arc-rho-v"></span><input type="range" id="arc-rho" min="0" max="400"></label>
+<label>Bearing β<span class="reading" aria-hidden="true" id="arc-bearing-v"></span><input type="range" id="arc-bearing" min="-180" max="180"></label>
+<label>Radius R<span class="reading" aria-hidden="true" id="arc-disk-v"></span><input type="range" id="arc-disk" min="5" max="80"></label>
+<label>Grid n<span class="reading" aria-hidden="true" id="arc-intervals-v"></span><input type="range" id="arc-intervals" min="1" max="32"></label>
+<label>Error budget ε<span class="reading" aria-hidden="true" id="arc-budget-v"></span><input type="range" id="arc-budget" min="0" max="40"></label></div>
+<label class="arc-scrub">Inspect time<span class="reading" aria-hidden="true" id="arc-time-v"></span><input type="range" id="arc-time" min="0" max="1000"></label>
+<p id="arc-instant" role="status"></p>
+<div class="arc-figures">
+<figure><svg role="img" aria-label="Swept tip and circular fixture" viewBox="0 0 332 315" id="arc-map"></svg><figcaption>+x right, +y up. Hollow dots are snapshots. Dashed segments join them. The solid arc turns orange on contact with the disk. The outer rim adds ε. A blue radius points to the inspected time.</figcaption></figure>
+<figure><svg role="img" aria-label="Clearance versus time" viewBox="0 0 332 315" id="arc-chart"></svg><figcaption>Distances below the horizontal zero line correspond to overlap. The vertical cursor follows the same tip as the map. Numerical results use the continuous curve even when a contact is too brief to see.</figcaption></figure>
+</div>
+<p id="arc-status" role="status"></p>
+<table><caption>Nominal predictions</caption><thead><tr><th scope="col">Method</th><th scope="col">Min. mm</th><th scope="col">Result</th></tr></thead><tbody id="arc-metrics"></tbody></table>
+<p id="arc-bound" role="status"></p>
+<details id="arc-log"><summary>Inspect coordinates and reproduce the run</summary>
+<div class="arc-scroll" role="region" tabindex="0" aria-label="Timed tip coordinates"><table><caption>Coordinates, signed clearance and minimum on the following chord in mm</caption><thead><tr><th scope="col">Index</th><th scope="col">Time (ms)</th><th scope="col">Tip x</th><th scope="col">Tip y</th><th scope="col">Gap</th><th scope="col">Chord</th></tr></thead><tbody id="arc-rows"></tbody></table></div>
+<pre id="arc-cmd"></pre></details>
+<details id="arc-refine"><summary>Compare 32 time grids for this same motion</summary>
+<p>Scroll through all 32 grids. Each row uses the same continuous rotation. The highlighted row uses the selected n. “Open” means this bound alone leaves the decision unresolved. The intersection retains all compatible evidence about the same minimum.</p>
+<p id="arc-intersection" role="status"></p>
+<div class="arc-scroll" tabindex="0" role="region" aria-label="Grid sweep in millimeters"><table id="arc-bounds"><caption>Grid comparison · distances in mm</caption>
+<thead><tr><th scope="col">n</th><th scope="col">S</th><th scope="col">C</th><th scope="col">h</th><th scope="col">Lower</th><th scope="col">Upper</th><th scope="col">Decision</th></tr></thead><tbody id="arc-grid"></tbody></table></div>
+<div id="arc-inputs" class="arc-scroll" tabindex="0" role="region" aria-label="Grid measurements in millimeters">
+<table><caption>Sample, chord and sagitta in mm</caption>
+<thead><tr><th scope="col">n</th><th scope="col">S</th><th scope="col">C</th><th scope="col">h</th></tr></thead><tbody id="arc-parts"></tbody></table></div></details>
+</div>
+<h3>2 · Check two opposite mistakes by hand</h3>
+<p><strong>Hidden contact.</strong> At the endpoints the tip positions are (120, ±120√3) mm. Each is 240 mm from (240, 0), leaving 216 mm clearance. Joining them by a vertical segment at x = 120 gives a closest clearance of 96 mm. But the mid-turn tip is at (240, 0), exactly at the fixture center. Its clearance is −24 mm. A method that checks every point of the straight segment still misses the contact.</p>
+<p><strong>False alarm.</strong> Move the fixture to (120, 0) while keeping the same tip motion. The chord now runs through its center. Every point on the circular path is at least 120 mm from that center by the reverse triangle inequality. The closest point attains this at the midpoint, leaving 96 mm clearance. Here a report of overlap would be wrong.</p>
+<p>Both outcomes use exact endpoint poses. A rigidly attached point generally follows a curve when the wrist angle is interpolated. Interpolating the point coordinates implements a different motion. More samples of the wrong motion cannot fix that choice.</p>
+<h3>3 · Recover the contact interval</h3>
+<p>Expanding the squared distance and using 1 − cos x = 2 sin²(x/2) gives</p>
+<pre>‖p(t) − o‖² = L² + ρ² − 2Lρ cos(θ(t) − β)
+             = (L − ρ)² + 4Lρ sin²((θ(t) − β)/2)</pre>
+<p>If |L − ρ| exceeds R, even a complete revolution would miss. At ρ = 0 the distance is L, which is always larger than R here. Otherwise find the nonnegative half-width α of the allowed directions about β.</p>
+<pre>α = 2 asin √((R² − (L − ρ)²)/(4Lρ))
+β − α + 360°k ≤ −60° + Δt ≤ β + α + 360°k</pre>
+<p>Convert α to degrees in the second line. Use copies k = −1, 0, 1 because θ stays in [−230°, 110°]. For nonzero Δ solve both equalities, sort the two times and intersect with [0,1]. When Δ = 0, a stationary tip either touches throughout or never touches.</p>
+<p>For hidden contact, α = 2 asin(0.05) ≈ 5.732°. Entry occurs at 452.234 ms and exit at 547.766 ms. With <strong>Touch once</strong>, ρ = 264 mm, so α is zero and both times are 500 ms. <strong>Cross −180°</strong> uses Δ = −160° and β = 170°. Use the equivalent direction −190°. The first minimum occurs at 812.5 ms. An interval comparison on wrapped angles alone would miss it.</p>
+<details><summary>Can a single turn produce two disjoint contact intervals?</summary>
+<p>Here R ≤ 80 mm and L ≥ 100 mm. Any contacted tip must lie in the open half-plane facing the disk center. Indeed, for an angular separation of at least 90° the squared distance is at least L². Thus each angular contact window is narrower than 180°, and successive copies are separated by more than 180°. A monotone sweep of at most 170° can meet at most one copy. A full revolution or a motion that reverses direction requires a different output format.</p></details>
+<h3>4 · Bound what the chords miss</h3>
+<p>Divide the turn into n equal time intervals and compute S, the smallest clearance at the n + 1 sampled points. For each chord from a to b, project o onto it. Clamp the projection coefficient to [0,1], taking the first endpoint for a zero-length segment. Let C be the smallest clearance over all those projections.</p>
+<pre>v = b − a
+λ = clamp(((o − a) · v) / (v · v), 0, 1)
+closest chord point = a + λv</pre>
+<p>Rotate coordinates so a subarc is symmetric about +x. Write δ for the interval angle in <em>radians</em>. The chord is vertical at x = L cos(δ/2). Every height on that chord also occurs on the subarc, where x is between the chord and L. Pair points at equal height in either direction. Their maximum separation is the sagitta h, attained halfway along the arc.</p>
+<pre>δ = |Δ| π / (180n)
+h = L(1 − cos(δ/2)) ≤ Lδ²/8</pre>
+<p>Signed clearance changes by at most the distance moved, by the triangle inequality. Pair the point of minimum arc clearance with the chord to get a lower bound C − h. Pair the closest chord point with the arc to get an upper bound C + h. Since the sampled points lie on the arc, S is another upper bound. If the true relative position differs from the nominal one by at most ε at <em>every instant</em>, enlarge both ends.</p>
+<pre>C − h − ε ≤ true minimum ≤ min(S, C + h) + ε</pre>
+<p>A strictly positive lower bound proves separation in this model. A strictly negative upper bound proves overlap at some time. Otherwise this test leaves the decision open. Calculations use unrounded values with a 10⁻⁹ mm comparison tolerance. The display rounds to three decimals.</p>
+<details><summary>Does a denser grid always improve the decision?</summary>
+<p>In the hidden-contact case n = 2 includes the midpoint, so S = −24 mm. A new grid with n = 3 omits the midpoint, so S rises to 59.351 mm. Its chord bound is [−24, 4.948] mm. Refining by doubling n preserves all earlier samples. You can also retain the intersection of valid brackets computed for the same motion and error budget.</p></details>
+<p><strong>Uncertain gap.</strong> At ρ = 270 mm, exact nominal clearance is 6 mm. Allow 8 mm of relative position error. Moving the disk inward by 8 mm creates 2 mm of overlap. Moving it outward by 8 mm leaves a 14 mm gap. Sampling the assumed motion more densely cannot distinguish these two worlds. Ask for an independent position check or a smaller justified error bound.</p>
+<h3>5 · Run a continuous-time audit</h3>
+<p>The extra task in <a href="labs/tip.py" download>tip.py</a> runs independently of <code>score</code>. The public control locates the closest point and bisects each boundary. Use a fresh filename for the last run.</p>
+<pre>python3 tip.py --arc
+python3 tip.py --arc --rho 120 --intervals 2
+python3 tip.py --arc --span -160 --bearing 170 --intervals 4 --export sweep.csv</pre>
+<ol><li>Implement <code>arc_window(span, length, rho, bearing, radius)</code> using the angular inequality. Call <code>arc_inputs</code> first. Return <code>None</code> or a pair of entry and exit times in seconds, within 10⁻⁷ s. Use identical times for a single touch. Avoid sampling and calls to the supplied control.</li>
+<li>Run <code>python3 tip.py --grade-arc</code>. Add cases for a start inside the disk, zero travel and crossing the angular branch cut. Explain why the CSV has one more time than chord minimum.</li>
+<li>Attach the <a href="arc.pdf">field sheet</a> and one trajectory to your project memo. For ρ = 200 mm and ε = 10 mm, find the smallest integer n that proves separation under the chord test with all other settings at their defaults. Report the previous bracket too. Identify which parameters came from measurements and which are assumptions.</li></ol>
+<p><strong>Primary reading.</strong> <a href="https://people.eecs.berkeley.edu/~pabbeel/papers/2014-IJRR-trajopt.pdf">Schulman et al., §4.2, Fig. 6 and Eq. 21</a> consider swept volumes and a rotation-dependent expansion of a convex hull. Connect their quadratic term to the sagitta bound above. Here we trace the center of one disk in a plane. What geometry would a moving three-dimensional robot link require?</p>
+</section>
+</article></main>
+<script src="tip-model.js"></script><script src="tip.js"></script><script src="arc.js"></script></body></html>

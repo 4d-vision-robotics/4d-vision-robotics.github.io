@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which surface defines the camera motion? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#consensus details{background:#172d43;padding:14px}
+#consensus :is(th,td){background:transparent;border-color:#506779;font-size:14px;padding:7px 4px}
+#consensus table{margin-bottom:10px}
+#consensus .readout{overflow-x:auto}
+#consensus button:disabled{cursor:default;opacity:.65}
+#consensus #bands{max-width:545px;font-size:14px}
+#consensus .probe{margin:10px auto}
+#consensus .probe label{grid-column:1/-1}
+#consensus .status{margin-bottom:8px}
+#consensus #interpretation{font-size:16px;color:#bde7cd}
+#consensus .params input{min-height:40px}
+@media(max-width:620px){#consensus details{padding:8px}#consensus table{min-width:475px}#consensus #bands{font-size:15px}}
+@media print{#consensus .presets,#consensus details{display:none}#consensus #bands{max-height:95mm}}
+#rf-panel .reading{font-size:14px}
+#rf-panel .params{margin-block:15px}
+#rf-panel .rf-one{grid-template-columns:1fr}
+#rf-panel svg{font-size:13px;max-width:540px}
+#rf-panel figcaption{margin-bottom:16px}
+#rf-panel :is(th,td){background:transparent;padding:7px 4px;border-color:#536e88}
+#rf-panel tr[aria-current]{background:#28506a}
+#rf-panel table{font-size:15px;margin:8px 0 14px;font-variant-numeric:tabular-nums;line-height:1.4}
+#rf-panel details{background:#192f44;padding:10px;margin:12px 0 0}
+#rf-panel .rf-scroll{overflow:auto;max-height:360px}
+#rf-panel #rf-report{border-left:3px solid #ffb16f;padding-left:12px}
+#rf-panel #rf-best{color:#b0eace}
+#rf-panel p{line-height:1.5;font-size:16px}
+#rf-panel caption{text-align:left;color:#c9e4ef;margin:5px 0}
+@media(max-width:520px){
+ #rf-panel table{font-size:13px}
+ #rf-panel :is(th,td){padding:6px 3px}
+ #rf-panel details{padding:9px 6px}
+ #rf-panel .rf-scroll table{min-width:0}
+ #rf-panel .rf-scroll :is(th,td){padding:6px 2px}
+ #rf-panel .params label{font-size:14px}
+ #rf-panel #rf-trace{table-layout:fixed}
+ #rf-panel #rf-trace th:first-child{width:15%}
+ #rf-panel #rf-trace th:nth-child(3){width:14%}
+ #rf-panel #rf-trace th:nth-child(4){width:26%}
+ #rf-panel svg{font-size:14px}
+}
+@media print{#rf-panel,#rf-run{display:none}#refine{break-before:page}}
+</style>
+<noscript><style>#consensus{display:none}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="02.html">← Reconstructing a moving scene</a>
+<p class="num">Research lab · Lesson 02</p>
+<h1>Which surface defines the camera motion?</h1>
+<p>A robot drives past a wall while a cart rolls beside it. We have twelve good flow measurements and metric depths. We have no labels for which points are stationary. Can we recover the motion of the camera by asking as many observations as possible to agree?</p>
+<div class="toc"><a href="#scene">Scene</a><a href="#consensus">Experiment</a><a href="#fit">Derivation</a><a href="#source">Reading</a><a href="#lab">Lab</a><a href="#refine">Mask updates</a></div>
+<p class="aside"><strong>Before you start.</strong> Review pinhole projection and the signed residual in lesson 02. You will derive a feasible interval from each flow vector, explain the effect of depth on a least-squares fit, and find all camera motions supported by the largest number of measurements.</p>
+<h2 id="scene">One pixel measurement, a range of poses</h2>
+<p>The focal length is 600 px. A camera translates +100 mm along x without rotating. The wall is 3 m away. The cart is 1.5 m away and moves along x while keeping its depth fixed. There are no missing points in this experiment. We keep every measurement visible to isolate the ambiguity in estimating motion.</p>
+<p>Let c denote actual camera travel, dᵢ the displacement of a surface point and yᵢ its observed horizontal flow. Define aᵢ = f/Zᵢ. With distances in meters, aᵢ is measured in pixels per meter. A candidate camera translation x predicts flow −aᵢx on a static point.</p>
+<pre>observed     yᵢ = aᵢ(dᵢ − c) + εᵢ
+residual     rᵢ(x) = yᵢ + aᵢx
+accepted     |rᵢ(x)| ≤ h</pre>
+<p>Because optical depth and focal length are positive, dividing the two sides of −h ≤ yᵢ + aᵢx ≤ h preserves their order. Each row votes for a closed interval centered at −yᵢ/aᵢ with radius h/aᵢ. A near point places a tighter constraint on position than a far point at the same pixel tolerance.</p>
+<noscript><p>Work through the table and use the Python control below to inspect each interval without JavaScript.</p></noscript>
+<figure class="bench" id="consensus">
+<div class="bench-head"><strong>Find a shared translation</strong><button type="button" data-preset>Reset</button></div>
+<div class="presets">
+<button type="button" data-preset>Equal groups</button>
+<button type="button" data-preset>Cart dominates</button>
+<button type="button" data-preset>Just touching</button>
+<button type="button" data-preset>Noisy pair</button>
+<button type="button" data-preset>Parked cart</button>
+</div>
+<svg id="bands" role="img" aria-label="Twelve horizontal intervals of plausible camera translation. Their overlap determines support. The data table lists all endpoints and votes." viewBox="0 0 448 410"></svg>
+<figcaption>Rows start at zero. Blue intervals come from the 3 m wall, orange from the 1.5 m cart. The colors and true camera travel are revealed for evaluation. The estimator receives only depth and flow. Coincident reference lines may overlap.</figcaption>
+<div class="params probe"><label for="probe">Probe travel <span class="reading" aria-hidden="true"></span><input id="probe" type="range" min="-30" max="130" step=".5" value="60"></label></div>
+<div class="stats"><div>All-row fit<strong></strong></div><div>Best support<strong></strong></div><div>Probe votes<strong></strong></div></div>
+<p class="status" id="support" role="status"></p>
+<p id="interpretation"></p>
+<button type="button" id="cycle">Inspect next tied set</button>
+<div class="params">
+<label for="count">Cart samples <span class="reading" aria-hidden="true"></span><input id="count" type="range" min="0" max="12" value="4"></label>
+<label for="motion">Cart travel <span class="reading" aria-hidden="true"></span><input id="motion" type="range" min="0" max="120" value="60" step="5"></label>
+<label for="threshold">Tolerance h <span class="reading" aria-hidden="true"></span><input id="threshold" type="range" min="0" max="12" step=".5" value="3"></label>
+<label for="noise">Noise amplitude <span class="reading" aria-hidden="true"></span><input id="noise" type="range" min="0" max="2" step=".25" value="0"></label>
+</div>
+<details><summary>Inspect every observation and every best set</summary>
+<div class="readout" tabindex="0" role="region" aria-label="Scrollable observations">
+<table><caption>Closed bands and probe residuals</caption><thead><tr><th>Row</th><th>Z (m)</th><th>Flow (px)</th><th>Low (mm)</th><th>High (mm)</th><th>Residual (px)</th><th>Vote</th></tr></thead><tbody id="votes"></tbody></table></div>
+<div class="readout" tabindex="0" role="region" aria-label="Scrollable tied sets">
+<table><caption>Maximum support, ordered by interval</caption><thead><tr><th>Row indices</th><th>Low (mm)</th><th>High (mm)</th><th>Fit (mm)</th><th>RMS (px)</th></tr></thead><tbody id="sets"></tbody></table></div>
+</details></figure>
+<p>The command below mirrors the current scene and tolerance. The probe is a visual aid and does not alter the fit. Noise uses a fixed signed pattern scaled by the selected amplitude.</p>
+<pre id="trial">python3 consensus.py --foreground 4 --motion 0.06 --tolerance 3 --noise 0</pre>
+<h2 id="fit">How a compromise loses every vote</h2>
+<p>Use the default cart travel of 60 mm and no noise. Each wall point moves left by 20 px in the image. The cart moves less far to the left because its own translation partially cancels the camera’s. The measured flow on the nearer cart is −16 px. Interpreting either surface as stationary produces a different camera translation.</p>
+<table><caption>Two clusters at h = 3 px</caption><thead><tr><th>Source</th><th>Rows</th><th>f/Z (px/m)</th><th>Vote center (mm)</th><th>Band (mm)</th></tr></thead>
+<tbody><tr><td>Wall</td><td>8</td><td>200</td><td>100</td><td>[85, 115]</td></tr><tr><td>Cart</td><td>4</td><td>400</td><td>40</td><td>[32.5, 47.5]</td></tr></tbody></table>
+<p>For a least-squares fit, minimize the sum of squared pixel residuals. Differentiate with respect to x and set the result to zero. Write each vote center as μᵢ. Each row then contributes in proportion to the square of its slope.</p>
+<pre>J(x) = Σᵢ (yᵢ + aᵢx)²
+J′(x) = 2 Σᵢ aᵢ(yᵢ + aᵢx)
+x* = −Σᵢ aᵢ yᵢ / Σᵢ aᵢ²
+   =  Σᵢ aᵢ² μᵢ / Σᵢ aᵢ²</pre>
+<p>One cart measurement has four times the weight of one wall measurement in this objective. Measuring the answer in millimeters, the compromise is (8 × 100 + 4 × 4 × 40) / (8 + 4 × 4) = 60. Substitution gives −8 px residual on the wall and +8 px on the cart. Every row fails at 3 px. Minimizing a sum of squares and counting residuals inside a fixed band reward different behaviors.</p>
+<h3>When the bands first meet</h3>
+<p>Let h increase from zero. The centers are 60 mm apart. Wall radius grows by 5 mm per pixel and cart radius by 2.5 mm per pixel. Contact occurs at 60 / (5 + 2.5) = 8 px. At that setting every observation accepts 60 mm. All twelve agree even though the true camera moved 100 mm. The inclusive boundary matters here.</p>
+<h3>Enumerate distinct maximum sets</h3>
+<p>Consider any collection of overlapping intervals. Its intersection starts at the largest left endpoint among its members. Every interval in the collection includes this point. If the collection already has the largest possible support, no additional interval can cover the point. Thus every maximum set occurs at a left endpoint of some input interval.</p>
+<ol>
+<li>For each distinct left endpoint, find the indices of rows whose closed intervals cover it. Retain all indices of duplicate observations.</li>
+<li>Compare the number of supporting rows with the best count so far. Keep every distinct set tied for best. An implementation that scans all intervals for each endpoint uses quadratic time for the membership checks.</li>
+<li>For a selected set, intersect its intervals. Restrict the least-squares fit of those rows to the intersection. The quadratic has positive curvature, so the minimum is its unconstrained solution clamped to the interval. Report both endpoints alongside that representative fit.</li>
+</ol>
+<p>The display uses a tolerance of 10⁻¹⁰ m for endpoint roundoff. The Python control enumerates subsets of twelve rows to verify small cases independently. In the assignment your endpoint method should also handle larger inputs. Never use the true travel or the color-coded surface labels to choose a winning set.</p>
+<details><summary>Why can a scan of vote centers fail?</summary><p>Two intervals [45, 55] and [55, 65] mm overlap only at 55 mm. Their centers are 50 and 60 mm, where each receives just one vote. A fine regular grid can also miss a narrow overlap. Testing interval endpoints handles both cases.</p></details>
+<details><summary>Can two valid solutions have different physical meanings?</summary><p>Set six cart samples and h = 3 px. Six votes support the stationary wall interpretation and six support a camera moving 40 mm relative to the cart. In the second frame of reference the wall moves backward. The observed relative displacements stay unchanged. An independent stationary landmark, measured odometry or other evidence is needed to choose between them.</p></details>
+<details><summary>Does a larger tolerance always improve the pose?</summary><p>Increasing h can only increase or preserve the maximum vote count, since every interval expands. It can admit incompatible motions into one set and increase the camera error. Compare the default and Just touching presets. A precision claim also needs a definition of which motion is the reference.</p></details>
+<h2 id="source">Return to MonST3R</h2>
+<p>Read the discussion of confident static regions and Figure 3 in <a href="https://arxiv.org/html/2410.03825v1">MonST3R</a>. Identify the estimated optical flow and the camera-induced flow. Trace the source of geometry used for the latter. Ask what happens to the candidate static mask if the camera estimate fits the cart better than the wall.</p>
+<p>Our one-dimensional interval search is an independent thought experiment. MonST3R uses pairwise pointmaps and video-level optimization with additional constraints. This exercise fixes depth, excludes rotation, and treats each correspondence as visible and correct. Its vote counts cannot establish how that system performs in a video or identify all failure modes of a learned flow estimator.</p>
+<h2 id="lab">Lab · recover every tied solution</h2>
+<p>Choose <a download href="labs/consensus.py">consensus.py</a> or <a download href="labs/consensus.ipynb">the Jupyter notebook</a>. Use Python 3.9+ and the standard library. Run the exact control first.</p>
+<pre>python3 consensus.py --test
+python3 consensus.py
+python3 consensus.py --foreground 6
+python3 consensus.py --tolerance 8</pre>
+<p>Expect a best set of size eight with fitted travel 100 mm, two sets of size six with fits 40 and 100 mm, then a single 12-row set at 60 mm. Confirm that zero tolerance accepts exact matches.</p>
+<p>Implement <code>consensus(rows, tolerance)</code>. Return a sorted list of distinct index tuples. Indices inside each tuple increase from the first input row. Parse a one-shot iterable once. Validate every measurement with <code>interval</code>. Use the supplied roundoff tolerance for contact. The optional <code>--fast</code> mode calls your function.</p>
+<pre>python3 consensus.py --grade
+python3 consensus.py --fast --foreground 5 --noise 2 --tolerance 1</pre>
+<p>For this noisy trial, expect rows 1, 2, 4 and 6 with a representative 93.75 mm fit. Compare it with the full-set result. Add a test in which changing the input order changes the reported indices while preserving their physical interpretation.</p>
+<h3>Optional submission</h3>
+<p>Submit your code, an error-versus-cart-count plot at 3 px and 8 px, and a short analysis. At ties report the full range of camera errors among the fitted representatives, without picking a winner using truth. Distinguish absence of an outlier-free translation from ambiguity between two coherent translations. Suggest an independent sensor check and describe how it might fail.</p>
+<p><strong>10 optional points</strong> · Signed projection and least-squares derivation (2), endpoint proof and working implementation (3), tie-aware evaluation and a regression test (3), bounded interpretation connected to the paper (2).</p>
+<h2 id="refine">When the estimated pose chooses its own evidence</h2>
+<p>What if a robot trusts whichever points agree with its current guess? Revisit the same twelve observations. At each step, label points consistent with that guess as candidate static points. Recompute the translation using only those points and an optional wheel encoder. Then reconsider <em>every</em> row, including the ones just rejected.</p>
+<p>In <a href="https://arxiv.org/html/2410.03825v1">MonST3R, Section 3.3 and Figure 3</a>, the authors compare flow from camera geometry with independently estimated optical flow. They describe initializing the static mask from pairwise predictions and updating it during global optimization. We isolate that feedback in a scalar model. The hard cutoff, capped squared loss, exact least-squares step and encoder below are classroom choices. The paper uses a richer objective, including alignment, camera smoothness and a flow projection term.</p>
+<p class="aside"><strong>Before starting.</strong> Review the signed residual and the least-squares fit above. You will trace changes of support, prove a non-increase property and find a fixed point with high loss. Predict what happens at starting travels 40, 60 and 100 mm with the default 3 px cutoff.</p>
+<h3>Make the units explicit</h3>
+<p>In this second experiment all travel variables x and d are in <strong>millimeters</strong>. Keep depth Z in meters. Write aᵢ = f/(1000 Zᵢ) in px/mm. The encoder reports d mm and has weight w ≥ 0 in units of one wall observation. At the wall, aᵢ = 0.2 px/mm. At the cart it is twice as large. One cart observation contributes four times the curvature of a wall observation.</p>
+<pre>rᵢ(x) = yᵢ + aᵢx
+M(x) = {i with |rᵢ(x)| ≤ h}
+E(x) = Σ min(rᵢ(x)², h²) + (w/25)(x − d)²
+
+For M fixed, the stationary equation gives
+x′ = [(w/25)d − Σ over M of aᵢyᵢ]
+   / [(w/25)  + Σ over M of aᵢ²]</pre>
+<p>The encoder is always available when w is positive. An empty mask then sends the next estimate to d. With w = 0 and no accepted rows the update is undefined. Return “no support” and keep that outcome in the report. An unsupported start is different from a fitted zero motion.</p>
+<figure class="bench" id="rf-panel" hidden>
+<figcaption>Top · Capped loss versus candidate travel. Green squares mark global minima. Orange dots mark the update sequence and the ring marks the selected step. Bottom · Restart at each integer from 0 to 120 mm. Green dots show the final travel, gray ticks below the plot indicate no estimate. Orange marks the chosen start.</figcaption>
+<div class="bench-head"><strong>One clip, many starting poses</strong><button type="button">Reset</button></div>
+<div class="presets"><button type="button">Wall start</button><button type="button">No support</button><button type="button">All rows touch</button><button type="button">Growing mask</button><button type="button">Encoder rescue</button><button type="button">Biased encoder</button><button type="button">Worksheet tie</button></div>
+<div class="params"><label for="rf-start">Starting travel <span class="reading" id="rf-start-v" aria-hidden="true"></span><input id="rf-start" type="range" min="0" max="120" step="1" value="40"></label>
+<label for="rf-count">Cart samples <span class="reading" id="rf-count-v" aria-hidden="true"></span><input id="rf-count" type="range" min="0" max="12" step="1" value="4"></label>
+<label for="rf-cut">Flow cutoff <span class="reading" id="rf-cut-v" aria-hidden="true"></span><input id="rf-cut" type="range" min="1" max="10" step="1" value="3"></label>
+<label for="rf-noise">Noise amplitude <span class="reading" id="rf-noise-v" aria-hidden="true"></span><input id="rf-noise" type="range" min="0" max="4" step="1" value="0"></label>
+<label for="rf-encoder">Encoder travel <span class="reading" id="rf-encoder-v" aria-hidden="true"></span><input id="rf-encoder" type="range" min="40" max="100" step="5" value="100"></label>
+<label for="rf-weight">Encoder weight <span class="reading" id="rf-weight-v" aria-hidden="true"></span><input id="rf-weight" type="range" min="0" max="8" step="0.1" value="0"></label></div>
+<svg id="rf-graph" viewBox="0 0 360 350" role="img" aria-label="Loss and final position for every starting travel"></svg>
+<p id="rf-best"></p>
+<div class="params rf-one"><label for="rf-iteration">Inspect step <span class="reading" id="rf-iteration-v" aria-hidden="true"></span><input id="rf-iteration" type="range" min="0" max="0" step="1" value="0"></label></div>
+<p id="rf-report" role="status"></p>
+<table id="rf-trace"><caption>Keep count and proposed travel at each step</caption><thead><tr><th scope="col">Step</th><th scope="col">x (mm)</th><th scope="col">Kept</th><th scope="col">E (px²)</th><th scope="col">Next (mm)</th></tr></thead><tbody id="rf-path"></tbody></table>
+<details id="rf-detail"><summary>Inspect the twelve observations</summary>
+<div class="rf-scroll" role="region" tabindex="0" aria-label="Flow observations at the selected step">
+<table><caption>Surface labels are used for evaluation only.</caption><thead><tr><th scope="col">Row</th><th scope="col">Flow px</th><th scope="col">rᵢ px</th><th scope="col">Mask</th><th scope="col">Truth</th></tr></thead><tbody id="rf-mask"></tbody></table></div></details>
+<details><summary>Read the loss and outcome for each start</summary>
+<div class="rf-scroll" role="region" tabindex="0" aria-label="Capped loss and final travel for 121 integer starts">
+<table><caption>Travel in mm. A dash indicates no confirmed fit.</caption><thead><tr><th scope="col">Start</th><th scope="col">Start E (px²)</th><th scope="col">Final</th><th scope="col">Outcome</th></tr></thead><tbody id="rf-samples"></tbody></table></div></details>
+</figure>
+<pre id="rf-run">python3 consensus.py --refine --start-mm 40 --foreground 4 --tolerance 3 --noise 0 --encoder-mm 100 --weight 0</pre>
+<p><a href="refine.pdf">Two-page worksheet · Two surfaces and a wheel reading (PDF)</a>. Test an even split between cart and wall. Choose Worksheet tie for the equality case, then move the weight up one tick.</p>
+<h3>Three starts on exactly the same flow</h3>
+<p>At h = 3 px, the eight wall points accept [85, 115] mm, and the four cart points accept [32.5, 47.5] mm. With w = 0 these intervals are also the sets of starts that reach the two fits. Count the integer starts in both intervals. Of 121 tested starts, 31 reach the wall, 15 reach the cart and 75 have no support.</p>
+<table><caption>Noise-free clip · four cart points, no encoder</caption><thead><tr><th scope="col">Start mm</th><th scope="col">Kept</th><th scope="col">E (px²)</th><th scope="col">Result</th></tr></thead><tbody>
+<tr><td>40</td><td>4</td><td>72</td><td>40 mm</td></tr>
+<tr><td>60</td><td>0</td><td>108</td><td>No support</td></tr>
+<tr><td>100</td><td>8</td><td>36</td><td>100 mm</td></tr>
+</tbody></table>
+<p>At 40 mm the fitted rows have zero residual, yet the pose is wrong by 60 mm. The rejected wall rows each contribute 9 px². At 100 mm only the four cart rows incur that charge. The energy uses all twelve rows even when the update uses only four.</p>
+<h3>Why the loss cannot increase</h3>
+<p>Freeze the mask at x. For any candidate t, replace every kept term by its full squared residual and every discarded term by h². Call the result F(t | x), including the same encoder penalty. Each replacement chooses one of the two quantities inside a minimum, so F(t | x) ≥ E(t). At t = x every choice is tight, including a threshold tie. The proposed update minimizes that frozen quadratic.</p>
+<pre>E(x′) ≤ F(x′ | x) ≤ F(x | x) = E(x)</pre>
+<p>The argument assumes an available update and exact arithmetic. It gives a non-increase guarantee. The fitted pose may still be wrong and different starts may stop at different values. The code uses 10⁻⁹ px of slack for roundoff at the cutoff. It stops when the travel changes by less than 10⁻⁸ mm and reports an iteration limit if the update budget runs out.</p>
+<details><summary>Can a fixed point be a local maximum?</summary><p>Yes. Choose All rows touch. At x = 60 mm and h = 8 px the wall residuals are −8, the cart residuals +8. All rows enter the frozen quadratic, whose least-squares minimum is 60 mm. But E(60) = 12 × 64 = 768 px², its largest possible value without the encoder. A small move left reduces the cart terms while the wall terms stay capped. A small move right reduces the wall terms while the cart terms stay capped. At 100 mm the loss is only 256 px².</p></details>
+<details><summary>How is the global comparison computed?</summary><p>Split the real line at the two cutoff locations of every measurement. Within each open interval, the active set stays constant. Check its quadratic vertex if it lies inside, and also evaluate the boundaries. Outside all bands the data cost is constant, leaving only the encoder term. With weight zero that outer plateau cannot win because h is positive and at least one row can achieve zero. The green squares come from this continuous search. The 121 restart samples serve a different purpose and need not hit the optimum.</p></details>
+<h3>Trace a rescue and a failure</h3>
+<p>Starting at 40 mm with a 100 mm encoder, the four cart points have total weight 16 in wall units. Until the next mask change the proposal is (16 × 40 + wd)/(16 + w). At w = 2 it is 46.667 mm, still inside the cart band. At w = 3 it reaches 49.474 mm and loses every point. The next proposal uses the encoder alone and reaches 100 mm. The wall now agrees. Verify that the precise escape condition is w &gt; 16/7 for these data.</p>
+<p>Choose Biased encoder. A false reading of 40 mm with weight four pulls a 100 mm start to 80 mm. No rows support 80 mm, so the next proposal is 40 mm. Here even the global minimizer is wrong. An independent measurement is useful only to the extent that its frame, timing and uncertainty are credible.</p>
+<h3>Code challenge · fit one mask update</h3>
+<p>Use <a download href="labs/consensus.py">consensus.py</a> or <a download href="labs/consensus.ipynb">section 7 of the notebook</a>. The comparison runs without implementing the earlier interval solver. In <code>refit</code>, accept a one-pass iterable, validate with <code>inputs</code> and return the retained index tuple and proposed translation in mm, or <code>None</code> for an unsupported fit. Keep duplicate measurements. Implement the normal equation directly and compare to the supplied three-evaluation quadratic control.</p>
+<pre>python3 consensus.py --refine --start-mm 77 --noise 3
+python3 consensus.py --refine --weight 3 --csv mask.csv
+python3 consensus.py --grade-refit
+python3 consensus.py --refine --mine --weight 2</pre>
+<p>For the first command, the first mask contains rows 2 and 6. The next estimate is 86.875 mm. Compare the later support with the first support. In the CSV each iteration has twelve records, including excluded observations. Use a fresh filename.</p>
+<p><strong>Optional report.</strong> Draw the two initial bands at 3 px and explain the 8 px fixed point. Submit an ordered mask trace, the two encoder interventions, and a test with repeated measurements. State one detail of the paper that this controlled example omits. Describe a sensor check that could distinguish a well-supported cart-relative pose from actual camera motion.</p>
+<p><a href="seminar.html#mask">Paper seminar · Evaluate the reported evidence →</a></p>
+<a class="cta" href="02.html#practice">Back to the flow lab →</a>
+</article></main><script src="consensus.js"></script><script src="refine.js"></script></body></html>

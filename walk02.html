@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Walkthrough 02 · Reconstructing a moving scene | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="walk.css"></head>
+<body><a href="#main" class="skip">Skip to walkthrough</a>
+<header><div class="shell"><a href="index.html#course">4D Vision for Robotics</a>
+<a href="02.html">Lesson 02 notes <span aria-hidden="true">↗</span></a></div></header>
+<main id="main" class="shell">
+<h1>Walkthrough 02 · Reconstructing a moving scene</h1>
+<nav aria-label="Walkthrough controls" hidden>
+<button type="button" id="prev">← Previous</button>
+<output id="count" aria-live="polite">1 of 8</output>
+<button type="button" id="next">Next →</button>
+<button type="button" id="mode">Read all</button>
+</nav>
+<div class="meter" hidden></div>
+<noscript><p>Read all eight steps in sequence. Open each explanation after making your prediction.</p></noscript>
+<details class="contents"><summary>Jump to a step</summary><ol><li><a href="#step-1">Follow the block and watch the table</a></li><li><a href="#step-2">Freeze one point in the room</a></li><li><a href="#step-3">A leftward track can indicate motion to the right</a></li><li><a href="#step-4">A projected pixel can belong to another surface</a></li><li><a href="#step-5">Rotate in place and lose depth sensitivity</a></li><li><a href="#step-6">A biased depth can flag the whole table</a></li><li><a href="#step-7">Which part of the reconstruction improved?</a></li><li><a href="#step-8">Make two explanations disagree</a></li></ol></details>
+<section class="step" id="step-1" aria-labelledby="title-1">
+<div class="step-top">
+<p class="kicker">02 / 01 &nbsp;·&nbsp; Reference frames</p>
+<h2 id="title-1" tabindex="-1">Follow the block and watch the table</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-1" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-1">The camera and block travel equally far to the right. The stationary table stays at zero world displacement. These are changes in position, with a common zero for comparison.</title><text x="20" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">World displacement (cm)</text><path d="M138 57 L138 257" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="138" y="284" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">0</text><path d="M210 57 L210 257" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="210" y="284" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">2</text><path d="M282 57 L282 257" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="282" y="284" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">4</text><path d="M354 57 L354 257" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="354" y="284" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">6</text><path d="M426 57 L426 257" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="426" y="284" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">8</text><text x="18" y="94" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">Camera</text><path d="M138 88 L426 88" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><path d="M426 88 L417.13005077220714 92.61779175541483" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><path d="M426 88 L417.13005077220714 83.38220824458517" fill="none" stroke="#035f87" stroke-width="4" stroke-dasharray="none"/><circle cx="138" cy="88" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="18" y="165" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">Block</text><path d="M138 159 L426 159" fill="none" stroke="#ad4016" stroke-width="4" stroke-dasharray="none"/><path d="M426 159 L417.13005077220714 163.61779175541483" fill="none" stroke="#ad4016" stroke-width="4" stroke-dasharray="none"/><path d="M426 159 L417.13005077220714 154.38220824458517" fill="none" stroke="#ad4016" stroke-width="4" stroke-dasharray="none"/><circle cx="138" cy="159" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="18" y="236" fill="#006853" text-anchor="start" font-size="19" font-weight="480">Table</text><circle cx="138" cy="230" r="6" stroke="#006853" stroke-width="2" fill="#006853"/><text x="156" y="236" fill="#006853" text-anchor="start" font-size="19" font-weight="480">stationary</text></svg>
+<figcaption>The camera and block travel equally far to the right. The stationary table stays at zero world displacement. These are changes in position, with a common zero for comparison.</figcaption>
+</figure>
+<div class="reason">
+<p>A camera and a block travel 8 cm to the right. A table stays fixed. Each target is 2 m deep. There is no rotation and the focal length is 500 px.</p>
+<p class="math">Δu = f (block travel − camera travel) / Z</p>
+<p class="question">Which target moves in the image, and which moves in the room?</p>
+<details><summary>Check your reasoning</summary><p>The block keeps its column because the relative displacement is zero. A table feature shifts −20 px. The camera motion generates a leftward image shift even though the table stays fixed in the room.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>A camera moves 50 mm right while a part moves 30 mm right. At f = 600 px and Z = 1.5 m, compute the part’s image motion and the motion of a stationary mark at equal depth.</p>
+<details><summary>Compare your result</summary><p>The part moves 600 × (0.03 − 0.05)/1.5 = −8 px. The mark moves −20 px. Their +12 px difference isolates the part’s lateral travel under the stated model.</p></details>
+</div>
+<a class="try" href="02.html#explore">Choose Move together <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">Step 2 →</a></div>
+</section>
+<section class="step" id="step-2" aria-labelledby="title-2">
+<div class="step-top">
+<p class="kicker">02 / 02 &nbsp;·&nbsp; Static hypothesis</p>
+<h2 id="title-2" tabindex="-1">Freeze one point in the room</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-2" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-2">In this top view the first center lies at x = 0 and the second at x = 0.1 m. Both rays end at the same world point at x = 0.2 m, z = 2 m.</title><text x="24" y="30" fill="#102d43" text-anchor="start" font-size="19" font-weight="650">Two camera centers · top view</text><path d="M101 242 L397 76" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M249 242 L397 76" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><path d="M101 242 L101 68" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M249 242 L249 68" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="4 5"/><path d="M101 76 L397 76" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="3 4"/><circle cx="397" cy="76" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><text x="397" y="60" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">Fixed point</text><text x="89" y="154" fill="#466376" text-anchor="end" font-size="19" font-weight="480">2 m</text><circle cx="101" cy="242" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="101" y="270" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">C₀</text><circle cx="249" cy="242" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><text x="249" y="270" fill="#ad4016" text-anchor="middle" font-size="19" font-weight="480">C₁</text><path d="M113 242 L238 242" fill="none" stroke="#102d43" stroke-width="3" stroke-dasharray="none"/><path d="M238 242 L229.13005077220717 246.61779175541483" fill="none" stroke="#102d43" stroke-width="3" stroke-dasharray="none"/><path d="M238 242 L229.13005077220717 237.38220824458517" fill="none" stroke="#102d43" stroke-width="3" stroke-dasharray="none"/><text x="175" y="231" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">0.1 m</text><text x="234" y="299" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">Lateral distance enlarged</text></svg>
+<figcaption>In this top view the first center lies at x = 0 and the second at x = 0.1 m. Both rays end at the same world point at x = 0.2 m, z = 2 m.</figcaption>
+</figure>
+<div class="reason">
+<p>Start a new pass with 10 cm of camera travel. A table feature starts at u = 370 px, with center 320 px and focal length 500 px. Its measured depth is 2 m.</p>
+<p class="math">Wₓ = (370 − 320) × 2 / 500
+X₁ = Wₓ − 0.10 m</p>
+<p class="question">Where should the feature land in the second image if it stays fixed?</p>
+<details><summary>Check your reasoning</summary><p>Its new camera x is 0.1 m, giving column 345 and displacement −25 px. With rotating cameras first transform the source into world coordinates, then subtract the new center and apply the inverse rotation before projection.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Suppose a fixed point starts at X = 0.2 m, Z = 2 m. Along with a 0.10 m rightward move, the camera advances 0.4 m. Keep f = 500 and c = 320 px. What is the new column?</p>
+<details><summary>Compare your result</summary><p>The new camera point is (X, Z) = (0.10, 1.6) m. The column is 351.25 px. Using the initial depth gives 345 px, too far left by 6.25 px.</p></details>
+</div>
+<a class="try" href="02.html#theory">Inspect the complete transform <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-1">← Step 1</a><a href="#step-3">Step 3 →</a></div>
+</section>
+<section class="step" id="step-3" aria-labelledby="title-3">
+<div class="step-top">
+<p class="kicker">02 / 03 &nbsp;·&nbsp; Residual flow</p>
+<h2 id="title-3" tabindex="-1">A leftward track can indicate motion to the right</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-3" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-3">The measured table and block displacements are −25 and −10 px. The static prediction for both is −25 px. Filled dots mark observations. Rings mark predictions.</title><text x="23" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Horizontal displacement (px)</text><path d="M129 55 L129 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="129" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-30</text><path d="M179 55 L179 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="179" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-25</text><path d="M229 55 L229 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="229" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-20</text><path d="M279 55 L279 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="279" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-15</text><path d="M329 55 L329 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="329" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-10</text><path d="M379 55 L379 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="379" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-5</text><path d="M429 55 L429 245" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="429" y="268" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0</text><text x="22" y="97" fill="#102d43" text-anchor="start" font-size="19" font-weight="480">Table</text><path d="M429 90 L179 90" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M179 90 L187.86994922779283 85.38220824458517" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M179 90 L187.86994922779283 94.61779175541483" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="179" cy="90" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><path d="M429 115 L179 115" fill="none" stroke="#006853" stroke-width="3" stroke-dasharray="5 5"/><circle cx="179" cy="115" r="6" stroke="#006853" stroke-width="2" fill="#f2f7f6"/><text x="22" y="198" fill="#102d43" text-anchor="start" font-size="19" font-weight="480">Block</text><path d="M429 191 L329 191" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M329 191 L337.86994922779286 186.38220824458517" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M329 191 L337.86994922779286 195.61779175541483" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="329" cy="191" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><path d="M429 216 L179 216" fill="none" stroke="#006853" stroke-width="3" stroke-dasharray="5 5"/><circle cx="179" cy="216" r="6" stroke="#006853" stroke-width="2" fill="#f2f7f6"/><circle cx="65" cy="296" r="5" stroke="#035f87" stroke-width="2" fill="#035f87"/><text x="80" y="302" fill="#035f87" text-anchor="start" font-size="18" font-weight="480">Measured</text><circle cx="260" cy="296" r="5" stroke="#006853" stroke-width="2" fill="#f2f7f6"/><text x="274" y="302" fill="#006853" text-anchor="start" font-size="18" font-weight="480">Static prediction</text></svg>
+<figcaption>The measured table and block displacements are −25 and −10 px. The static prediction for both is −25 px. Filled dots mark observations. Rings mark predictions.</figcaption>
+</figure>
+<div class="reason">
+<p>Keep the camera travel at 10 cm. The block moves right by 6 cm. Compare the observed displacement to the displacement of a hypothetical fixed point with the same initial pixel and depth.</p>
+<p class="math">r = observed flow − static flow
+  = −10 − (−25) = +15 px</p>
+<p class="question">Why does the measured block flow have the opposite sign to its residual?</p>
+<details><summary>Check your reasoning</summary><p>The camera overtakes the block, which explains the negative image flow. The block moves 15 px farther right than a fixed point would. Under these assumptions, converting the residual back to displacement gives 15 × 2 / 500 = 0.06 m.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Assume exact pose and constant Z = 2 m. A residual of +15 px is measured over 0.05 s at f = 500 px. What lateral world velocity does it imply? What if the timestamps are twice as far apart?</p>
+<details><summary>Compare your result</summary><p>The inferred lateral displacement is 2 × 15/500 = 0.06 m. The velocities are +1.2 and +0.6 m/s. A pixel residual needs both a depth model and a clock.</p></details>
+</div>
+<a class="try" href="shield.html#motion">Analyze another signed residual <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-2">← Step 2</a><a href="#step-4">Step 4 →</a></div>
+</section>
+<section class="step" id="step-4" aria-labelledby="title-4">
+<div class="step-top">
+<p class="kicker">02 / 04 &nbsp;·&nbsp; Visibility</p>
+<h2 id="title-4" tabindex="-1">A projected pixel can belong to another surface</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-4" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-4">The second camera sees a near surface at 1 m. The target lies farther along the same ray at 2 m. The dashed segment extends behind the occluder.</title><text x="22" y="32" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Second view · one image ray</text><path d="M59 249 L419 72" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="6 5"/><path d="M59 249 L239 160.5" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M59 249 L433 249" fill="none" stroke="#102d43" stroke-width="1.6" stroke-dasharray="none"/><rect x="232" y="100" width="14" height="106" rx="2" fill="#fae0cb" stroke="#ad4016"/><circle cx="59" cy="249" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><circle cx="239" cy="160.5" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><circle cx="419" cy="72" r="7" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="220" y="91" fill="#ad4016" text-anchor="end" font-size="19" font-weight="480">Occluder</text><text x="420" y="57" fill="#035f87" text-anchor="middle" font-size="19" font-weight="480">Target</text><path d="M59 250 L59 257" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><text x="59" y="278" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">0</text><path d="M239 250 L239 257" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><text x="239" y="278" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">1</text><path d="M419 250 L419 257" fill="none" stroke="#102d43" stroke-width="2" stroke-dasharray="none"/><text x="419" y="278" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">2</text><text x="239" y="301" fill="#466376" text-anchor="middle" font-size="19" font-weight="480">Optical depth (m)</text><path d="M239 210 L239 247" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="4 4"/><path d="M419 84 L419 247" fill="none" stroke="#466376" stroke-width="1.5" stroke-dasharray="4 4"/></svg>
+<figcaption>The second camera sees a near surface at 1 m. The target lies farther along the same ray at 2 m. The dashed segment extends behind the occluder.</figcaption>
+</figure>
+<div class="reason">
+<p>The static calculation lands inside the next image at depth 2 m. At that pixel, a registered depth observation returns 1 m. Assume an opaque scene and a depth tolerance of 0.05 m.</p>
+<p class="math">Z_predicted − Z_visible = 1.00 m</p>
+<p class="question">Should a missing match at this location count as evidence that the target moved?</p>
+<details><summary>Check your reasoning</summary><p>Treat it as unavailable. The nearer surface is consistent with occlusion. The depth difference does not identify the motion of the hidden point. Keep its identity and report the reduced support when scoring matches.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>Both predicted and observed depths have absolute error at most 0.03 m. Would a measured positive difference of 0.05 m certify occlusion by a closer surface? What about 0.09 m?</p>
+<details><summary>Compare your result</summary><p>For a shared surface the discrepancy can reach 0.06 m. The first gap is inconclusive. With 0.09 m the visible depth is strictly nearer by at least 0.03 m, assuming correct projection and synchronized data.</p></details>
+</div>
+<a class="try" href="pointmaps.html">Inspect competing target depths <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-3">← Step 3</a><a href="#step-5">Step 5 →</a></div>
+</section>
+<section class="step" id="step-5" aria-labelledby="title-5">
+<div class="step-top">
+<p class="kicker">02 / 05 &nbsp;·&nbsp; Observability</p>
+<h2 id="title-5" tabindex="-1">Rotate in place and lose depth sensitivity</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-5" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-5">Two possible stationary targets lie on the original forward ray at 2 m and 4 m. The new forward direction turns right by ten degrees from the same center.</title><text x="24" y="29" fill="#102d43" text-anchor="start" font-size="19" font-weight="650">Pure yaw · shared camera center</text><path d="M192 262 L192 44" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><path d="M192 262 L229.85530273139082 47.31190984333864" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><path d="M229.85530273139082 47.31190984333864 L232.86268933451478 56.84897573486684" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><path d="M229.85530273139082 47.31190984333864 L223.767415089458 55.24523348852052" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="192" cy="262" r="6" stroke="#102d43" stroke-width="2" fill="#102d43"/><text x="192" y="290" fill="#102d43" text-anchor="middle" font-size="19" font-weight="480">Camera</text><circle cx="192" cy="154" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="174" y="160" fill="#035f87" text-anchor="end" font-size="18" font-weight="480">2 m</text><circle cx="192" cy="46" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><text x="174" y="52" fill="#035f87" text-anchor="end" font-size="18" font-weight="480">4 m</text><path d="M237 68 L271 68" fill="none" stroke="#ad4016" stroke-width="1.8" stroke-dasharray="none"/><text x="281" y="74" fill="#ad4016" text-anchor="start" font-size="18" font-weight="480">New forward</text><text x="256" y="170" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">10° yaw</text><path d="M212 170 L247 164" fill="none" stroke="#ad4016" stroke-width="1.6" stroke-dasharray="none"/><text x="169" y="208" fill="#035f87" text-anchor="end" font-size="18" font-weight="480">Old forward</text></svg>
+<figcaption>Two possible stationary targets lie on the original forward ray at 2 m and 4 m. The new forward direction turns right by ten degrees from the same center.</figcaption>
+</figure>
+<div class="reason">
+<p>A stationary point starts on the optical axis. Rotate the camera by +10° around its Y axis while keeping the center fixed. The new coordinates have X′ = −Z sin θ and Z′ = Z cos θ.</p>
+<p class="math">Δu = 500 X′ / Z′
+   = −500 tan(10°) ≈ −88.16 px</p>
+<p class="question">Would a perfect match after this rotation distinguish the two candidate depths?</p>
+<details><summary>Check your reasoning</summary><p>No. Both changes in projected column equal −88.16 px. The factor Z cancels in the ratio. Translation can introduce depth sensitivity for static points. A moving point creates additional unknowns.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>After undoing rotation, a camera translates 0.08 m right with f = 500 px. A static point lies at either 2 or 4 m. Can flow noise bounded by ±3 px make the predictions overlap?</p>
+<details><summary>Compare your result</summary><p>The predicted flows are −20 and −10 px. Their intervals [−23, −17] and [−13, −7] are disjoint. This baseline adds depth evidence that pure rotation lacked.</p></details>
+</div>
+<a class="try" href="02.html#theory">Read the rotation-only derivation <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-4">← Step 4</a><a href="#step-6">Step 6 →</a></div>
+</section>
+<section class="step" id="step-6" aria-labelledby="title-6">
+<div class="step-top">
+<p class="kicker">02 / 06 &nbsp;·&nbsp; Evaluation</p>
+<h2 id="title-6" tabindex="-1">A biased depth can flag the whole table</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-6" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-6">Eight visible table sites and eight visible block sites exceed a 4 px threshold. Two missing sites are ignored. The table sites are false positives.</title><text x="19" y="31" fill="#102d43" text-anchor="start" font-size="19" font-weight="650">Biased depth · residuals in px</text><text x="18" y="84" fill="#102d43" text-anchor="start" font-size="18" font-weight="650">Table</text><circle cx="108" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="108" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><path d="M142 79 L156 79" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><circle cx="190" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="190" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><circle cx="231" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="231" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><circle cx="272" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="272" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><circle cx="313" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="313" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><circle cx="354" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="354" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><circle cx="395" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="395" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><circle cx="436" cy="79" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="436" y="113" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">−5</text><text x="18" y="176" fill="#102d43" text-anchor="start" font-size="18" font-weight="650">Block</text><circle cx="108" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="108" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><path d="M142 171 L156 171" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><circle cx="190" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="190" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><circle cx="231" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="231" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><circle cx="272" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="272" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><circle cx="313" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="313" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><circle cx="354" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="354" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><circle cx="395" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="395" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><circle cx="436" cy="171" r="7" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="436" y="205" fill="#102d43" text-anchor="middle" font-size="16" font-weight="480">+10</text><path d="M20 231 L457 231" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="22" y="267" fill="#102d43" text-anchor="start" font-size="19" font-weight="650">h = 4 px</text><circle cx="168" cy="261" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="184" y="267" fill="#ad4016" text-anchor="start" font-size="17" font-weight="480">Flagged</text><path d="M315 261 L329 261" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><text x="341" y="267" fill="#466376" text-anchor="start" font-size="17" font-weight="480">Missing</text></svg>
+<figcaption>Eight visible table sites and eight visible block sites exceed a 4 px threshold. Two missing sites are ignored. The table sites are false positives.</figcaption>
+</figure>
+<div class="reason">
+<p>Restore 10 cm of camera translation and 6 cm of block travel. Keep the real depth at 2 m but assume 2.5 m. The predicted static shift is now −20 px. Flag only when |r| exceeds h.</p>
+<p class="math">Table r = −25 + 20 = −5 px
+Block r = −10 + 20 = +10 px</p>
+<p class="question">What changes if h increases from 4 to exactly 5 px?</p>
+<details><summary>Check your reasoning</summary><p>The eight table sites now pass the static test. All eight block sites remain flagged. Precision rises from 8/16 to 8/8, recall stays 8/8, and support stays 16/18. At h = 10 there are no flags, so precision is undefined.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>At a strict absolute threshold of 5 px, static residuals are −5, +6 and +1. Moving residuals are +5 and −9. One other point is occluded and unscored. Find precision and recall.</p>
+<details><summary>Compare your result</summary><p>Only +6 and −9 trigger. There is one true positive, one false positive and one miss. Precision and recall are each 1/2. Values exactly at the threshold stay unflagged.</p></details>
+</div>
+<a class="try" href="02.html#practice">Compare threshold choices <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-5">← Step 5</a><a href="#step-7">Step 7 →</a></div>
+</section>
+<section class="step" id="step-7" aria-labelledby="title-7">
+<div class="step-top">
+<p class="kicker">02 / 07 &nbsp;·&nbsp; Paper discussion</p>
+<h2 id="title-7" tabindex="-1">Which part of the reconstruction improved?</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-7" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-7">Published values from MonST3R v1, Table 5. Camera absolute trajectory error changes from 0.132 to 0.108. Depth absolute relative error changes from 0.334 to 0.335. Lower is better for each.</title><text x="18" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">MonST3R · Sintel ablation</text><text x="18" y="68" fill="#102d43" text-anchor="start" font-size="18" font-weight="650">Camera ATE</text><text x="108" y="99" fill="#466376" text-anchor="end" font-size="17" font-weight="480">No mask</text><rect x="122" y="85" width="100.98" height="16" rx="2" fill="#466376" stroke="#466376"/><text x="231.98000000000002" y="99" fill="#466376" text-anchor="start" font-size="17" font-weight="480">0.132</text><text x="108" y="131" fill="#035f87" text-anchor="end" font-size="17" font-weight="480">Full</text><rect x="122" y="117" width="82.62" height="16" rx="2" fill="#035f87" stroke="#035f87"/><text x="213.62" y="131" fill="#035f87" text-anchor="start" font-size="17" font-weight="480">0.108</text><text x="18" y="180" fill="#102d43" text-anchor="start" font-size="18" font-weight="650">Depth Abs Rel</text><text x="108" y="211" fill="#466376" text-anchor="end" font-size="17" font-weight="480">No mask</text><rect x="122" y="197" width="255.51000000000002" height="16" rx="2" fill="#466376" stroke="#466376"/><text x="386.51" y="211" fill="#466376" text-anchor="start" font-size="17" font-weight="480">0.334</text><text x="108" y="243" fill="#035f87" text-anchor="end" font-size="17" font-weight="480">Full</text><rect x="122" y="229" width="256.27500000000003" height="16" rx="2" fill="#035f87" stroke="#035f87"/><text x="387.27500000000003" y="243" fill="#035f87" text-anchor="start" font-size="17" font-weight="480">0.335</text><text x="240" y="294" fill="#466376" text-anchor="middle" font-size="16" font-weight="480">Table 5 · compare within each metric</text></svg>
+<figcaption>Published values from MonST3R v1, Table 5. Camera absolute trajectory error changes from 0.132 to 0.108. Depth absolute relative error changes from 0.334 to 0.335. Lower is better for each.</figcaption>
+</figure>
+<div class="reason">
+<p>MonST3R compares camera-induced flow with estimated optical flow to identify confident static regions. In the reported Sintel inference ablation, compare the system without the static region mask to the full system.</p>
+<p class="math">Full − no mask
+ATE −0.024   ·   Abs Rel +0.001</p>
+<p class="question">Which claim would these two rows support about the static region mask?</p>
+<details><summary>Check your reasoning</summary><p>In this comparison, camera trajectory error is lower with the mask. Depth Abs Rel is slightly higher at the reported precision. The rows do not establish statistical significance or an improvement on every task. Compare metrics separately.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>In the cited MonST3R comparison, suppose a selection rule demands lower ATE with an Abs Rel increase of at most 0.0005. Would the displayed changes qualify? Is a run-to-run variance known from those deltas?</p>
+<details><summary>Compare your result</summary><p>The ATE improvement meets the first condition. The displayed +0.001 exceeds the second bound. This decision uses rounded table values. A pair of aggregate deltas supplies no variance estimate.</p></details>
+</div>
+<a class="try" href="https://arxiv.org/html/2410.03825v1">Read Figure 3 and Table 5 <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-6">← Step 6</a><a href="#step-8">Step 8 →</a></div>
+</section>
+<section class="step" id="step-8" aria-labelledby="title-8">
+<div class="step-top">
+<p class="kicker">02 / 08 &nbsp;·&nbsp; Experimental design</p>
+<h2 id="title-8" tabindex="-1">Make two explanations disagree</h2></div>
+<div class="layout">
+<figure>
+<svg viewBox="0 0 480 312" role="img" aria-labelledby="desc-8" xmlns="http://www.w3.org/2000/svg">
+<title id="desc-8">Both forward displacements are −10 px. In the reverse pass the moving point shifts +40 px and the stationary point shifts +10 px. The two trials share starting geometry.</title><text x="20" y="31" fill="#102d43" text-anchor="start" font-size="20" font-weight="650">Displacement after 1 s (px)</text><path d="M86.0 59 L86.0 251" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="86.0" y="273" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">-10</text><path d="M157.0 59 L157.0 251" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="157.0" y="273" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">0</text><path d="M228.0 59 L228.0 251" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="228.0" y="273" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">10</text><path d="M299.0 59 L299.0 251" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="299.0" y="273" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">20</text><path d="M370.0 59 L370.0 251" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="370.0" y="273" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">30</text><path d="M441.0 59 L441.0 251" fill="none" stroke="#bdcfd4" stroke-width="1.5" stroke-dasharray="none"/><text x="441.0" y="273" fill="#466376" text-anchor="middle" font-size="17" font-weight="480">40</text><path d="M157 59 L157 251" fill="none" stroke="#466376" stroke-width="2" stroke-dasharray="none"/><path d="M157 89 L86.0 89" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="none"/><circle cx="86.0" cy="89" r="6" stroke="#035f87" stroke-width="2" fill="#035f87"/><path d="M157 123 L86.0 123" fill="none" stroke="#035f87" stroke-width="3" stroke-dasharray="6 4"/><circle cx="86.0" cy="123" r="6" stroke="#035f87" stroke-width="2" fill="#f2f7f6"/><path d="M157 197 L441.0 197" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="none"/><circle cx="441.0" cy="197" r="6" stroke="#ad4016" stroke-width="2" fill="#ad4016"/><path d="M157 231 L228.0 231" fill="none" stroke="#ad4016" stroke-width="3" stroke-dasharray="6 4"/><circle cx="228.0" cy="231" r="6" stroke="#ad4016" stroke-width="2" fill="#f2f7f6"/><text x="240" y="105" fill="#035f87" text-anchor="start" font-size="19" font-weight="480">Forward</text><text x="58" y="220" fill="#ad4016" text-anchor="start" font-size="19" font-weight="480">Reverse</text><circle cx="100" cy="295" r="5" stroke="#102d43" stroke-width="2" fill="#102d43"/><text x="112" y="301" fill="#102d43" text-anchor="start" font-size="17" font-weight="480">Moving</text><circle cx="248" cy="295" r="5" stroke="#102d43" stroke-width="2" fill="#f2f7f6"/><text x="260" y="301" fill="#102d43" text-anchor="start" font-size="17" font-weight="480">Stationary</text></svg>
+<figcaption>Both forward displacements are −10 px. In the reverse pass the moving point shifts +40 px and the stationary point shifts +10 px. The two trials share starting geometry.</figcaption>
+</figure>
+<div class="reason">
+<p>A camera moves right at 0.10 m/s for one second. A point at 2 m moving right at 0.06 m/s and a fixed point at 5 m both shift −10 px. Reset the scene. Repeat with camera velocity −0.10 m/s.</p>
+<p class="math">Near · 500(0.06 + 0.10) / 2
+Far  · 500(0 + 0.10) / 5</p>
+<p class="question">If the second pass measures +40 px, which explanation survives and what did we have to assume?</p>
+<details><summary>Check your reasoning</summary><p>The moving near point is consistent with both passes. We assumed the same point, repeatable motion, known camera positions, constant depth and valid visibility. If the object changes its motion between passes the inference can fail.</p></details>
+<div class="variant">
+<h3>Try a new case</h3>
+<p>In a third pass the camera stays fixed. The near point again travels +0.06 m at 2 m depth. The far point stays fixed at 5 m. At f = 500 px, which hypothesis explains +4 ± 3 px?</p>
+<details><summary>Compare your result</summary><p>Predictions are +15 and 0 px. Neither lies in [1, 7]. Revisit the repeated-motion assumption or error bound. Selecting the closer prediction would conceal a failed model check.</p></details>
+</div>
+<a class="try" href="02.html#study">Design an informative camera sweep <span aria-hidden="true">↗</span></a>
+</div></div>
+<div class="follow"><a href="#step-7">← Step 7</a><a href="02.html#practice">Start the lab →</a></div>
+</section>
+<div class="end"><p class="help" hidden>Use ← and → to change steps. Home and End jump to the first and last. Print for the eight original examples.</p>
+<a href="workbook.pdf">Illustrated workbook with all 40 extra cases (PDF)</a>
+<a href="#main">Back to top ↑</a></div>
+</main>
+<footer class="shell">Independent learning materials · Synthetic labs and cited research · Recordings have not been made</footer>
+<script src="walk.js"></script></body></html>

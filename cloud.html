@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconstructing a moving part | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="cloud.css">
+</head><body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main">
+<article class="cloud-intro">
+<p class="num">Integrated RGB-D experiment · Lessons 01–05</p>
+<h1>Reconstructing a moving part</h1>
+<p>When a camera moves past a moving object, putting every depth measurement in world coordinates can leave a trail. Which measurements belong on the object <em>now</em>?</p>
+<div class="toc"><a href="#inspect">3D comparison</a><a href="#theory">Geometry</a><a href="#example">Worked pixel</a><a href="#lab">Python &amp; notebook</a><a href="#review">Decision</a></div>
+<p><strong>Predict first.</strong> Suppose you know every camera pose. If you double the observation window, will the orange part become sharper? Decide what you expect to change when the part turns as well as translates.</p>
+</article>
+<section class="cloud-wrap" aria-labelledby="inspect">
+<div class="wrap">
+<p class="num">21 frames · 10 Hz · synthetic global shutter</p>
+<h2 id="inspect">Compare two reconstructions</h2>
+<p>Each dot is a measured pixel. Orange marks the part, blue the moving screen and gray the room. Older returns fade. The pale outline marks the current part. A green ring identifies the same input in both views.</p>
+<noscript><p>The interactive comparison needs JavaScript. Use the reference table, hand calculation and Python commands below for the same measurements. All 21 frames are embedded in the script and notebook.</p></noscript>
+<div id="cloud-ui" hidden>
+<div class="cloud-examples" role="group" aria-label="Set a comparison">
+<button id="wrist">Camera motion</button><button id="turn">Part rotation</button><button id="hidden">Occlusion</button><button id="drift">Pose drift</button><button id="reset">Reset</button></div>
+<div class="cloud-inputs">
+<div><label for="frame">Target frame <span id="frame-out"></span></label><input type="range" id="frame" min="0" max="20" value="20"></div>
+<div><label for="history">Window <span id="history-out"></span></label><input type="range" id="history" min="1" max="21" value="11"></div>
+<div><label for="left">Method A</label><select id="left"><option value="camera">Camera stack</option><option value="world" selected>World stack</option><option value="slide">Translation only</option><option value="rigid">Rigid transport</option></select></div>
+<div><label for="right">Method B</label><select id="right"><option value="camera">Camera stack</option><option value="world">World stack</option><option value="slide">Translation only</option><option value="rigid" selected>Rigid transport</option></select></div>
+</div>
+<div class="cloud-pair"><figure class="cloud-map"><h3 id="left-name">A</h3>
+<canvas width="880" height="590" role="img" id="left-view" aria-label="Assembled point cloud A"></canvas>
+<figcaption><div><span>RMS distance</span><b id="left-rms"></b></div><div><span>Peak (mm)</span><b id="left-peak"></b></div><div><span>Over 25 mm</span><b id="left-count"></b></div></figcaption></figure><figure class="cloud-map"><h3 id="right-name">B</h3>
+<canvas width="880" height="590" role="img" id="right-view" aria-label="Assembled point cloud B"></canvas>
+<figcaption><div><span>RMS distance</span><b id="right-rms"></b></div><div><span>Peak (mm)</span><b id="right-peak"></b></div><div><span>Over 25 mm</span><b id="right-count"></b></div></figcaption></figure></div>
+<div id="summary"><b id="frames"></b><span id="support"></span></div>
+<div class="cloud-inputs">
+<div><label for="angle">Azimuth <span id="angle-out"></span></label><input type="range" id="angle" min="-90" max="90" value="26"></div>
+<div><label for="elevation">Elevation <span id="elevation-out"></span></label><input type="range" id="elevation" min="0" max="90" value="27"></div>
+<div><label for="bias">Drift in x <span id="bias-out"></span></label><input type="range" id="bias" min="0" max="5" value="0"></div>
+<div><label for="period">Fix interval <span id="period-out"></span></label><input type="range" id="period" min="0" max="20" value="0"></div>
+</div>
+<div class="cloud-checks"><label><input type="checkbox" id="only"> Part only</label><label><input type="checkbox" checked id="wire"> Target outline</label><label><input type="checkbox" checked id="probe"> Sample ring</label></div>
+<p id="reading" role="status"></p>
+<p class="cloud-note">Rotate both views with the angle controls. The projection is orthographic. Marks and outlines are overlays, so a marked point may be hidden in the original image at the target time. The statistics use all orange samples, even when the view crops them.</p>
+<details id="point-details" open><summary>Follow one orange pixel</summary>
+<div class="cloud-trace">
+<div><div><label for="source">Source frame <span id="source-out"></span></label><input type="range" id="source" min="10" max="20" value="10"></div>
+<p id="source-note"></p>
+<label for="pick">Which visible source sample?</label>
+<select id="pick"><option value="worst">Largest error in A</option><option value="center">Near front center</option></select>
+<p>Both methods use the same source pixel. Choose the farthest from the target surface under A, or the nearest in 3D to the known front center at the source time. The latter rule still picks a visible pixel if the center is hidden.</p></div>
+<div><table><caption>Coordinates (x, y, z) in mm</caption><tbody>
+<tr><th scope="row">Camera</th><td id="camera-point"></td></tr>
+<tr><th scope="row">True base</th><td id="base-point"></td></tr>
+<tr><th scope="row">A</th><td id="left-pos"></td></tr>
+<tr><th scope="row">B</th><td id="right-pos"></td></tr>
+</tbody></table><p id="sample-text" role="status"></p><span hidden id="left-err"></span><span hidden id="right-err"></span></div>
+</div>
+<div class="cloud-images"><figure><h3>Measured source</h3><canvas id="origin-image" width="512" height="352" role="img" aria-label="Camera sample view"></canvas><figcaption id="origin-note"></figcaption></figure><figure><h3>A · target frame</h3><canvas id="left-image" width="512" height="352" role="img" aria-label="Camera sample view"></canvas><figcaption id="left-note"></figcaption></figure><figure><h3>B · target frame</h3><canvas id="right-image" width="512" height="352" role="img" aria-label="Camera sample view"></canvas><figcaption id="right-note"></figcaption></figure></div>
+<p class="cloud-note">Yellow circles mark sampled pixel centers. The gap is measured depth minus projected depth. A nearer surface can hide the predicted point. A farther sample can indicate a mismatch or a boundary. “Consistent” means within ±12 mm, which alone cannot establish identity.</p></details>
+<details><summary>Read every frame and reproduce the settings</summary>
+<p>Each row scores one source frame against the current box. The final RMS pools the squared distances of all samples. Use the complete function for rigid transport.</p>
+<div class="cloud-trace"><table id="frame-table"><caption>RMS by source frame</caption><thead><tr><th scope="col">Frame</th><th scope="col">Count</th><th scope="col">A (mm)</th><th scope="col">B (mm)</th></tr></thead><tbody id="history-rows"></tbody></table>
+<div><p>Commands for methods A and B</p><pre id="commands"></pre><p>To save the 3D measurements, remove the inspection options and append <code>--export sample.ply</code> to one command. Choose a new filename for each run. Add <code>--part-only</code> for just the orange samples.</p></div></div></details>
+</div></div></section>
+<article class="cloud-body">
+<h2 id="theory">Which coordinate system should stay fixed?</h2>
+<p><strong>Prerequisites.</strong> Pinhole backprojection, rotation matrices, vector norms and simple Python functions. Revisit <a href="01.html#theory">camera coordinates</a> or <a href="03.html#theory">material identity</a> if needed.</p>
+<p>By the end you should be able to carry an observed 3D point to another time, distinguish surface agreement from identity, and design a check that separates sensor drift from unmodeled motion.</p>
+<h3>1 · One physical ray</h3>
+<p>Start with the <a href="raster.html">depth-at-the-edge clip</a>. At frame j take odd integer pixel centers u = 1, 3, …, 127 and v = 1, 3, …, 87. Each of the 2,816 optical depths is rounded to a millimeter. Intrinsics are in pixels. Coordinates point right, down and forward. Use column vectors and lengths in meters.</p>
+<pre>pⱼ = Z [(u − 63.5)/118, (v − 43.5)/118, 1]ᵀ
+qⱼ = Rⱼ pⱼ + Cⱼ
+Rⱼ = Rᵧ(yawⱼ) Rₓ(−0.145)</pre>
+<p>The sampled RGB palette uniquely identifies each object in this synthetic scene. The segmentation and object poses are supplied. This lets us examine a geometric operation in isolation. A real system would need independent evidence for those assignments.</p>
+<h3>2 · Separate the camera and the object</h3>
+<p>Let the object’s pose at time j be a rotation Uⱼ and center bⱼ. The same material point has constant local coordinates a if the body is rigid. Express it in the base frame at both times. Solve the first equation for a and substitute it into the second.</p>
+<pre>qⱼ = Uⱼ a + bⱼ
+qₖ = Uₖ a + bₖ
+a = Uⱼᵀ (qⱼ − bⱼ)
+qⱼ→ₖ = Uₖ Uⱼᵀ (qⱼ − bⱼ) + bₖ</pre>
+<p>Subtract the old center <em>before</em> rotating. Otherwise the point orbits the room origin. For the stationary walls, use qⱼ directly. The blue screen has its own transform. A single object transform for the whole scene would move the table with the part.</p>
+<table><thead><tr><th>Method</th><th>Displayed position</th><th>Assumption</th></tr></thead><tbody>
+<tr><th scope="row">Camera stack</th><td>Rₖ pⱼ + Cₖ</td><td>Treat all source cameras as the current camera.</td></tr>
+<tr><th scope="row">World stack</th><td>qⱼ</td><td>Every surface stays in the room.</td></tr>
+<tr><th scope="row">Translation only</th><td>qⱼ + bₖ − bⱼ</td><td>Orientation is fixed.</td></tr>
+<tr><th scope="row">Rigid transport</th><td>qⱼ→ₖ</td><td>The point moves with its assigned rigid body.</td></tr>
+</tbody></table>
+<p>The drift control adds an error of β mm per frame to the base x position before any object transport. With a fix every P frames, the error at j is β(j mod P). Without fixes it is βj. The camera stack bypasses this perturbation. The experiment always uses the true target box for evaluation.</p>
+<h3>3 · Score a surface without assuming visibility</h3>
+<p>The current box has half-extents h = (240, 180, 140) mm. Center a displayed point at the current object origin, undo its yaw and convert to millimeters to obtain r. For each coordinate compute dᵢ = |rᵢ| − hᵢ. Outside, the closest point on the box clamps each out-of-range coordinate. Inside, walk to the nearest face.</p>
+<pre>outside or on a face    e = ‖max(d, 0)‖₂
+strictly inside         e = −max(d)
+pooled RMS              √(Σ e² / N)</pre>
+<p>At the center, e = 140 mm. At (270, 220, 140) mm in local coordinates, excesses of 30 and 40 mm give a distance of 50 mm. The 25 mm threshold is an illustrative tolerance on distance to the <em>surface</em>. Interior samples can exceed it too.</p>
+<p>Each historical orange pixel contributes once. Frames with more visible pixels carry more weight. Points are correlated across time, so N counts samples. Independent trials would require a different design. A sample transported behind the screen may fit the part exactly without being visible at the target time.</p>
+<h2 id="example">Worked pixel · the trailing edge</h2>
+<p>Reset the comparison. At j = 10, pixel (45, 59) has optical depth 1,530 mm. The point in camera coordinates is (−239.873, 200.975, 1,530.000) mm. The camera’s yaw is zero. Pitch by −0.145 rad and add center (0, −220, 35) mm to get q₁₀ = (−239.873, 199.939, 1,519.905) mm.</p>
+<p>The orange center moves from (0, 40, 1,660) to (490, 40, 1,660) mm by k = 20. Its yaw changes from zero to +0.42 rad. In the horizontal plane a positive yaw takes (x,z) to (x cos θ + z sin θ, −x sin θ + z cos θ).</p>
+<pre>Old local point     (−239.873, 159.939, −140.095) mm
+Translation only    ( 250.127, 199.939, 1519.905) mm
+Rigid transport     ( 213.849, 199.939, 1629.891) mm</pre>
+<p>Leaving this pixel at its old world position gives 466.821 mm of surface error. Moving just the center gives 85.730 mm. Rigid transport gives 0.095 mm. Depth was rounded before lifting, so perfect poses still leave a small discrepancy.</p>
+<p><strong>Reference window.</strong> Use k = 20, history 11, zero bias. There are 2,310 orange samples including 280 at the final time. Distances below are in mm.</p>
+<table><thead><tr><th>Method</th><th>RMS</th><th>Peak</th><th>Over 25</th></tr></thead><tbody>
+<tr><th scope="row">Camera stack</th><td>164.754</td><td>607.204</td><td>1,883</td></tr>
+<tr><th scope="row">World stack</th><td>115.631</td><td>466.821</td><td>1,749</td></tr>
+<tr><th scope="row">Translation only</th><td>21.887</td><td>85.730</td><td>496</td></tr>
+<tr><th scope="row">Rigid transport</th><td>0.289</td><td>0.547</td><td>0</td></tr>
+</tbody></table>
+<details><summary>Why is the rigid peak below a millimeter?</summary><p>A depth perturbation of at most 0.5 mm multiplies a ray with norm at most √(1 + (63.5/118)² + (43.5/118)²). Its 3D error is below 0.60 mm. Rigid motion preserves that norm. Surface distance is bounded above by distance to the true surface point. This argument assumes exact pixel centers, exact poses and correct object labels.</p></details>
+<details><summary>Can zero surface distance hide the wrong identity?</summary><p>On the same face take local points (−200, 0, −140) and (+200, 0, −140) mm. Swapping their identities leaves the surface score unchanged, even though both material errors are 400 mm. See <a href="pointmaps.html">paired pointmaps</a> for a correspondence test.</p></details>
+<h3 id="visibility">A good surface match behind the screen</h3>
+<p>Choose <strong>Occlusion</strong>. At source frame 0 the visible sample nearest the front center is (19, 47) at 1,494 mm. The rigid result fits the frame 11 box within 0.072 mm. Does that make it observable? Reproject the result through the true frame 11 camera using R₁₁ᵀ (q − C₁₁).</p>
+<pre>Predicted image location   (67.046, 46.812)
+Predicted optical depth    1507.698 mm
+Measured at (67, 47)       1011 mm
+Measured minus predicted   −496.698 mm</pre>
+<p>The nearest sampled ray hits the blue screen about half a meter in front of the predicted surface. The rigid point remains a geometrically plausible location behind it. This is a depth check on a neighboring ray. For the sampled grid, centers are odd and ties go to the larger odd coordinate. Use u in [0, 128) and v in [0, 88) for the display cells. Close to a silhouette, a single neighbor can belong to another surface. Compare the <a href="raster.html">full-resolution boundary experiment</a>.</p>
+<h2 id="lab">Lab · build and challenge the map</h2>
+<p>Use a copy of <a download href="labs/cloud.py">cloud.py</a> with Python 3.9+ or the <a download href="labs/cloud.ipynb">standalone notebook</a>. Both contain the sampled measurements. The <a href="labs/rgbd.zip">original 21 RGB and depth image pairs</a> are optional for auditing the inputs. No network, graphics library or GPU is needed.</p>
+<pre>python3 cloud.py --test
+python3 cloud.py
+python3 cloud.py --mode slide --history 21
+python3 cloud.py --grade</pre>
+<ol>
+<li>Predict the world and translation-only results at a one-frame window. Repeat with 6, 11 and 21 frames. Keep k = 20. Explain how changing support alters the meaning of the result.</li>
+<li>Implement <code>carry(point, old, new)</code> in meters using the two object poses. For shape errors and nonfinite entries raise <code>ValueError</code>. Test a center point and a 90° turn before running the supplied checks. The last command above requires this edit.</li>
+<li>Run the commands below. Measure how often the pose error exceeds the tolerance, using the sample count as denominator for the <em>surface</em> test. Keep the frame count as a separate unit for the camera pose test. Do they lead to the same conclusion?</li>
+</ol>
+<pre>python3 cloud.py --mode rigid --history 21 --bias 2
+python3 cloud.py --mode rigid --history 21 --bias 2 --period 5
+python3 cloud.py --frame 11 --history 12 --mode rigid --inspect 0 --pick center
+python3 cloud.py --mode rigid --export aligned.ply</pre>
+<p>The optional ASCII PLY file stores x, y, z in base meters, RGB, source frame and a surface code (0 room, 1 part, 2 screen). It contains multiple observations across time. Use a fresh filename. A 3D viewer may use a different vertical axis.</p>
+<h2 id="review">Decision · would you trust this map?</h2>
+<p>Write a one-page technical note. Include a hand calculation, two views of the same observations, a table with settings and denominators, one original regression test and a recommendation. State what would have to be measured before using this map to plan contact.</p>
+<ul>
+<li><a href="01.html#theory">01 · Geometry.</a> Recover a base-frame point from a measured depth.</li>
+<li><a href="02.html#theory">02 · Motion.</a> Explain which surfaces can be pooled directly after camera compensation.</li>
+<li><a href="03.html#theory">03 · Identity.</a> Give a concrete swap that the surface score fails to detect.</li>
+<li><a href="04.html#theory">04 · History.</a> Hold the source window fixed and change only the correction interval.</li>
+<li><a href="05.html#theory">05 · Decision.</a> Explain why low RMS alone cannot certify current visibility or bound every error.</li>
+</ul>
+<p class="aside"><a href="registration.html">Estimate motion from nine sparse matches →</a> Replace the supplied object transformation with a fitted pose. Test missing correspondences, reversed labels and a biased camera.</p>
+<p>For discussion, read the <a href="https://arxiv.org/abs/2410.03825">MonST3R paper</a> on geometry in dynamic video and the <a href="https://arxiv.org/abs/2504.13152">St4RTrack paper</a> on world-frame tracking. Identify one quantity each method estimates that this simulator supplies. Name a measurement missing from the surface-only test. None of the measurements on this page are model benchmarks.</p>
+<p>Optional integration exercise. The <a href="05.html#submit">core project brief</a> defines the graded submission.</p>
+</article></main><script src="cloud-data.js"></script><script src="cloud-model.js"></script><script src="cloud.js"></script></body></html>

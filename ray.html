@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which second ray? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="case-labs.css">
+<script src="ray.js" defer></script>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="01.html">Lesson 01</a><a href="paired.html#case-1">Worksheet</a><a href="#lab">Code</a></nav></header>
+<main id="main"><article>
+<p class="num">Calibration · Experiment 01</p>
+<h1>Which second ray would you measure?</h1>
+<p>A robot can hit one calibration mark exactly and miss the next one by a handspan. Its focal length and the angle of its wrist camera can compensate for each other. Decide where to put a second mark, then test the decision away from both marks.</p>
+<div class="toc"><a href="#geometry">Set up the rays</a><a href="#experiment">Try a design</a><a href="#uncertainty">Propagate noise</a><a href="#lab">Simulate trials</a><a href="#review">Review</a></div>
+<p class="aside">After <a href="01.html#theory">Lesson 01</a> and the <a href="paired.html#case-1">two-error worksheet</a>. You will need a 2 × 2 inverse and the derivative of the tangent. By the end you should be able to distinguish a missing constraint from a noisy one and predict the cost of each at a new point.</p>
+<h2 id="geometry">Start with a mark you can hit</h2>
+<p>Work in a horizontal slice. The camera center is the robot origin, Z points forward and X to the right. The centered pixel u is exact. A positive yaw ψ turns the camera toward +X. The mark lies on a surveyed screen at known robot depth Z. All distances are in millimeters. Internally, angles are in radians.</p>
+<pre>θ(u) = atan(u / f) + ψ
+X(u, Z) = Z tan θ(u)</pre>
+<p>For these synthetic observations, the true focal length is 600 px and the true yaw is zero. Ray A has u = +120 px and Z = 1000 mm, so the mark is at X = 200 mm. For any trial focal length, set the yaw to the observed bearing minus the camera bearing. All of those pairs hit A.</p>
+<pre>ψᵢ(f) = atan(Xᵢ / Zᵢ) − atan(uᵢ / f)
+ψᴬ(480) = atan(0.2) − atan(0.25)
+         ≈ −2.72631°</pre>
+<p>The question is whether the <em>same</em> pair hits ray B. Try u = −120 px at the same depth. The 480 px model now predicts −301.205 mm, but the true coordinate is −200 mm. The miss is negative because we subtract truth from prediction.</p>
+<h2 id="experiment">Spend a second measurement</h2>
+<p>Choose a pixel and screen depth for B. The probe is a third, unused ray at <b>u = −360 px and Z = 1500 mm</b>. Its true X is −900 mm. Each calibration reading has independent, zero-mean horizontal error with standard deviation (SD) 1 mm. Read A once and average n readings of B. We compare designs against an illustrative 3 mm SD target.</p>
+<p><b>Predict first.</b> Which changes the set of exact fits more, doubling B’s depth at A’s pixel or moving B just ten pixels left? Which change improves the precision of one measured angle?</p>
+<div id="live" hidden>
+<div class="panel">
+<div id="presets"><button type="button" data-set="120,2000,16,480">Repeat A</button><button type="button" data-set="110,1000,1,480">Near A</button><button type="button" data-set="-120,1000,1,480">Opposite</button><button type="button" data-set="-300,1000,1,480">Wide</button></div>
+<div class="params">
+<label>Ray B pixel <span class="reading" id="pixel-val"></span><input type="range" id="pixel" min="-300" max="300" step="10" value="-120"></label>
+<label>B depth <span class="reading" id="depth-val"></span><input type="range" id="depth" min="500" max="3000" step="250" value="1000"></label>
+<label>Average B <span class="reading" id="repeats-val"></span><input type="range" id="repeats" min="1" max="16" value="1"></label>
+<label>Trial focal length <span class="reading" id="focal-val"></span><input type="range" id="focal" min="420" max="900" step="10" value="480"></label>
+</div>
+<div aria-live="polite" aria-atomic="true" class="summary">
+<p id="fit-summary"></p>
+<div class="metrics"><span>Focal SD<b id="sigma-f"></b></span><span>Yaw SD<b id="sigma-y"></b></span><span>Probe SD<b id="probe"></b></span></div>
+<p id="result"></p></div>
+<div class="pair">
+<figure><svg id="yaw-plot" viewBox="0 0 346 246" role="img" aria-label="Compatible yaw as focal length changes"></svg>
+<figcaption>Solid teal follows A. Dashed orange follows B. The white line selects the trial focal length. Each crossing is an exact fit to both ideal marks.</figcaption></figure>
+<figure><svg id="error-plot" viewBox="0 0 346 246" role="img" aria-label="Probe error over second measurements"></svg>
+<figcaption>Teal shows predicted SD. Orange dashes mark 3 mm. The gap at +120 px is singular. The white line selects B. Each vertical step changes SD tenfold.</figcaption></figure>
+</div>
+<p id="grid-summary"></p>
+</div>
+<p>The trial focal slider tests a particular fit in the first graph. The second graph always estimates uncertainty near the true calibration. Its prediction changes with B’s location, range or repetition count.</p>
+<details id="grid"><summary>Read all 61 candidate designs</summary>
+<table><caption>Local uncertainty at the current depth and count. The chosen row matches the slider.</caption>
+<thead><tr><th scope="col">B (px)</th><th scope="col">Focal SD (px)</th><th scope="col">Probe SD (mm)</th><th scope="col">≤ 3 mm?</th></tr></thead><tbody id="grid-body"></tbody></table></details>
+<p>Reproduce your selected design in the <a href="#lab">Python experiment</a>.</p><pre id="command"></pre>
+</div>
+<noscript>Use the reference table and the Python commands below. All derivations and checks remain available without scripting.</noscript>
+<h3>Three controls for your prediction</h3>
+<table><caption>Ideal fit and first-order sensitivity with one reading per ray, both at 1000 mm</caption>
+<thead><tr><th scope="col">B (px)</th><th scope="col">Unique fit?</th><th scope="col">Focal SD (px)</th><th scope="col">Probe SD (mm)</th></tr></thead>
+<tbody><tr><th scope="row">+120</th><td>No</td><td>—</td><td>—</td></tr>
+<tr><th scope="row">+110</th><td>Yes</td><td>54.795</td><td>116.645</td></tr>
+<tr><th scope="row">−120</th><td>Yes</td><td>2.121</td><td>3.471</td></tr></tbody></table>
+<p>When u is unchanged, X and Z scale together. The ratio X/Z and the complete curve ψ(f) stay fixed. A longer range reduces the angular effect of a fixed millimeter error. The focal length and yaw can still trade off along the entire curve.</p>
+<h2 id="uncertainty">From two noisy marks to one probe</h2>
+<h3>1 · Ask whether the fit is unique</h3>
+<p>Subtract the two measured angles to remove yaw. The predicted difference Δ(f) depends only on focal length. Differentiate to see whether there could be a second solution.</p>
+<pre>Δ(f) = atan(uᴮ/f) − atan(uᴬ/f)
+Δ′(f) = (uᴬ − uᴮ)(f² − uᴬuᴮ)
+         / [(f² + uᴬ²)(f² + uᴮ²)]</pre>
+<p>Here 420 ≤ f ≤ 900 and uᴬuᴮ ≤ 36,000 px². The second numerator factor is positive. For distinct pixels the sign of the derivative cannot change. That gives at most one root. The ideal observations have one at 600 px. A noisy difference can fall outside the attainable interval. The code counts those failures.</p>
+<h3>2 · Linearize the screen readings</h3>
+<p>For a small change in focal length and yaw, use dX = Z sec² θ dθ. At ψ = 0 the factor sec² θ is 1 + (u/f)². It cancels the denominator of ∂θ/∂f = −u/(f² + u²), giving this screen derivative row.</p>
+<pre>j(u,Z) = [ −Zu/f²,  Z(1 + u²/f²) ]
+J = [ jᴬ ]      e = [ eᴬ ]
+    [ jᴮ ]          [ eᴮ ]
+J [ δf, δψ ]ᵀ ≈ e</pre>
+<p>The first column has units mm/px. The second has units mm/radian. Repeating a pixel at a new depth multiplies both entries by the same factor. The rows stay parallel. At distinct nearby pixels the rows are nearly parallel, so small screen errors can produce large parameter errors.</p>
+<h3>3 · Predict error in the quantity you care about</h3>
+<p>Let j_test be the derivative row for the unused probe. Substitute the parameter error into the probe displacement. The two sensitivity coefficients g and h give the probe shift per millimeter of error at A and B.</p>
+<pre>[g, h] = j_test J⁻¹
+δX_test ≈ g eᴬ + h eᴮ
+SD(δX_test) ≈ √(g² + h² / n) mm</pre>
+<p>Independence removes the covariance term. The average of n independent B readings has variance 1/n mm². A fixed offset shared by those readings survives averaging. For a +2 mm offset the first-order probe bias is 2h mm, separate from the SD.</p>
+<details><summary>Work through the opposite-ray design</summary>
+<p>Use A at +120 px and B at −120 px, both at 1000 mm. The rows of J are (−1/3, 1040) and (1/3, 1040). The probe row is (1.5, 2040). Solve the sum and difference of the two equations.</p>
+<pre>δf ≈ 1.5 (eᴮ − eᴬ)
+δψ ≈ (eᴬ + eᴮ) / 2080
+g = −33/26     h = 42/13</pre>
+<p>For one B reading this yields a probe SD of 3.471 mm. With 16 readings it becomes 1.504 mm. A common +2 mm bias still shifts the probe by about +6.462 mm. If the measurement noise is correlated across both marks, the independence assumption also needs revision.</p></details>
+<h2 id="lab">Run the nonlinear experiment</h2>
+<p class="kit-link">For a shorter assignment, <a href="labs/comparisons.zip" download>download the offline comparisons (ZIP)</a>. Extract the folder, open START.html and choose case 01.</p>
+<p>Save <a href="labs/raystudy.py" target="_blank" rel="noopener">raystudy.py</a> or use the copy in the labs folder. Python 3.9+ with the standard library is sufficient. This companion to the calibration worksheet is optional. It uses generated measurements and writes no files.</p>
+<pre>python3 raystudy.py --test
+python3 raystudy.py --compare
+python3 raystudy.py --pixel 119
+python3 raystudy.py --repeats 16 --offset 2</pre>
+<ol>
+<li><b>Check the solver.</b> Expect 915 noiseless cases, including designs where both pixels are identical. For each noisy trial the script generates independent Gaussian screen errors, averages the B readings and solves Δ(f) by bisection. It estimates yaw from A and reports the probe error relative to −900 mm.</li>
+<li><b>Test the approximation.</b> Use the comparison rows. Each design starts from the same random seed. Treat the trials as repeated simulations within that design. “Kept mean” is the signed error averaged over accepted trials. “Kept SD” is the population SD within that same subset. Record predicted and observed probe SD and the number of successful fits. The default opposite-ray case should keep all 2000 trials and give an empirical SD near 3.45 mm. Change the seed. Explain why the two SDs need not match exactly.</li>
+<li><b>Audit the denominator.</b> The one-pixel separation test uses +119 px, between the slider’s ten-pixel steps. With seed 13 only about a third of the trials survive. Explain why the SD computed from those trials alone can be misleading. Include the failure fraction in your report.</li>
+<li><b>Break the noise assumption.</b> Try the fixed offset with 1, 4 and 16 readings. Compare signed mean and spread. Which quantity remains large?</li>
+</ol>
+<h3>Implement the propagation step</h3>
+<p>Complete <code>propagate(first, second, probe, sigma2)</code> in your own copy. The first three arguments are the two calibration rows and the probe row. The last is the standard deviation of B’s average in mm. Return the probe SD in mm, or <code>None</code> for a rank-deficient pair. Use only the supplied rows and noise scale. Test singularity relative to the products in the determinant to allow for rounding.</p>
+<pre>python3 raystudy.py --student</pre>
+<p>The initial script exits with status 2 until you implement the function. A completed solution must pass eight cases. Add a ninth check that scales both the second row and its noise by the same positive factor. Predict the change in probe SD before running it.</p>
+<h2 id="review">Make a recommendation</h2>
+<p>Submit a short table with the same-pixel, near, opposite and wide designs. Give your implementation, ninth check and one paragraph choosing a mark for the 3 mm SD target. Include a limitation of the target itself. Standard deviation alone supplies neither a maximum error nor protection from a shared bias.</p>
+<details><summary>Does a second view always solve the calibration?</summary><p>Identify what the second view changes in the derivative rows. This experiment fits only a focal length and a yaw. In a full planar calibration, each view contributes constraints from the orientation of a plane. Read Zhang’s <a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">A Flexible New Technique for Camera Calibration</a>, sections 2.2–2.3 and 4. Explain how repeated parallel plane orientations could leave information missing in that different model. Try the <a href="reproject.html#board">tilted board</a> with a held-out observation.</p></details>
+<div class="toc"><a href="paired.html#case-1">Calibration worksheet</a><a href="01.html#more">Lesson 01 resources</a><a href="mount.html#axes">Try two wrist axes</a></div>
+</article></main></body></html>

@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Did the robot follow the right part? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+:is(#experiment,#history){color:#ecf6ff}
+:is(#experiment,#history)[hidden]{display:none}
+:is(#experiment,#history) h3{color:white;margin:18px 0 8px;font-size:19px}
+:is(#experiment,#history) p{font-size:16px;line-height:1.5;color:#e1edf7}
+:is(#experiment,#history) .plots,:is(#experiment,#history) .scores{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px}
+:is(#experiment,#history) .plots>*{min-width:0}
+:is(#experiment,#history) svg{font:16px system-ui;display:block;width:100%}
+:is(#experiment,#history) .choices{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+:is(#experiment,#history) .choices label{font-size:15px}
+:is(#experiment,#history) select{display:block;width:100%;min-height:42px;border:1px solid #65849e;background:#1b3850;border-radius:7px;padding:6px;color:white;font:16px system-ui}
+:is(#experiment,#history) button[aria-pressed=true]{background:#99e8d3;color:#0f2739}
+:is(#experiment,#history) .scores{font-size:15px;color:#d2e8f9;border-block:1px solid #4e718b;padding:14px 0;margin:20px 0}
+:is(#experiment,#history) .scores strong{display:block;color:#96efd6;font:600 20px/1.45 ui-monospace,monospace}
+:is(#experiment,#history) .table-rail{overflow-x:auto}
+:is(#experiment,#history) .table-rail table{min-width:325px}
+:is(#experiment,#history) .selected{background:#234461}
+:is(#experiment,#history) .diagonal{outline:2px solid #92efcf;outline-offset:-2px;font-weight:bold}
+:is(#experiment,#history) .plots p{margin:6px 0}
+:is(#experiment,#history) .plots .result{color:#ffce9f}
+:is(#experiment,#history) :is(td,th){background:transparent;color:#f3faff;border-color:#4c6981;padding:7px 5px;font-variant-numeric:tabular-nums;font-size:15px}
+:is(#experiment,#history) caption{text-align:left;font-weight:600}
+:is(#experiment,#history) th{color:#b8deef}
+:is(#experiment,#history) table{margin:12px 0}
+:is(#experiment,#history) details{background:#18354e;padding:12px 14px}
+:is(#experiment,#history) summary{color:white}
+:is(#experiment,#history) pre{background:#e9f4f9;color:#112438;white-space:pre-wrap;word-break:normal;font-size:14px}
+:is(#experiment,#history) #counts{color:#9aeddb;font-weight:bold}
+article pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:720px){
+ :is(#experiment,#history) .plots,:is(#experiment,#history) .choices,:is(#experiment,#history) .params{grid-template-columns:1fr}
+ :is(#experiment,#history) .presets{display:grid;grid-template-columns:1fr 1fr}
+ :is(#experiment,#history) :is(td,th){font-size:13px;padding:7px 2px}
+ :is(#experiment,#history) details{padding:9px}
+ :is(#experiment,#history) .scores{gap:9px}
+ :is(#experiment,#history) .scores strong{font-size:16px}
+}
+@media(max-width:380px){:is(#experiment,#history) .scores{grid-template-columns:1fr}}
+@media print{:is(#experiment,#history){display:none}}
+</style></head><body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article><a href="05.html#submit">← Workbench memo</a>
+<p class="num">Integration lab · Lessons 01–05</p>
+<h1>Did the robot follow the right part?</h1>
+<p>Two identical parts travel in opposite directions. A robot should follow the one that started on the left. The first run reports a smaller position error than a tracker that keeps the right identity through every frame. How can the worse tracker win?</p>
+<div class="toc"><a href="#data">Sensor model</a><a href="#experiment-start">Replay</a><a href="#match">Association</a><a href="#reset">Pose updates</a><a href="#flow">Flow audit</a><a href="#score">Error budget</a><a href="#code">Run all five labs</a><a href="#history-start">First return</a></div>
+<p><a href="pipeline.pdf" download>Print the four lab sheets (PDF)</a> · <a href="labs/pipeline.zip" download>Get the six scripts and guide (ZIP)</a></p>
+<p>Use this optional lab after backprojection and tracking. Bring the five core scripts for the full experiment. You will trace a single pixel through the system, test a change of coordinate frame, and separate a bad assignment from a bad position estimate. The examples are independent synthetic controls. They do not measure any published model.</p>
+<h2 id="data">1 · What the tracker sees</h2>
+<p>At 10 Hz, frame k runs from 0 to 100. Both targets have optical depth 2 m. The sensor keeps horizontal pixel coordinates only. Separate lanes can share the same horizontal coordinate. We prescribe when both detections are missing. No appearance, lane or identity information is available.</p>
+<p>With f = 500 px and principal point 320 px, each pixel corresponds to 4 mm at this depth. The true camera center is 4k mm. It reports 6k mm. A surveyed mark at 400 mm appears every P frames, starting at zero. For G frames beginning at 40 the detector returns no parts. Marker updates continue.</p>
+<pre>marker pixel       420 − k  at k divisible by P
+candidate pixels   sort(345 + 0.5k, 496.5 − 2.5k)
+relative x         4(u − 320) mm
+matching x         relative x + chosen origin</pre>
+<p>Backproject both pixels with the same origin. For <strong>Camera</strong> use zero. For <strong>Reported pose</strong> use 6k. For <strong>Marker update</strong> add the latest survey discrepancy to the report. Sort the pixels at each frame before matching. A fixed column index tracks a rank, which can change owners.</p>
+<p class="aside"><strong>Try it by hand.</strong> At k = 50 the left pixel is 370. Its relative position is 200 mm. In the reported frame it is 500 mm. A static scene point at the same pixel would give exactly these values. A single frame gives no velocity. <a href="01.html">Review camera geometry →</a></p>
+<h2 id="experiment-start">2 · Freeze the match, then score</h2>
+<p>Start with <strong>Crossing</strong>. Change only the evaluation world, then look at frame 100. The candidate pixels, prediction and selected coordinate stay fixed. Switch back to Pass and compare Camera with Reported pose. The matching coordinate doubles as the reported estimate here. The Python export lets you separate the two choices.</p>
+<noscript><p>For the default pose, hold and pass run, 50 of 91 visible assignments are wrong. At frame 51 the chosen position is 502 mm and the query is at 406 mm. The signed error is 96 mm. Use the worked tables and the Python commands below to reproduce every setting offline.</p></noscript>
+<div class="bench" id="experiment" hidden>
+<div class="bench-head"><strong>Follow the leftmost part from frame zero</strong></div>
+<div class="presets" id="trials"><button>Crossing</button><button>Camera</button><button>Perfect pose</button><button>Fix at 51</button><button>Bounce</button><button>Reset at 50</button></div>
+<div class="choices">
+<label>Matching space<select id="space"><option value="camera">Camera</option><option value="pose">Reported pose</option><option value="anchor">Marker update</option></select></label>
+<label>Predictor<select id="model"><option value="hold">Hold</option><option value="velocity">Velocity</option></select></label>
+<label>Evaluation world<select id="world"><option value="pass">Pass</option><option value="bounce">Bounce</option></select></label>
+</div>
+<div class="params">
+<label>Frame k <span class="reading" aria-hidden="true"></span><input id="frame" type="range" min="0" max="100"></label>
+<label>Gap G <span class="reading" aria-hidden="true"></span><input id="gap" type="range" min="0" max="20"></label>
+<label>Marker period P <span class="reading" aria-hidden="true"></span><input id="period" type="range" min="1" max="50"></label>
+<label>Flow threshold <span class="reading" aria-hidden="true"></span><input id="threshold" type="range" min="0" max="2.5" step=".25"></label>
+</div>
+<div class="plots">
+<div><h3>Which detection wins?</h3><svg role="img" id="decision" viewBox="0 0 384 250"></svg>
+<p>Dashed line · target. Δ · distance to target. Double ring · chosen part. The horizontal scale follows the candidates.</p><p class="result" id="prediction"></p></div>
+<div><h3>Where does the error come from?</h3><svg role="img" id="trace" viewBox="0 0 384 250"></svg>
+<p>Dotted orange · identity. Dashed blue · frame. Solid green · sum. Gray · hidden. The total covers either component when the other is zero. Check the vertical scale each run.</p><p class="result" id="signed"></p></div>
+</div>
+<p id="summary" role="status"></p>
+<div class="scores"><div>Wrong ID / visible<strong id="wrong"></strong></div><div>Mean absolute error<strong id="mae"></strong></div><div>Peak absolute error<strong id="peak"></strong></div><div>Local / full scores<strong id="costs"></strong></div></div>
+<table><caption>Frame audit · labels enter after the match</caption><tbody id="current"></tbody></table>
+<h3>Hold the reporting frame fixed</h3>
+<p>Repeat the match in each space. Convert the selected pixels to each of the three reporting frames without changing the picks. The outlined value is the current run. The first numeric column counts wrong identities.</p>
+<div class="table-rail" role="region" aria-label="Matching by reporting comparison" tabindex="0"><table><caption>MAE (mm) · rows match, columns report</caption>
+<thead><tr><th scope="col">Match</th><th scope="col">IDs</th><th scope="col">Camera</th><th scope="col">Pose</th><th scope="col">Marker</th></tr></thead><tbody id="matrix"></tbody></table></div>
+<p id="control"></p>
+<h3>Motion decisions over marker intervals</h3>
+<p id="counts"></p><p id="bad"></p>
+<details id="windows"><summary>Inspect interval residuals and calls</summary>
+<p>* A scored query interval has an incorrect identity at one or both ends. A missing endpoint excludes that decision. Residuals use reported poses in every run.</p>
+<table><caption>Residuals in pixels per frame</caption><thead><tr><th>Frames</th><th>Site</th><th>Residual</th><th>Call</th></tr></thead><tbody id="pairs"></tbody></table>
+</details>
+<h3>Reproduce this run</h3>
+<pre id="command"></pre><p id="mode"></p>
+</div>
+<h2 id="match">3 · The nearest candidate depends on the frame</h2>
+<p>Hold uses the last selected coordinate as its next target. Velocity uses the last two successful detections at indices a and b. Its target is xᵦ + (xᵦ − xₐ)(k − b)/(b − a). With one detection it falls back to hold. A tie goes left. During a gap neither the history nor the output receives a made-up detection.</p>
+<p>The underlying positions are 100 + 6k and 706 − 6k mm. They cross at k = 50.5. Under Pass the query follows the first line. Under Bounce the query stays on the left branch, reversing direction between samples. These idealized hypotheses produce identical unordered detector outputs. Only the evaluator sees which rule defines the query.</p>
+<table><caption>Hold at frame 51, G = 10. All positions in mm.</caption>
+<thead><tr><th>Coordinates</th><th>Prior pick</th><th>Left</th><th>Right</th><th>Pick</th></tr></thead>
+<tbody><tr><th>Camera</th><td>200</td><td>196</td><td>202</td><td>Right</td></tr>
+<tr><th>Reported</th><td>500</td><td>502</td><td>508</td><td>Left</td></tr>
+<tr><th>Perfect pose</th><td>400</td><td>400</td><td>406</td><td>Left</td></tr>
+<tr><th>Fix every 17</th><td>432</td><td>400</td><td>406</td><td>Right</td></tr></tbody></table>
+<p>Adding a constant translation to all times preserves nearest-neighbor distances. The camera-to-world translation changes with k. A zero-motion prior in camera coordinates therefore encodes a different physical velocity from the same prior in world coordinates.</p>
+<details><summary>Would a perfect pose guarantee the right match?</summary><p>No. At frame 51 the perfect-frame hold target is exactly 400 mm. That is the position of the other part in Pass. In Bounce the same pick is correct. An independent cue such as a visible serial mark would test identity. <a href="03.html">Review world tracks</a> or <a href="association.html">compare competing assignments</a>.</p></details>
+<h2 id="reset">4 · An update can disturb the predictor</h2>
+<p>For a marker reading at frame j, the measured world coordinate is 4(420 − j − 320) + 6j = 400 + 2j mm. The correction is −2j mm. At frame k the residual translation is 2(k − j) mm, where j is the most recent multiple of P. This is the post-update sawtooth from <a href="04.html">lesson 04</a>.</p>
+<p>Choose <strong>Reset at 50</strong>. Frames 38 and 39 have offsets of 26 and 28 mm, so the stored positions are 354 and 362 mm. Through the gap, the velocity rule extrapolates 362 + 11 × 8 = 450 mm. The fresh update at 50 puts the candidates at 400 and 406 mm. The prediction chooses 406. At 51 it extrapolates from indices 39 and 50 to 410 mm, and selects 408. In Pass the tracker recovers after one wrong observation.</p>
+<p>Try a repair. For this synthetic constant-bias model, two surveyed fixes reveal the accumulated error per frame. Estimate that slope from past fixes only. Express both stored positions and incoming candidates in one corrected frame before extrapolation. State when this procedure fails if drift changes abruptly.</p>
+<p class="aside"><strong>Compute budget.</strong> Pretend a separate causal attention layer processes one token per successful match. For n = 91, at most two keys including self give 1 + 90 × 2 = 181 scores. All previous keys plus self give 91 × 92 / 2 = 4,186. These counts describe a hypothetical layer. They do not measure tracker latency or a research model’s runtime.</p>
+<h2 id="flow">5 · Test the labels on a second task</h2>
+<p>Each pair of successive marker frames supplies two intervals, one for the mark and one for the query. Use the reported pose throughout this diagnostic. Static motion predicts −6/4 = −1.5 pixels per frame. The observed mark moves −1. The signed residual is +0.5. For a correctly tracked passing query the residual is +0.5 − (−1.5) = +2. For a part traveling left throughout the interval it is −2.5 − (−1.5) = −1.</p>
+<p>Take the difference in observed endpoint pixels, divide by the frame separation and subtract the static prediction. Call dynamic if the absolute residual strictly exceeds the threshold, allowing 10⁻⁹ for numerical noise. The positive class means the intended target has nonzero <em>net</em> physical displacement. A returning part can move and still have zero net displacement. A gap inside the interval is allowed. Missing endpoints are ignored.</p>
+<details><summary>Predict the confusion counts at threshold 1, P = 20</summary><p>In Crossing, all five surveyed intervals are true negatives (TN). Query interval 0–20 is a true positive (TP). Two query intervals touch the hidden frame 40 and are ignored. On 60–80 and 80–100 the tracker has switched to the wrong part. Residual magnitude 1 fails the strict test, producing two false negatives (FN). There are zero false positives (FP). Changing the threshold can change these counts without changing a single assignment. <a href="02.html">Review residual flow →</a></p></details>
+<h2 id="score">6 · Explain the apparent win</h2>
+<p>Write X for the intended physical position, Y for the physical position actually selected, and Ŷ for its reported position. Add and subtract Y before taking absolute values.</p>
+<pre>total error = Ŷ − X = (Y − X) + (Ŷ − Y)
+                       identity    frame</pre>
+<p>At k = 100 in Crossing, X = 700 mm and Y = 106 mm. The report adds 200 mm of error, giving Ŷ = 306 mm. The identity error of −594 mm and frame error of +200 mm partly cancel. The total is −394 mm. Absolute component errors do not add to absolute total error.</p>
+<table><caption>Pass, hold, ten hidden frames · 91 scored detections</caption>
+<thead><tr><th>Matching and reporting</th><th>Wrong IDs</th><th>MAE (mm)</th><th>Peak (mm)</th></tr></thead>
+<tbody><tr><th>Reported pose</th><td>50</td><td>111.319</td><td>394</td></tr>
+<tr><th>Camera</th><td>0</td><td>202.418</td><td>400</td></tr>
+<tr><th>Perfect pose</th><td>50</td><td>164.835</td><td>594</td></tr></tbody></table>
+<p>Camera output is deliberately scored as if it were in the world. To isolate association quality, recompute <em>both</em> matches in the same reporting frame. The exported files below contain those columns. Compare on the same visible times and check the identities separately. <a href="05.html">Return to the capstone →</a></p>
+<h2 id="code">7 · Run your five scripts together</h2>
+<p><a href="labs/pipeline.zip" download>Download the six Python files and guide (.zip)</a>. Extract them into a new folder. If you already have the lab folder, save <a href="labs/pipeline.py" download>pipeline.py</a> beside <a href="labs/camera.py" download>camera.py</a>, <a href="labs/motion.py" download>motion.py</a>, <a href="labs/tracks.py" download>tracks.py</a>, <a href="labs/drift.py" download>drift.py</a> and <a href="labs/audit.py" download>audit.py</a>. Keep your edited files. Run these commands from that folder with Python 3.9 or later.</p>
+<pre>python3 pipeline.py --test
+python3 pipeline.py --export hold.csv
+python3 pipeline.py --space camera --export camera.csv
+python3 pipeline.py --world bounce --frame 100</pre>
+<p>The first command should print <code>PASS pipeline baseline</code>. Open <a href="viewer.html">the CSV viewer</a> with hold.csv as A and camera.csv as B. Select Pose for both runs. Then change only the report for B to Camera. Explain which change tests the association policy. Keep different evaluation worlds in separate analyses. Each export needs a fresh filename.</p>
+<p>Complete <code>estimate_focal</code>, <code>score</code>, <code>predict</code>, <code>comparisons</code> and <code>corrected</code> in their respective scripts. Use each script’s <code>--grade</code> first. Joined mode checks the clean calibration, computes residual counts and score budgets, adds a marker-corrected column and enables the velocity predictor.</p>
+<pre>python3 pipeline.py --joined --test
+python3 pipeline.py --joined --model velocity --export velocity.csv
+python3 pipeline.py --joined --model velocity --space anchor --period 25 --frame 50</pre>
+<p class="aside"><strong>Optional memo appendix.</strong> Submit two CSVs for one evaluation world, the two commands, a signed decomposition at the first mismatch, and one plot using the same reporting frame. State coverage, wrong-ID counts and confusion counts with missing intervals. Recommend an independent measurement for the ambiguous world. Give a case where your recommendation could fail. This extension adds no required points.</p>
+<h2 id="history-start">8 · Can a wrong history rescue a track?</h2>
+<p>For an optional challenge, keep the marker correction, use Pass and hide both detections through the crossing. The first return is b = 40 + G, where G ranges from 11 to 20. At that instant the right branch is correct. Test the first decision on return separately from accuracy over the entire run.</p>
+<p>At b the physical candidates average to 403 mm. Both have the same frame offset e(b) = 2(b mod P) mm. A nearest-neighbor predictor selects the right branch precisely when its target exceeds 403 + e(b). Subtract that midpoint from the prediction to obtain a signed margin. Positive means right. The predictor targets here are even integers and the midpoint is odd, so no tie is possible.</p>
+<pre>Hold margin       x₃₉ − 403 − e(b)
+Velocity margin   Hold margin + (b − 39)(x₃₉ − x₃₈)</pre>
+<p>Do the stored x values actually belong to the intended part? Replay the full trajectory. As a separate diagnostic, replace the two stored identities with the correct ones, retaining the measured frame offsets. Only this second calculation uses labels. A change in branch demonstrates dependence on earlier identity choices. It cannot justify giving the live tracker access to labels.</p>
+<noscript><p>With G = 11 and P = 39, hold stores x₃₉ = 472 mm after choosing the wrong part. The first return has midpoint 427 mm. Forcing the correct history changes x₃₉ to 334 mm and the margin from +45 to −93 mm. Try the scan commands below to see all 50 update periods.</p></noscript>
+<div class="bench" id="history" hidden>
+<div class="bench-head"><strong>First return · Pass with marker updates</strong></div>
+<p>These controls apply only to the two maps below. Each cell represents a marker period. Read across each row from left to right.</p>
+<div class="presets" id="replays"><button>Early switch</button><button>Different slope</button><button>Just left</button><button>Just right</button><button>Late return</button></div>
+<div class="params">
+<label>Probe period P <span class="reading" aria-hidden="true"></span><input type="range" id="probe-p" min="1" max="50"></label>
+<label>First return b <span class="reading" aria-hidden="true"></span><input type="range" id="return" min="51" max="60"></label>
+</div>
+<div class="plots"><div><h3>Hold</h3><svg role="img" id="hold-map" viewBox="0 0 382 200"></svg><p id="hold-read"></p></div>
+<div><h3>Velocity</h3><svg role="img" id="velocity-map" viewBox="0 0 382 200"></svg><p id="velocity-read"></p></div></div>
+<p>R · right, correct on return. L · left. Orange border · replacing the two stored identities flips the branch. White underline · selected period. Read the numerical evidence below.</p>
+<table><caption id="probe-title">Stored positions and return margin (mm)</caption>
+<thead><tr><th scope="col">Quantity</th><th scope="col">Hold</th><th scope="col">Velocity</th></tr></thead><tbody id="margins"></tbody></table>
+<p role="status" id="prior-report"></p>
+<details id="scan-log"><summary>Read all 50 periods for this gap</summary>
+<p>Each entry gives the measured margin followed by the margin with forced identities. Units are millimeters. An asterisk means at least one wrong assignment before the gap.</p>
+<table><caption>Actual / forced margin</caption><thead><tr><th scope="col">P</th><th scope="col">Hold</th><th scope="col">Velocity</th></tr></thead><tbody id="scan-all"></tbody></table></details>
+<pre id="scan-command"></pre>
+</div>
+<h3>Try to break a one-frame conclusion</h3>
+<p>Compare P = 46 and P = 47 with b = 51. Both hold histories end at 412 mm. Shifting the reset by one frame moves the return midpoint from 413 to 411 mm. The margin changes sign. Now choose P = 39. Reconstruct the decision at 39 <em>before</em> interpreting the correct return.</p>
+<details><summary>Check the surprising hold result at P = 39</summary><p>At frame 38 the selected coordinate is 404 mm. At 39 the reset moves the midpoint to 403 mm. Hold selects the other part at 472 mm. At frame 51 the midpoint is 427 mm, so this mistaken history puts the target on the right. Correcting the stored identity to 334 mm would push it left. Report the earlier mistake with the apparently successful return.</p></details>
+<p>After the five functions pass their tests, use <code>--scan</code> to repeat all 50 periods. The scan always uses the Pass world, marker matching and frame 40 + G. It reports every period independently of the single-run period and frame controls.</p>
+<pre>python3 pipeline.py --scan --joined --space anchor --gap 11
+python3 pipeline.py --scan --joined --space anchor --gap 11 --model velocity</pre>
+<p class="aside"><strong>Transfer.</strong> Switch to P = 38, b = 60. Compute both velocity margins using only the two stored positions, the return time and the midpoint. Would the label intervention help or harm? What happens to your answer if the physical world is Bounce?</p>
+</article></main><script src="pipeline.js"></script><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer></body></html>

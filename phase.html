@@ -1,0 +1,133 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Do the disks meet? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="case-labs.css"><link rel="stylesheet" href="phase.css">
+<script defer src="phase.js"></script>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="05.html">Lesson 05</a><a href="paired.html#case-5">Worksheet</a><a href="#lab">Code</a></nav></header>
+<main id="main"><article>
+<p class="num">Workbench · Experiment 05</p>
+<h1>Do the disks meet?</h1>
+<p>A tool and a fixture travel around the same circular track. Their paths overlap. Four images show daylight between the two disks. Can contact be ruled out? To answer, we must keep track of both <em>where</em> the disks go and <em>when</em> they get there.</p>
+<div class="toc"><a href="#motion">Model</a><a href="#experiment">Run the turn</a><a href="#proof">Three questions</a><a href="#sample">Missed contacts</a><a href="#lab">Code lab</a><a href="#memo">Project memo</a></div>
+<p class="aside">After the <a href="paired.html#case-5">locked fixture worksheet</a>, <a href="witness.html#dropout">missing observations</a> and <a href="tip.html#sweep">tip sweep</a>. You will need elementary trigonometry and closed intervals. You will derive contact windows, distinguish three claims under uncertainty and construct a collision that a sampled sequence misses.</p>
+<h2 id="motion">Two clocks, one track</h2>
+<p>For this new simulation the fixture rides a rotating table. Both disk centers stay 240 mm from the origin. Each disk has radius 12 mm. Angles increase counterclockwise from +x. The model prescribes motion for one second even if the disks intersect. It ignores the shaft, other links, collision response and braking. Keep the entire exercise in simulation.</p>
+<pre>Tool angle      α(t) = −60° + 120°/s · t
+Fixture angle   β(t) = −60° + p + v t
+Relative angle  δ(t) = p − w t
+Relative rate      w = 120°/s − v</pre>
+<p>The camera constrains the initial angle difference p to a closed interval P = [c − h, c + h]. A particular run uses one unknown, constant p. The fixture speed v is known. The trial control chooses a single p = c + offset so that you can follow a particular run. The model supplies no probability distribution over P.</p>
+<p><strong>Predict before moving a control.</strong> With p = 30° and v = 120°/s, the fixture passes angle 0° at 250 ms. The tool reaches it at 500 ms. Their centers trace some of the same track. What happens to their instantaneous separation?</p>
+<h3>Turn distance into an angular test</h3>
+<p>Write a center as 240 (cos θ, sin θ) mm. The squared distance between the two centers is 2 · 240² (1 − cos δ). With the relative angle in degrees, signed clearance is</p>
+<pre>g(p,t) = 480 |sin((p − w t)π/360)| − 24 mm
+d = (360/π) arcsin(24/480) ≈ 5.732°</pre>
+<p>Count tangency as contact. The controls keep δ between −164° and 184°. In this range the only contact band lies around 0°, so g ≤ 0 exactly when |p − w t| ≤ d. If additional revolutions were possible, we would need bands around every relevant multiple of 360°.</p>
+<h2 id="experiment">Follow a single run through uncertainty</h2>
+<p>Compare <em>Same speed</em> and <em>Different times</em>. Move the time cursor and the trial offset separately. On the right plot each horizontal line represents one possible run. A vertical slice asks about all possible runs at one instant. Look for the difference between a band touching every row and a band filling one whole column.</p>
+<noscript><p>The derivation below includes worked results for the six cases. Run the Python download with --compare for numerical windows and --grid for the samples.</p></noscript>
+<div id="live" hidden>
+<div class="panel">
+<div id="presets" role="group" aria-label="Motion cases">
+<button type="button" data-set="0">Same speed</button>
+<button type="button" data-set="1">Different times</button>
+<button type="button" data-set="2">Shared instant</button>
+<button type="button" data-set="3">Some phases</button>
+<button type="button" data-set="4">Other direction</button>
+<button type="button" data-set="5">Between samples</button>
+</div>
+<div class="params">
+<label>Center c<span class="reading" aria-hidden="true" id="center-val"></span><input type="range" id="center" min="-20" max="100" value="30"></label>
+<label>Half-width h<span class="reading" aria-hidden="true" id="spread-val"></span><input type="range" id="spread" min="0" max="24" value="10"></label>
+<label>Fixture speed v<span class="reading" aria-hidden="true" id="speed-val"></span><input type="range" id="speed" min="0" max="180" value="60"></label>
+<label>Intervals n<span class="reading" aria-hidden="true" id="steps-val"></span><input type="range" id="steps" min="1" max="24" value="3"></label>
+<label>Trial offset<span class="reading" aria-hidden="true" id="offset-val"></span><input type="range" id="offset" min="-10" max="10" value="0"></label>
+<label>Time cursor<span class="reading" aria-hidden="true" id="ms-val"></span><input type="range" id="ms" min="0" max="1000" value="500"></label>
+</div>
+<div class="summary" role="status" aria-atomic="true">
+<div class="metrics"><span>Any run hits?<b id="any"></b></span><span>Every run hits?<b id="every"></b></span><span>One shared time?<b id="all"></b></span></div>
+<p id="result"></p><p id="pose"></p></div>
+<div class="pair">
+<figure><svg id="orbit" role="img" viewBox="0 0 346 266" aria-label="Tool and fixture"></svg>
+<figcaption>Top view at the cursor. The tool follows the solid arc and the fixture the dashed arc. The filled disk is the tool and the ring is the fixture. A complete overlap means their centers coincide.</figcaption></figure>
+<figure><svg id="band" role="img" viewBox="0 0 346 266" aria-label="Contact by time and initial phase"></svg>
+<figcaption>Time runs to the right. The blue strip is the prior P, outlined even for one phase. Teal marks contact inside P. Dotted columns mark samples. White lines identify the trial and time. A thick teal segment marks trial contact. Orange dots mark samples in contact.</figcaption></figure>
+</div>
+<p id="slice"></p><p id="trap"></p>
+</div>
+<h3 id="results">Read the continuous result</h3>
+<table><caption>Windows include both endpoints. Times shown in milliseconds.</caption><thead><tr><th scope="col">Question</th><th scope="col">Answer</th></tr></thead><tbody>
+<tr><th scope="row">Which phases ever hit?</th><td id="phases"></td></tr>
+<tr><th scope="row">When can any run hit?</th><td id="possible"></td></tr>
+<tr><th scope="row">When do all runs hit together?</th><td id="common"></td></tr>
+<tr><th scope="row">When does the trial hit?</th><td id="trial"></td></tr>
+<tr><th scope="row">Trial samples in contact</th><td id="hits"></td></tr>
+</tbody></table>
+<details id="trace"><summary>Check all n + 1 sample times</summary>
+<p>For each image time t, intersect P with [w t − d, w t + d]. The final column gives the phases for which the image captures contact. A highlighted row means that the selected trial is one of those phases.</p>
+<table><caption>Sampled trial clearance and phase coverage</caption><thead><tr><th scope="col">Time (ms)</th><th scope="col">Gap (mm)</th><th scope="col">Phases</th></tr></thead><tbody id="grid"></tbody></table></details>
+<p>Use the <a href="#lab">Python lab</a> to replay the same configuration.</p>
+<pre id="command"></pre>
+</div>
+<h3 id="timing">What if the shutter fires early or late?</h3>
+<p>In a second experiment keep the two boundary exposures fixed. Each interior exposure can independently shift by up to ε seconds either way. Timing errors of at most 20 ms preserve image order for the 24 grids below. The motion and the initial phase stay fixed.</p>
+<p>At nominal time t the relative angle is p − w t. A timing shift changes this angle by at most |w| ε, and both extremes are attainable. An interior exposure is certain to capture contact for phase p only when</p>
+<pre>|p − w t| ≤ d − |w| ε</pre>
+<p>Shrink each interior sample interval by that amount on each side. Keep the first and last intervals unchanged. If a phase lies outside all the shrunken intervals, every exposure can be made to miss it. We can choose those shifts together because the timing errors are independent. A single unknown clock offset shared by all images would require a separate argument.</p>
+<div class="planner" id="options" hidden>
+<h3>Choose a sampling grid</h3>
+<p>Use the prior and speeds above. This comparison applies only to image capture. The trajectory and contact windows do not change.</p>
+<label class="jitter-label">Interior timing error<span id="jitter-val" aria-hidden="true"></span><input id="jitter" type="range" min="0" max="20" value="20"></label>
+<p><b>Covered</b> means every contacting phase is captured even with the chosen timing errors. <b>Timing miss</b> means only the exact grid covers them all. <b>Nominal miss</b> means some contact can be missed even at zero timing error.</p>
+<p id="coverage" role="status" aria-atomic="true"></p>
+<p><a href="#sample">Skip grids to sampling theory</a></p>
+<div id="grids" role="group" aria-label="Select number of intervals"></div>
+<p>Choose a grid to update the diagrams and exact samples above. The command below compares all grids. The diagrams use nominal times.</p>
+<pre id="scan"></pre>
+</div>
+<h2 id="proof">Three claims that sound alike</h2>
+<h3>1 · Can any run make contact?</h3>
+<p>Over one second w t sweeps the segment between 0 and w in degrees, regardless of which endpoint comes first. Expand that segment by d on both sides. These are all initial phases for which some contact occurs. Intersect with P to obtain H.</p>
+<pre>H = P ∩ [min(0,w) − d, max(0,w) + d]
+Possible contact     ∃p ∈ P  ∃t     H is nonempty</pre>
+<p>In <em>Some phases</em>, P = [58°, 70°], v = 60°/s and H ≈ [58°, 65.732°]. A fixture starting 60° ahead meets the tool at the end. A fixture 70° ahead never meets it. Both are consistent with the same observation.</p>
+<h3>2 · Does every run make contact?</h3>
+<p>This requires H = P. Each phase may use a different time. In <em>Different times</em>, w = 60°/s and P = [20°, 40°]. A contact witness is t = p / 60 for every allowed p. Two extreme runs have the following windows.</p>
+<table><caption>Same motion model, different initial phases</caption>
+<thead><tr><th scope="col">Phase</th><th scope="col">First touch</th><th scope="col">Last touch</th></tr></thead><tbody>
+<tr><th scope="row">20°</th><td>237.801 ms</td><td>428.866 ms</td></tr>
+<tr><th scope="row">40°</th><td>571.134 ms</td><td>762.199 ms</td></tr></tbody></table>
+<p>The windows are disjoint. This suffices to disprove a shared contact instant even though every possible run contacts the other disk.</p>
+<h3>3 · Is there an instant of contact for all runs?</h3>
+<p>At a fixed time t, the contact interval in phase is J(t) = [w t − d, w t + d]. One run can hit if J(t) intersects P. All runs hit at that time only if J(t) contains P. The most distant endpoint of P from w t is |c − w t| + h degrees away.</p>
+<pre>Any at t      ∃p      |c − w t| ≤ d + h
+All at t      ∀p      |c − w t| ≤ d − h</pre>
+<p>A negative right side makes the second condition impossible. In <em>Shared instant</em>, reducing h from 10° to 2° creates a common window from 437.801 to 562.199 ms. Every phase hits during that whole window. The first possible contact is earlier, at 371.134 ms.</p>
+<details><summary>How do you divide by a negative or zero rate?</summary>
+<p>For |c − w t| ≤ r with r ≥ 0 and w ≠ 0, sort the two values (c − r)/w and (c + r)/w. Intersect that interval with [0, 1]. In <em>Other direction</em>, w = −60°/s and c = −15°. The trial at offset zero contacts from 154.467 to 345.533 ms. When w = 0, test |c| ≤ r once. The answer is the entire second or the empty set. In <em>Same speed</em> the disks stay 100.233 mm apart at their boundaries.</p></details>
+<h2 id="sample">A contact missing from every image</h2>
+<p>For n equally spaced intervals we observe n + 1 frames at j/n seconds, including both endpoints. At each image time we catch the initial phases in P ∩ J(j/n). Taking their union U gives all phases with a sampled contact. Since each sample is a valid time, U must be a subset of H.</p>
+<pre>Missed phases = H ∖ U</pre>
+<p>Take <em>Between samples</em>. Here p = 30°, w = 60°/s and n = 3. At 0, ⅓, ⅔ and 1 s the angular differences are 30°, 10°, −10° and −30°. All are larger than d in magnitude. Between 404.467 and 595.533 ms the disks touch or overlap. A frame at 500 ms shows their centers coincident.</p>
+<p><strong>Design a sampling rate.</strong> Neighboring intervals J(j/n) have centers |w|/n apart. If this distance is at most 2d, their closed union covers the full expanded segment, even before the prior is applied. Derive a sufficient n when w = 60°/s. Does a narrower prior ever let you get away with fewer images?</p>
+<details><summary>Check the difference between sufficient and necessary</summary>
+<p>For 60°/s, six intervals suffice for every prior. For the single phase 30°, two intervals already include the midpoint. Three intervals lose it again. If you need refinement to preserve every previous image, double n or explicitly retain the old grid.</p></details>
+<p><strong>Timing check.</strong> For <em>Different times</em> try six intervals. With 20 ms independent jitter, phase 25° can be missed. The nearest nominal sample centers are 20° and 30°. The worst displacements from 25° become 6.2° instead of 5°. Seven intervals close those gaps. The two boundary exposures stay fixed in this calculation.</p>
+<h2 id="lab">Code lab · return a missing phase</h2>
+<p class="kit-link">For a shorter assignment, <a href="labs/comparisons.zip" download>download the offline comparisons (ZIP)</a>. Extract the folder, open START.html and choose case 05.</p>
+<p>Download <a href="labs/phase.py" download>phase.py</a>. Run with Python 3.9 or later using only the standard library. The web and Python versions may choose different valid examples of a missed phase. The reference checks endpoints and the interiors between changes in sampled coverage. Implement a second solution by merging intervals.</p>
+<pre>python3 phase.py --compare
+python3 phase.py --test
+python3 phase.py --grid
+python3 phase.py --steps 6 --grid
+python3 phase.py --scan --jitter 20</pre>
+<ol><li>Implement <code>find_miss(center, spread, speed, steps)</code>. Use the exact constant <code>D</code> supplied in the file and continuous real initial phases. Work with closed contact intervals. Return <code>None</code> if H is empty or every contacting phase is sampled. Otherwise return a phase in H that misses every sample.</li>
+<li>Sort the sampled intervals by their lower endpoints. Clip to H and merge overlaps. Check for gaps at both ends and inside the union. A midpoint of an open gap is a good witness. If H consists of a single unsampled point, return that point. Do not call <code>witness</code> or <code>analyze</code>.</li>
+<li>Run the student checks below. They accept different valid witnesses. Choose an interior witness when possible. The grader checks contact to 10⁻⁸ mm and requires sampled gaps above that tolerance. Compare each returned witness with a direct calculation of the two positions in Cartesian coordinates.</li></ol>
+<pre>python3 phase.py --student</pre>
+<p>An unfinished function exits with status 2. A correct implementation passes 14 cases. The supplied self-test separately checks six presets and 1,050 dense grids. Add tests for a stationary relative angle, a negative rate and a single possible phase. Test also whether doubling the sample count can introduce a previously absent missed phase.</p>
+<h2 id="memo">Add a timing audit to the project memo</h2>
+<p>Include your code and tests, an annotated time–phase diagram and a comparison of two sample counts for the same prior. Give one positive witness and one impossibility argument. Report the measured phase bounds separately from the assumed speed. If the camera clock could be off by 10 ms, identify which angular observation you would enlarge, by how much and in which clock convention. Explain why this simulation alone cannot certify a physical trajectory.</p>
+<p>Read <a href="https://people.eecs.berkeley.edu/~pabbeel/papers/2014-IJRR-trajopt.pdf">Schulman et al., §4.2 and Figure 5</a>. Identify the static object in the opening swept-volume argument. What information is discarded if you independently union both moving disks over time? Compare with <a href="https://lavalle.pl/planning/node551.html">LaValle, §11.2.2</a>. Which information would you need to assign probabilities to the possible initial phases?</p>
+<div class="toc"><a href="paired.html#case-5">Locked fixture</a><a href="05.html#submit">Project rubric</a><a href="05.html#more">Lesson 05 resources</a></div>
+</article></main></body></html>

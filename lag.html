@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stereo out of sync | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="case-labs.css"><link rel="stylesheet" href="lag.css">
+<script defer src="lag.js"></script>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="02.html">Lesson 02</a><a href="paired.html#case-2">Worksheet</a><a href="#lab">Code</a></nav></header>
+<main id="main"><article>
+<p class="num">Dynamic geometry · Experiment 02</p>
+<h1>What if the second camera is late?</h1>
+<p>A square grows in an image. It could be approaching the robot, or it could be stretching as it moves. The team adds a second camera. Its shutter fires 20 milliseconds late. Can the robot still distinguish the two explanations?</p>
+<div class="toc"><a href="#model">Geometry</a><a href="#experiment">Compare shutters</a><a href="#proof">Joint test</a><a href="#lab">Code lab</a><a href="#review">Debrief</a></div>
+<p class="aside">First review <a href="epipolar.html#expansion">optical expansion</a> and the <a href="paired.html#case-2">moving square</a>. You will use pinhole projection, interval arithmetic and constant acceleration. The goal is to distinguish a design that separates every possible measurement from a particular observation that happens to be decisive.</p>
+<h2 id="model">Two worlds, one left image</h2>
+<p>Take the final left image of the worksheet as time zero and reset the origin to the left camera. Its focal length is 500 px. In both worlds, the apparent side is 125 px and the horizontal center is −20 px relative to the principal point. Each square faces the camera.</p>
+<table><caption>Candidate geometry at the reference exposure</caption><thead><tr><th scope="col">World</th><th scope="col">Side (mm)</th><th scope="col">Z (mm)</th><th scope="col">X (mm)</th></tr></thead><tbody>
+<tr><th scope="row">Near</th><td>400</td><td>1600</td><td>−64</td></tr>
+<tr><th scope="row">Far</th><td>480</td><td>1920</td><td>−76.8</td></tr></tbody></table>
+<p>Both X/Z and side/Z agree. Even the corners of the square are identical in projection. During the short exposure sequence, fix the size, depth and orientation in each world. Allow horizontal motion only. The rectified right camera sits B mm to the right of the left camera. Both cameras are stationary and use the same intrinsics.</p>
+<pre>X(t) = X₀ + vt + at²/2
+uᴸ(0) = f X₀ / Z
+uᴿ(t) = f (X(t) − B) / Z
+d(t) = uᴸ(0) − uᴿ(t) + η(t)
+     = f (B − vt − at²/2) / Z + η(t)</pre>
+<p>Here d is the measured disparity and η is the combined horizontal measurement error, bounded by e pixels for each disparity. Use the ideal image difference before adding η. Times are in seconds. The initial speed obeys |v| ≤ V, and constant acceleration obeys |a| ≤ A. These bounds apply to the same motion throughout both exposures. Assume no other constraint on the two errors.</p>
+<h3>What one late measurement can tell you</h3>
+<p>Let c = fB/Z, p = fVτ/Z and q = fAτ²/(2Z). The right shutter can be simultaneous at 0, late at +τ or early at −τ. Here τ is the time between exposures. Delayed delivery of a frame captured at 0 leaves the disparity unchanged. Each late or early reading is in [c − p − q − e, c + p + q + e]. All endpoints are attainable. With synchronous capture, p and q vanish.</p>
+<p>At B = 120 mm, V = 400 mm/s, A = 0 and e = 1 px, the ideal disparities are 37.5 and 31.25 px. Synchronization gives disjoint intervals. A 20 ms lag allows 8 mm of horizontal displacement. The late intervals become <b>[34, 41]</b> and <b>[28.167, 34.333]</b> px, rounded for display. A reading of 34.2 px is compatible with either depth.</p>
+<h2 id="experiment">Keep both right images</h2>
+<p>Bracket the left image with right exposures at −τ and +τ. Use m for the average of their disparities and h for half the early disparity minus half the late disparity. The raw readings are m + h and m − h. Positive h indicates a larger early disparity.</p>
+<p><b>Predict first.</b> If the square moves at constant velocity, what disappears from the mean? What can you still learn from h? Try <b>Mean tie</b>, then <b>Speed limit</b>. Each preset changes the setup and the readings together.</p>
+<div id="live" hidden>
+<div class="panel">
+<div id="presets">
+<button type="button" data-set="120,20,400,0,1,31.25,2">Reference</button>
+<button type="button" data-set="36,20,400,0,1,10.3,2.4">Mean tie</button>
+<button type="button" data-set="120,20,400,8000,1,31.25,3.25">Speed limit</button>
+<button type="button" data-set="120,20,400,0,1,32,2.5">Shared error</button>
+<button type="button" data-set="38.4,0,400,0,1,11,0">Just touching</button>
+<button type="button" data-set="52.8,20,400,8000,1,15.1,0">Accelerate</button>
+</div>
+<div class="params">
+<label>Baseline B <span class="reading" id="baseline-val"></span><input type="range" id="baseline" min="0" max="180" step="0.1" value="120"></label>
+<label>Lag τ <span class="reading" id="ms-val"></span><input type="range" id="ms" min="0" max="50" step="1" value="20"></label>
+<label>Speed limit V <span class="reading" id="speed-val"></span><input type="range" id="speed" min="0" max="800" step="25" value="400"></label>
+<label>Acceleration A <span class="reading" id="accel-val"></span><input type="range" id="accel" min="0" max="12000" step="500" value="0"></label>
+<label>Error limit e <span class="reading" id="error-val"></span><input type="range" id="error" min="0" max="4" step=".05" value="1"></label>
+<label>Mean m <span class="reading" id="mean-val"></span><input type="range" id="mean" min="-5" max="65" step=".05" value="31.25"></label>
+<label>Half-difference h <span class="reading" id="half-val"></span><input type="range" id="half" min="-25" max="25" step=".05" value="2"></label>
+</div>
+<div class="summary" aria-live="polite" aria-atomic="true">
+<div class="metrics"><span>Early disparity<b id="early"></b></span><span>Late disparity<b id="late"></b></span><span>Joint fit<b id="outcome"></b></span></div>
+<p id="compare"></p><p id="residuals"></p></div>
+<div class="pair">
+<figure><svg id="span-plot" role="img" aria-label="Closed intervals of possible disparities" viewBox="0 0 346 252"></svg>
+<figcaption>Solid teal is Near, dashed orange is Far. Each pair of bars uses the same scale. A shared endpoint counts as a possible measurement for both worlds.</figcaption></figure>
+<figure><svg id="pair-plot" role="img" aria-label="Feasible mean and half-difference pairs" viewBox="0 0 346 252"></svg>
+<figcaption>The white dot is the observed pair (m, h). A world survives only if its shaded region contains the dot, including its boundary. Solid teal is Near and dashed orange is Far. The axes rescale with the settings.</figcaption></figure>
+</div>
+<p id="limits"></p></div>
+<details id="values"><summary>Interval table, joint check and command</summary>
+<table><caption>Possible values in pixels, endpoints rounded to three decimals</caption>
+<thead><tr><th scope="col">Mode</th><th scope="col">Near</th><th scope="col">Far</th><th scope="col">Relation</th></tr></thead><tbody id="bands"></tbody></table>
+<table><caption>How much of the error budget each coordinate needs, in pixels</caption>
+<thead><tr><th scope="col">World</th><th scope="col">Mean</th><th scope="col">Half-difference</th><th scope="col">Fits pair?</th></tr></thead><tbody id="breakdown"></tbody></table>
+<h3 id="explain">Replay the closest motion</h3>
+<p>For each world, choose the motion that minimizes the largest absolute disparity error. Each row shows the predicted disparity plus the error needed to reach the observation. Values are rounded after testing. At zero lag the example uses zero motion.</p>
+<div id="explanations"></div>
+<p>Use the script from the <a href="#lab">code lab</a> to construct a motion when one exists. The browser compares before rounding, allowing 10⁻⁹ px for arithmetic. The Python script checks the decimal inputs as exact fractions.</p>
+<pre id="command"></pre>
+</details>
+</div>
+<noscript>Use the worked examples below and run the six matching presets with <code>python3 lagstudy.py --compare</code>. The examples use the same inputs as the interactive figures.</noscript>
+<h3>When is separation guaranteed?</h3>
+<p>Write D for the greatest horizontal displacement that survives the chosen measurement. D is zero for synchronous capture, Vτ + Aτ²/2 for a late exposure and Aτ²/2 for the mean of the two disparities. The extreme shifts and equal-sign measurement errors are all allowed here.</p>
+<pre>Near lower endpoint &gt; Far upper endpoint
+fB(1/Z₁ − 1/Z₂) &gt; 2e + fD(1/Z₁ + 1/Z₂)
+B &gt; 38.4 e + 11 D</pre>
+<p>The last line uses the two given depths. The factor 38.4 has units mm per pixel. The inequality is strict because the intervals are closed. For the reference settings the late exposure needs B &gt; 126.4 mm. The mean needs B &gt; 38.4 mm. The second exposure costs storage and requires waiting until +τ. Adding a processing delay changes when you can decide, even when it leaves the image geometry unchanged.</p>
+<h2 id="proof">The pair has a shared error budget</h2>
+<p>Call the early and late measurement errors η₋ and η₊. Form their average α and half-difference β. Under the constant-acceleration model the velocity term changes sign between exposures and the acceleration term keeps its sign.</p>
+<pre>m = c − faτ²/(2Z) + α
+h = fvτ/Z + β
+η₋ = α + β      η₊ = α − β</pre>
+<p>Without measurement errors, (m, h) can be anywhere in a rectangle centered at (c, 0), with half-width q and half-height p. The two independent motion parameters let us select both coordinates at once. With errors, each raw disparity must stay within e. Use the identity max(|α + β|, |α − β|) = |α| + |β|. One of the two signs always adds magnitudes.</p>
+<pre>r = max(|m − c| − q, 0)
+s = max(|h| − p, 0)
+Compatible exactly when r + s ≤ e</pre>
+<p>The smallest correction moves each coordinate to its closest value in the rectangle. No feasible movement can reduce either distance further. The required raw error is therefore at least r + s, and the closest point attains it. This proves both necessity and sufficiency. The corners of the feasible region are cut off because the coordinates share an error budget.</p>
+<h3>Three ways to challenge a claim</h3>
+<details><summary>Mean tie · Can a particular pair settle an ambiguous design?</summary>
+<p>Set B = 36 mm, τ = 20 ms, V = 400 mm/s, A = 0 and e = 1 px. The mean intervals are [10.25, 12.25] and [8.375, 10.375]. The reading m = 10.3 px fits both. With h = 2.4 px, Near needs r + s = 0.95 + 0. Far needs 0.925 + 0.31667. Only Near can generate both readings. One possible Near motion uses v = 384 mm/s and equal errors of −0.95 px.</p>
+<p>Nevertheless, any common mean in those intervals, combined with h = 0, would fit both worlds. A richer observation can help on a specific trial even when the two worlds are still indistinguishable in the worst case.</p></details>
+<details><summary>Speed limit · Can two individually valid readings fail together?</summary>
+<p>Use B = 120 mm, τ = 20 ms, V = 400 mm/s, A = 8000 mm/s² and e = 1 px. For Far the late and early marginal intervals each equal [27.75, 34.75] px. Both readings, 34.5 and 28, are inside. The mean 31.25 equals the nominal disparity. Yet h = 3.25 exceeds p + e = 3.08333 px. One velocity cannot explain the pair. Near fails too. Report a model conflict and revisit the bounds or the correspondences.</p></details>
+<details><summary>Shared error · Can both transformed coordinates pass separately?</summary>
+<p>Return to the reference settings. Try m = 32 and h = 2.5 px. For Far the mean needs 0.75 px of correction and the half-difference needs about 0.41667 px. Each fits a separate 1 px budget. Together they require 1.16667 px. Adding an error of the same sign to both readings can move the mean, but it cannot move the half-difference.</p></details>
+<h2 id="lab">Construct a physical explanation</h2>
+<p class="kit-link">For a shorter assignment, <a href="labs/comparisons.zip" download>download the offline comparisons (ZIP)</a>. Extract the folder, open START.html and choose case 02.</p>
+<p>Use <a href="labs/lagstudy.py" target="_blank" rel="noopener">lagstudy.py</a> in your labs folder with Python 3.9 or newer. This optional exercise needs only the standard library. It generates synthetic measurements, uses exact rational arithmetic and writes no files.</p>
+<pre>python3 lagstudy.py --test
+python3 lagstudy.py --compare
+python3 lagstudy.py --baseline 36 --mean 10.3 --half 2.4
+python3 lagstudy.py --baseline 38.4 --ms 0 --mean 11 --half 0</pre>
+<ol>
+<li><b>Verify an explanation.</b> Expect 972 replays of allowed motions and measurement errors. The third command should return a Near witness with v = 384 mm/s. Substitute its v, a and both errors into the original projection equations. Recover both observations.</li>
+<li><b>Find a boundary.</b> In the final command, replace 38.4 by 38.3 and 38.5. For each design report both the interval relation and the hypotheses compatible with that particular pair. Distinguish a change in the design from a change in the evidence.</li>
+<li><b>Write the joint test.</b> Implement <code>joint(cfg, z, early, late)</code> from the two raw disparities. Use <code>components(cfg, z)</code> for c, p and q. Return a Python Boolean. The supplied witness search works in physical coordinates and provides a separate check. Keep the arithmetic exact. Avoid converting a decimal through a binary float.</li>
+<li><b>Challenge your implementation.</b> Run the check below. The starter exits with status 2. A correct implementation should pass twelve decisions. Add a test that swaps early and late. Explain what happens to the required velocity, acceleration, and the acceptance decision. State an assumption that would break this symmetry.</li>
+</ol>
+<pre>python3 lagstudy.py --student</pre>
+<h2 id="review">What would you tell the robotics team?</h2>
+<p>Give the team a one-page comparison with one witness, one rejection and one exact boundary. Include your code and the extra test. If the baseline is fixed at 120 mm and the team can wait at most 15 ms after the left exposure, propose a capture schedule under V = 400 mm/s, A = 8000 mm/s² and e = 1 px. Ignore readout and processing only for this calculation. Name one additional timing cost that would matter on hardware.</p>
+<p>Read <a href="https://arxiv.org/html/2410.03825v1">MonST3R, Figure 3 and the discussion of confident static regions</a>. Which quantities did this exercise give you that the video system must estimate? Explain how incorrect correspondences or inaccurate poses could invalidate the interpretation of a residual. The interval test is a separate teaching model for calibrated observations.</p>
+<div class="toc"><a href="paired.html#case-2">Moving square worksheet</a><a href="02.html#more">Lesson 02 resources</a><a href="consensus.html#refine">Try pose refinement</a></div>
+</article></main></body></html>

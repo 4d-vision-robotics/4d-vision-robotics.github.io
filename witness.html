@@ -1,0 +1,277 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Is the workbench really fixed? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#experiment{color:#edf7ff}
+#experiment[hidden]{display:none}
+#experiment h3{color:white;margin:16px 0 8px;font-size:20px}
+#experiment h4{color:white;font-size:17px;margin:0}
+#experiment p,#experiment figcaption{font-size:16px;color:#deebf6;line-height:1.56}
+#experiment .plots{display:grid;grid-template-columns:1fr 1fr;gap:10px 20px;align-items:start;margin-top:16px}
+#experiment .plots>*{min-width:0}
+#experiment svg{width:100%;font:15px system-ui}
+#experiment .flag,#experiment fieldset{font-size:16px;display:flex;flex-wrap:wrap;gap:8px 18px;color:#eaf5ff;align-items:center}
+#experiment fieldset{border:1px solid #63839b;border-radius:9px;margin:12px 0;padding:4px 12px 12px}
+#experiment legend{padding:3px 7px}
+#experiment fieldset label{display:flex;align-items:center;gap:5px;min-height:36px}
+#experiment input[type="checkbox"]{width:20px;height:20px;margin:0}
+#experiment .flag{min-height:36px;margin:14px 0}
+#experiment button[aria-pressed=true]{background:#8ce4cc;color:#0d2130}
+#experiment .rule{border-top:1px solid #3d5c75;margin-top:18px;padding-top:18px}
+#experiment .verdict{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;border-block:1px solid #527085;padding:13px 0;margin:16px 0}
+#experiment .verdict strong{display:block;font:600 20px/1.5 ui-monospace,monospace;color:#95eed5}
+#experiment .verdict small{font:15px/1.5 system-ui;letter-spacing:0;text-transform:none;color:#d6e8f2}
+#experiment :is(td,th){background:transparent;color:#eef8ff;border-color:#4c6981;padding:7px 5px;font-variant-numeric:tabular-nums;font-size:15px}
+#experiment caption{text-align:left;font-weight:600}
+#experiment th{color:#b8deef}
+#experiment table{margin:12px 0}
+#experiment details{background:#1a334a;padding:11px 15px}
+#experiment summary{color:white}
+#experiment #probe-result{color:#ffe1ba}
+#experiment pre{background:#dfeef4;white-space:pre-wrap;color:#0c283c;font-size:14px}
+@media(max-width:720px){
+ #experiment .plots,#experiment .params,#experiment .verdict{grid-template-columns:1fr}
+ #experiment .presets{display:grid;grid-template-columns:1fr 1fr}
+ #experiment :is(td,th){font-size:13px;padding:7px 3px}
+ #experiment .verdict strong{font-size:18px}
+ #experiment fieldset{gap:5px 13px}
+ #experiment details{padding:10px}
+}
+@media print{#experiment{display:none}}
+#rg-panel[hidden]{display:none}
+#rg-panel{color:#eff7ff}
+#rg-panel .rg-plots{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#rg-panel svg{font:15px system-ui;width:100%;max-width:445px}
+#rg-panel .rg-plots>div{min-width:0}
+#rg-panel .stats{grid-template-columns:1.65fr 1fr 1fr}
+#rg-panel .stats strong{display:block;font:600 17px/1.5 ui-monospace,monospace;color:#b2f4dd}
+#rg-panel .rg-check{font-size:16px;display:flex;align-items:center;gap:10px;margin:12px 0}
+#rg-panel input[type=checkbox]{margin:0;width:22px;height:22px}
+#rg-panel p,#rg-panel figcaption{font-size:16px;color:#e1eff8;line-height:1.48}
+#rg-panel #rg-result{border-left:3px solid #ffb573;padding:3px 12px}
+#rg-panel details{padding:10px 12px;background:#1b3449}
+#rg-panel .rg-data{overflow:auto}
+#rg-panel :is(th,td){font-size:15px;white-space:nowrap;color:#edf9ff;background:transparent;border-color:#5f7789;padding:5px}
+#rg-panel table{margin:12px 0;font-variant-numeric:tabular-nums}
+#rg-panel [aria-current=true]{background:#305166}
+#rg-panel caption{color:#c5e6ff;text-align:left}
+@media(max-width:740px){
+ #rg-panel .rg-plots{display:block}
+ #rg-panel .stats{grid-template-columns:1fr 1fr}
+ #rg-panel .stats>div:first-child{grid-column:1/-1}
+ #rg-panel .stats strong{font-size:16px}
+ #rg-panel .params{grid-template-columns:1fr}
+ #rg-panel .params label,#rg-panel .reading{font-size:14px}
+ #rg-panel .presets{display:grid;grid-template-columns:1fr 1fr}
+ #rg-panel :is(th,td){font-size:14px}
+}
+@media print{#rg-panel,#rg-command{display:none}#dropout{break-before:page}}
+</style></head><body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article><a href="05.html#submit">← Return to the workbench memo</a>
+<p class="num">Capstone investigation · Measurement design</p>
+<h1>Is the workbench really fixed?</h1>
+<p>A robot reports a route and observes two objects. One team says the camera pose drifts. Another says the workbench moves. Both reproduce every pixel. How could the robot tell which explanation to trust?</p>
+<div class="toc"><a href="#twins">Two worlds</a><a href="#run">Compare records</a><a href="#witness">Extra measurement</a><a href="#derive">Derive speed bounds</a><a href="#audit">Decision</a><a href="#code">Code and report</a><a href="#dropout">Hidden positions</a></div>
+<p>After the core workbench lab, use this optional experiment to construct two physically different explanations of one sensor log, diagnose an uninformative reference and compute all speeds allowed by a bounded observation model. Review backprojection, absolute values and linear inequalities first.</p>
+<h2 id="twins">1 · Two worlds with identical inputs</h2>
+<p>Use the core lab’s 10 Hz camera, 2 m optical depth and 500 px focal length. Work here in millimeters, with time t = k/10 seconds. Write the camera center C, table mark T, block X and reported center Ĉ along the positive x axis.</p>
+<pre>             World A          World B
+C            40t              (40 + g)t
+T            400              400 + gt
+X            100 + 60t        100 + (60 + g)t
+Ĉ − C        20t              (20 − g)t</pre>
+<p>The extra physical velocity g is between −20 and +20 mm/s. In both worlds Ĉ = 60t. The camera only measures relative offsets. For either object P, its pixel is 320 + (P − C)/4. Adding gt to P and C cancels inside the difference. The pose report stays the same because its drift changes by −gt. The table is visible in every frame. The block is hidden in frames 40–49 in both worlds.</p>
+<p class="aside"><strong>Commit to an answer.</strong> At t = 10 s take g = 10 mm/s. Calculate the reported camera center, both pixels and the physical block center in each world. Can any deterministic estimator using only these records choose the right final position in both worlds?</p>
+<h2 id="run">2 · Try to rule out a world</h2>
+<p>Start with <strong>No witness</strong>. Vary the speed of world B and scrub through the gap. Next choose <strong>Fixed support</strong>. Only then allow a new measurement to constrain the speed. Every preset resets all controls. The simulated speed and offset generate data and remain hidden from the inference rule.</p>
+<noscript><p>At frame 100 the two worlds give a camera report of 600 mm, a table pixel of 320 and a block pixel of 395. For g = 10 their actual block positions are 700 and 800 mm. Use the static examples below or the Python commands to test each witness arrangement.</p></noscript>
+<div class="bench" id="experiment" hidden>
+<div class="bench-head"><strong>Can you identify the true speed?</strong></div>
+<div id="trials" class="presets"><button>No witness</button><button>Fixed support</button><button>Shared support</button><button>One reading</button><button>Small speeds</button><button>Bad middle</button><button>Strict boundary</button></div>
+<div class="params">
+<label>World B speed g <span class="reading" aria-hidden="true"></span><input id="speed" type="range" min="-20" max="20"></label>
+<label>Frame k <span class="reading" aria-hidden="true"></span><input id="clock" type="range" min="0" max="100"></label>
+</div>
+<div class="plots">
+<div><h3>Actual positions</h3><svg viewBox="0 0 394 270" id="positions" role="img"></svg>
+<p>Blue dots · A. Orange squares · B. Vertical staggering separates the symbols. These positions are available only to the evaluator.</p></div>
+<div><h3>Same sensor trace</h3><svg viewBox="0 0 394 270" id="pixels" role="img"></svg>
+<p>Frame index along the bottom. The table trace descends and the block trace rises. Shading marks missing block observations. Both worlds produce these same traces.</p></div>
+</div>
+<table><caption>Selected frame · actual and measured</caption><thead><tr><th>Quantity</th><th>World A</th><th>World B</th></tr></thead><tbody id="twin-values"></tbody></table>
+<p id="equal" role="status"></p>
+<h3 class="rule">Add a surveyed witness mark</h3>
+<p>We record world B. The additional mark starts at 500 mm plus an unknown constant offset β. Its nominal mount is fixed to the room. Moving it onto the table changes the model for all readings. The unperturbed simulator adds no random noise.</p>
+<label class="flag"><input type="checkbox" id="moving">Mount the witness on the moving table</label>
+<fieldset><legend>Witness frames</legend><label><input type="checkbox" id="at-0">0</label><label><input type="checkbox" id="at-25">25</label><label><input type="checkbox" id="at-50">50</label><label><input type="checkbox" id="at-75">75</label><label><input type="checkbox" id="at-100">100</label></fieldset>
+<div class="params">
+<label>Simulated offset β <span class="reading" aria-hidden="true"></span><input id="bias" type="range" min="-30" max="30"></label>
+<label>Allowed |β| <span class="reading" aria-hidden="true"></span><input id="bound" type="range" min="0" max="60"></label>
+<label>Reading tolerance <span class="reading" aria-hidden="true"></span><input id="radius" type="range" min="0" max="10"></label>
+<label>Frame 50 disturbance <span class="reading" aria-hidden="true"></span><input id="fault" type="range" min="-30" max="30"></label>
+</div>
+<table><caption>New log · residual relative to 500 mm</caption><thead><tr><th>Frame</th><th>Pixel</th><th>Residual mm</th><th>± mm</th></tr></thead><tbody id="measurements"></tbody></table>
+<p>The disturbance shifts the middle reading only when frame 50 is selected. It may exceed the assumed tolerance. The simulator’s true offset can likewise violate the allowed bound. Check the assumptions before interpreting a result.</p>
+<h3 class="rule">Test a candidate explanation</h3>
+<div class="params"><label>Probe speed <span class="reading" aria-hidden="true"></span><input type="range" min="-20" max="20" step=".1" id="probe"></label></div>
+<label class="flag"><input type="checkbox" id="zoom" checked>Fit the axes to the feasible region</label>
+<div class="plots">
+<div><h4>Feasible speed and survey offset</h4>
+<svg id="region" role="img" viewBox="0 0 396 350"></svg>
+<p id="view-state"></p>
+<p>Blue line pairs bound each reading. Dashed orange lines bound the offset when in view. The green intersection contains the explanations that fit every constraint. The white vertical line tests the selected speed.</p></div>
+<div><h4>Compatible speeds and decision</h4>
+<svg id="range" role="img" viewBox="0 0 396 220"></svg>
+<p>Filled endpoints are included. Open endpoints at ±3 are excluded. The white square marks the simulated setting. The orange interval uses only the witness log and declared bounds.</p></div>
+</div>
+<p id="probe-result" role="status"></p>
+<details id="slice"><summary>Which constraints set the limits?</summary>
+<p>At one speed, every reading gives an interval for the same survey offset. Take the largest lower limit and the smallest upper limit. A row can supply both. If the former exceeds the latter, no common offset exists.</p>
+<table><caption>Offset limits at the probe speed · mm</caption><thead><tr><th>Source</th><th>Lower</th><th>Upper</th><th>Active</th></tr></thead><tbody id="at-probe"></tbody></table></details>
+<div class="verdict" aria-live="polite" aria-atomic="true">
+<div><small>Compatible speed interval</small><strong id="span"></strong><small id="span-mm"></small></div>
+<div><small>Dense marker criterion</small><strong id="decision"></strong></div></div>
+<p id="claims"></p>
+<details id="omit"><summary>What if one reading is unreliable?</summary>
+<p>Drop exactly one selected reading per row, then refit. A row that fits establishes a possible explanation. It does not identify the bad sensor reading by itself.</p>
+<table><thead><tr><th>Omitted k</th><th>Speed mm/s</th><th>Dense test</th></tr></thead><tbody id="omissions"></tbody></table></details>
+<p>Reproduce the log and intervals in the terminal. Frame and probe selections inspect existing evidence.</p>
+<pre id="command"></pre>
+</div>
+<h2 id="witness">3 · Which extra measurement helps?</h2>
+<p>At 10 s in world A the camera, table and block are at 400, 400 and 700 mm. In world B with g = 10 they are at 500, 500 and 800 mm. The reported position is 600 mm and the two pixels are 320 and 395 in both cases. Any estimator producing a single endpoint from those identical inputs is at least 50 mm wrong in one of the two worlds. To see this, use the triangle inequality on the 100 mm separation.</p>
+<p>Take an additional mark with a nominal surveyed position of 500 mm and an unknown fixed survey offset β. Its actual initial position is 500 + β. At time t the independent mark stays there. The co-moving version translates by gt. Backproject its pixel u and subtract the nominal survey.</p>
+<pre>Y = Ĉ + 4(u − 320) − 500
+fixed support         Y = β + (20 − g)t + η
+shared support        Y = β + 20t + η</pre>
+<p>The residual Y is in mm. The measurement error η may vary by observation, with |η| ≤ ε. The independent mark couples the new measurement to g. The mark mounted on the same moving table eliminates g from this equation. More such readings can constrain β or falsify the assumed noise bound, yet still leave g completely undetermined.</p>
+<h3>One reading versus a baseline in time</h3>
+<p>With Y = 106 mm at 10 s and ε = 4 mm, the offset must lie between −98 + 10g and −90 + 10g. Intersect that interval with the survey specification [−30, 30] mm. Feasibility requires −98 + 10g ≤ 30 and −90 + 10g ≥ −30, or 6 ≤ g ≤ 12.8.</p>
+<p>Add a reading of 6 mm at t = 0. The same β must now lie between 2 and 10. Combining the two readings gives 9.2 ≤ g ≤ 10.8. An undisturbed reading of 56 mm at 5 s is compatible throughout this interval. Check the endpoints using the probe. At 9.2 the only possible offset is 2 mm. At 10.8 the only possible offset is 10 mm.</p>
+<details><summary>Why spend a measurement at time zero?</summary><p>It constrains the common nuisance offset directly. With a loose survey bound, two independent-support readings separated by Δt give an interval for g centered at 20 − ΔY/Δt with half-width (ε₁ + ε₂)/Δt. Larger separation narrows this worst-case interval under constant velocity. A new slip event between readings could invalidate that model. This is a deterministic set, with no probability assigned to the interior.</p></details>
+<h2 id="derive">4 · Eliminate the shared offset</h2>
+<p>For a trial speed g, each reading i defines a lower and upper line for the unknown β. Put the survey constraint in the same list using slope zero, center zero and radius B. Let aᵢ = tᵢ for fixed support and 0 for a shared support. Let cᵢ = Yᵢ − 20tᵢ.</p>
+<pre>Lᵢ(g) = aᵢg + cᵢ − εᵢ
+Uᵢ(g) = aᵢg + cᵢ + εᵢ
+feasible ⇔ maxᵢ Lᵢ(g) ≤ minⱼ Uⱼ(g)</pre>
+<p>Equivalently every lower line must be below or equal to every upper line. If so, take β equal to the largest lower value to exhibit a valid common offset. Rearranging each pair gives a scalar inequality.</p>
+<pre>(aᵢ − aⱼ)g ≤ cⱼ + εⱼ − cᵢ + εᵢ</pre>
+<p>A positive left coefficient gives an upper bound. A negative one reverses the inequality when dividing. A zero coefficient requires a nonnegative right side. Intersect all these bounds with [−20, 20] mm/s. Equality keeps a singleton speed. Crossing lower and upper bounds give an empty set.</p>
+<p>In code, lengths are stored in tenths of a millimeter. Because t = k/10, the corresponding slope in these units is k for fixed support. The observed center term is <code>residual10 − 20*k</code>. Keep rational speed endpoints until presentation. A slider sampled in tenths cannot land on an exact speed of 2/3 mm/s, although the interval solver can represent it.</p>
+<h3>When a reading breaks the model</h3>
+<p>Select <strong>Bad middle</strong>. The three residuals at 0, 5 and 10 s are now 6, 76 and 106 mm. A line connecting the first and last readings predicts 56 at 5 s. Even allowing ±4 mm at each endpoint, an admissible true midpoint lies in [52, 60]. The middle reading requires [72, 80]. The sets are disjoint.</p>
+<details><summary>Can the log tell us which reading to remove?</summary>
+<p>With |β| ≤ 60 mm, omitting the first, middle or last reading permits [12.4, 15.6], [9.2, 10.8] or [4.4, 7.6] mm/s respectively. Each deletion admits a different explanation. If at most one reading is bad, retain the union of these intervals. Its outer endpoints alone would incorrectly admit 8 mm/s. Collect an independent check before declaring one sample faulty.</p>
+</details>
+<h3>Design one more observation</h3>
+<p>Keep <strong>Bad middle</strong> selected, then check frame 75 as well. Before reading the omission table, predict which missing row could explain all remaining observations. Assume at most one reading is faulty.</p>
+<details><summary>What makes frame 75 informative?</summary>
+<p>The observed residual of 81 mm allows [77, 85]. If the first row were bad, frames 50 and 100 would require their midpoint to be in [87, 95]. If frame 100 were bad, extrapolating from 0 and 50 would require [103, 119]. Removing 75 restores the original contradiction. Only removing 50 works, giving [9.2, 10.8] mm/s. This conclusion depends on the single-fault and constant-velocity assumptions.</p></details>
+<h2 id="audit">5 · Decide what the robot could claim</h2>
+<p>Use the core estimator with a table update in every frame, nominal table survey 400 mm and the usual block outage. For visible samples the corrected estimate is 400 + (X − C) − (T − C) = 100 + 60t mm, regardless of g. The held-out block follows 100 + (60 + g)t. Against this physical trajectory the signed error is −gt and the velocity error is −g.</p>
+<table><caption>Dense-marker decision over the ten-second run</caption><thead><tr><th>Requirement</th><th>Value in these worlds</th></tr></thead>
+<tbody><tr><td>Peak below 30 mm</td><td>10|g| &lt; 30</td></tr><tr><td>Coverage at least 90%</td><td>91/101, always passes</td></tr><tr><td>Absolute velocity error below 5 mm/s</td><td>|g| &lt; 5</td></tr></tbody></table>
+<p>The joint condition is −3 &lt; g &lt; 3. At exactly 3 mm/s the peak equals 30 mm, so it fails. The witness diagnoses the assumptions behind the existing estimator. Its readings are withheld from the estimator in this test. An estimator using the new mark for corrections would need its own evaluation.</p>
+<ul><li><strong>All pass.</strong> Every feasible speed is strictly inside the passing interval.</li>
+<li><strong>None pass.</strong> A nonempty set contains no passing speed.</li>
+<li><strong>Mixed.</strong> Both passing and failing worlds explain the measurements.</li>
+<li><strong>Inconsistent.</strong> There is no admissible explanation. Inspect assumptions, units, support and outliers before making a decision.</li></ul>
+<h2 id="code">6 · Build an exact consistency check</h2>
+<p>Use <a download href="labs/audit.py">audit.py</a> or section 8 of <a download href="labs/audit.ipynb">audit.ipynb</a>. The extra flags invoke a separate simulation with a dense marker schedule and fixed ten-frame gap. The ordinary capstone controls still run independently. Python 3.9+ and its standard library are sufficient.</p>
+<pre>python3 audit.py --worlds --at
+python3 audit.py --worlds
+python3 audit.py --worlds --co-moving
+python3 audit.py --worlds --at 100 --bound-mm 30
+python3 audit.py --worlds --speed 0 --at 0 100
+python3 audit.py --worlds --bad-mid-mm 20
+python3 audit.py --worlds --bad-mid-mm 20 --at 0 50 75 100
+python3 audit.py --worlds --speed 3 --bias-mm 0 --tol-mm 0 --bound-mm 0 --at 0 100</pre>
+<p>The first command leaves the frame list empty. The default control enumerates intersections of constraint boundaries and checks each candidate against every reading. This is cubic in the number of readings. Implement <code>witness_interval(rows, bound_mm, co_moving)</code> by comparing lower and upper lines directly. Use quadratic time and linear auxiliary storage. Do not enumerate the candidate speeds or call <code>vertex_control</code>.</p>
+<p>Use the supplied <code>bands</code> function to validate a single-pass iterable of triples (frame index, signed residual in tenths of mm, nonnegative radius in tenths of mm). Frame indices are distinct integers from 0 through 100. The survey bound is a nonnegative integer in mm. Use a Boolean mount flag. Return <code>None</code> when infeasible or an ordered pair of <code>fractions.Fraction</code> endpoints in mm/s otherwise.</p>
+<pre>python3 audit.py --grade-witness
+python3 audit.py --student-witness --bad-mid-mm 20</pre>
+<p class="aside"><strong>Optional memo check.</strong> Add a short paragraph to the <a href="labs/memo.md" download>decision memo</a> with two indistinguishable speeds, a proposed witness mount, the sampling times, the actual support of the speed estimate and the status of the dense estimator. Include one boundary or contradiction test. Keep the required 60-point capstone unchanged.</p>
+<h3>Connection to the readings</h3>
+<p>Read <a href="https://arxiv.org/html/2410.03825v1">MonST3R, Figure 3</a> for the role of static evidence and camera motion. Compare <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Figure 1</a> for the distinction between geometric reconstruction and world-coordinate tracking. This experiment grants exact point identity and known depth. Explain why those two gifts alone leave its physical velocity ambiguous. A real sequence might have independent background features or additional sensor constraints absent here.</p>
+<h2 id="dropout">7 · Where could the part be during an outage?</h2>
+<p>A technician watches a component disappear behind the wrist. At frame 45 she needs a position estimate. A colleague replays the sequence with the next detection visible and obtains a much tighter bound. Which result could the robot have used at frame 45?</p>
+<p class="aside"><strong>Optional second investigation.</strong> Review backprojection, intervals and absolute values. You will separate current inference from prediction and retrospective reconstruction, derive an exact set of positions, and test how one faulty detection can leave multiple explanations. This work does not change the required capstone score.</p>
+<h3>Change the assumptions explicitly</h3>
+<p>Reuse the workbench’s 10 Hz clock and the gap at frames 40–49. This time assume a fixed, verified base frame. Measurements are already transformed into millimeters along X. At 2 m optical depth and 500 px focal length, a pixel corresponds to 4 mm in X. If every other input is exact, a half-pixel uncertainty gives the default ±2 mm bound. A real device would also need to account for errors in depth, pose, timing and calibration.</p>
+<p>The generator uses 100 + 6k mm at frame k. Keep that formula out of the estimator. The estimator only knows that the part can move up to s mm in either direction per frame. There is no constant-speed or acceleration assumption. At s = 8 the speed limit is 80 mm/s. Between adjacent samples, straight segments at bounded speed are admissible. A trusted fixture constrains X at frame 36 to [300, 330] mm.</p>
+<table><caption>Only these additional observations can arrive</caption><thead><tr><th scope="col">Frame</th><th scope="col">Reported X (mm)</th><th scope="col">Default interval (mm)</th></tr></thead>
+<tbody><tr><th scope="row">39</th><td>334</td><td>[332, 336]</td></tr><tr><th scope="row">50</th><td>400 + shift</td><td>[398, 402]</td></tr>
+<tr><th scope="row">51</th><td>406</td><td>[404, 408]</td></tr><tr><th scope="row">54</th><td>424</td><td>[422, 426]</td></tr></tbody></table>
+<p>The <strong>query</strong> q names the position of interest. The <strong>cutoff</strong> c is the last frame whose observations are available, including c itself. If q = c, estimate the current position. If q &gt; c, predict a later position. If q &lt; c, reconstruct an earlier position. All comparisons below use the same motion bound.</p>
+<h3>Predict before revealing the next sample</h3>
+<p>At 39, the trusted interval has grown by 3 × 8 = 24 mm on each side, to [276, 354]. Intersect it with [332, 336]. Six frames later, a further 48 mm on each side gives [284, 384]. With no new measurements, this is the exact set at frame 45.</p>
+<p>Now accept the observation at frame 50. Looking back five steps, the new constraint at frame 45 is [398 − 40, 402 + 40] = [358, 442]. Its intersection with [284, 384] is [358, 384]. At the original deadline the new constraint was unavailable. Try changing the frame 50 shift with the cutoff still at 45.</p>
+<figure class="bench" id="rg-panel" hidden>
+<figcaption>Change the query independently of the last released frame. Start with the gap, then let the first new report arrive. Use Split answer to see what changes when one report can be unreliable.</figcaption>
+<div class="bench-head"><strong>Which positions are still possible?</strong><button type="button">In the gap</button></div>
+<div class="presets"><button type="button">Look back</button><button type="button">Contradiction</button><button type="button">Split answer</button><button type="button">One more reading</button><button type="button">Predict ahead</button></div>
+<div class="params">
+<label for="rg-query">Query frame<span id="rg-query-v" class="reading" aria-hidden="true"></span><input id="rg-query" type="range" min="36" max="54" step="1" value="45"></label>
+<label for="rg-cutoff">Available through<span id="rg-cutoff-v" class="reading" aria-hidden="true"></span><input id="rg-cutoff" type="range" min="36" max="54" step="1" value="45"></label>
+<label for="rg-step">Motion bound<span id="rg-step-v" class="reading" aria-hidden="true"></span><input id="rg-step" type="range" min="0" max="12" step="1" value="8"></label>
+<label for="rg-radius">Error radius<span id="rg-radius-v" class="reading" aria-hidden="true"></span><input id="rg-radius" type="range" min="0" max="6" step="1" value="2"></label>
+<label for="rg-jump">Frame 50 shift<span id="rg-jump-v" class="reading" aria-hidden="true"></span><input id="rg-jump" type="range" min="-48" max="48" step="1" value="0"></label>
+<label for="rg-probe">Probe X<span id="rg-probe-v" class="reading" aria-hidden="true"></span><input id="rg-probe" type="range" min="80" max="560" step="1" value="370"></label>
+</div>
+<label class="rg-check" for="rg-repair"><input type="checkbox" id="rg-repair">Allow one unreliable reading after frame 36</label>
+<div class="rg-plots"><div><svg id="rg-timeline" viewBox="0 0 384 342" aria-label="Reachable positions" role="img"></svg>
+<p>Vertical bars show feasible positions given the current cutoff. Green caps mark received intervals. Q marks the query. The dashed line marks the cutoff.</p></div>
+<div><svg id="rg-choices" viewBox="0 0 384 342" aria-label="Feasible positions by omitted reading" role="img"></svg>
+<p>Each row omits one entire reading or none. The bottom row combines the possible positions. The dashed orange line tests your probe. Read the exact endpoints below.</p></div></div>
+<div class="stats"><div>Permitted X (mm)<strong id="rg-range"></strong></div><div>Probe verdict<strong id="rg-tag"></strong></div><div>Worst error<strong id="rg-risk"></strong></div></div>
+<p role="status" id="rg-result"></p>
+<details id="rg-details"><summary>Read every interval and omission</summary><div role="region" aria-label="Intervals and omissions" tabindex="0" class="rg-data">
+<table><caption>Permitted query positions by omission</caption><thead><tr><th scope="col">Frame omitted</th><th scope="col">X (mm)</th></tr></thead><tbody id="rg-options"></tbody></table>
+<table><caption>All frames given the same released information</caption><thead><tr><th scope="col">Frame</th><th scope="col">Input (mm)</th><th scope="col">Permitted X (mm)</th></tr></thead><tbody id="rg-segments"></tbody></table>
+</div></details></figure>
+<pre id="rg-command">python3 audit.py --dropout --query 45 --cutoff 45</pre>
+<h3>How to obtain the exact interval</h3>
+<p>Write the observation at frame i as [aᵢ, bᵢ]. Consider one fixed choice of readings to retain, always including the trusted start. The motion bound implies that every pair of retained intervals must be compatible. Test all ordered pairs, including the reverse direction.</p>
+<pre>aᵢ ≤ bⱼ + s |i − j|    for every i, j
+
+L(q) = maxᵢ (aᵢ − s |q − i|)
+U(q) = minᵢ (bᵢ + s |q − i|)</pre>
+<p>When a pair conflicts, report an empty set. Otherwise every feasible position at q must lie in [L(q), U(q)]. To see that every point in the interval is attainable, pick any such x. Add the observation [x, x] at q. By construction it remains compatible with every original reading.</p>
+<details><summary>Show me an actual path through that point</summary>
+<p>For every integer frame k take Xₖ = maxᵢ (aᵢ − s |k − i|), including the added point. At an observed frame j the term for j gives at least aⱼ. Every term is at most bⱼ by pair compatibility. In particular X at q equals x. Each term moves by at most s per step. Their maximum also moves by at most s, since every new term is bounded by the old maximum plus s, and the reverse inequality follows by exchanging frames. Linear interpolation joins successive positions. This proves sufficiency for this one-dimensional motion model.</p></details>
+<details><summary>Why check pairs when the query interval looks plausible?</summary>
+<p>Two exact positions 0 and 20 mm at frames 0 and 1 cannot coexist at s = 8. Yet their individual projections to frame 3 overlap in [4, 24]. Projecting every reading to a distant query can hide a contradiction close to capture time. An impossible input needs its own status.</p></details>
+<h3>When one reading may be wrong</h3>
+<p>Select <strong>Contradiction</strong>. Frame 50 now reports 438 ± 2 mm. The observation at 39 can reach at most 336 + 11 × 8 = 424 mm. Requiring both leaves no trajectory. Suppose the data contract instead allows at most one arbitrary report after the trusted start. A valid trajectory has one globally consistent choice of what to omit.</p>
+<table><caption>Query 50 · cutoff 50 · frame 50 shift +38 mm</caption><thead><tr><th scope="col">Omitted</th><th scope="col">Explanation</th><th scope="col">Position (mm)</th></tr></thead>
+<tbody><tr><th scope="row">None</th><td>Conflicting pair</td><td>Empty</td></tr><tr><th scope="row">39</th><td>Only the trusted start and 50</td><td>[436, 440]</td></tr><tr><th scope="row">50</th><td>Eleven steps from 39</td><td>[244, 424]</td></tr></tbody></table>
+<p>The union has a gap. At 430 mm neither explanation works. Any program that retains only the smallest and largest endpoint returns the wrong membership answer. Treat intervals as continuous even though their endpoints are integers. The union of [2, 2] and [3, 3] excludes 2.5.</p>
+<details><summary>Can one more observation identify which report to ignore?</summary>
+<p>Release frame 51, with [404, 408] mm. The shifted frame 50 cannot reach it in one step. The conflicts (39, 50) and (50, 51) can only both be resolved by omitting 50. At frame 50 the permitted set is now [244, 424] intersected with [396, 416], giving [396, 416]. This conclusion assumes a valid step bound, a trustworthy initial interval and at most one bad report. It cannot establish why a report disagreed.</p></details>
+<h3>Report a decision and the information it used</h3>
+<p>For a nonempty set with extreme endpoints l and h, the worst absolute error of estimate z is max(|z − l|, |z − h|). The endpoints are feasible, so the lower bound (h − l)/2 is attained by the midpoint. This unrestricted minimax estimate may fall into a hole. If the reported estimate must itself be feasible, choose a nearest feasible point to that midpoint. Empty sets have no such decision.</p>
+<p>With clean data and no omissions, the largest online minimax error over frames 40–49 is 82 mm, reached at 49. Recomputing all ten queries with cutoff 54 lowers that maximum to 13 mm. These are deterministic worst-case radii under stated assumptions. A material position inferred during the gap remains unobserved. Keep it out of the required visible-frame accuracy table.</p>
+<h3>Implement and challenge the estimator</h3>
+<p><a download href="dropout.pdf">Download the two-page hidden position worksheet (PDF)</a>. Predict an unseen frame at three different cutoffs. Then draw each explanation on the same axis.</p>
+<details><summary>Worksheet in text</summary>
+<ol><li>Use the segment up to 51. Convert a half pixel to mm at 2000 mm depth with focal length 500 px. Convert 8 mm per frame to mm/s at 10 Hz. Compute the position interval at 39 from the trusted start at 36 and the reading at 39.</li>
+<li>For (query, cutoff) pairs (46, 39), (46, 46), (46, 50), (49, 49), (49, 50), supply the permitted interval, its midpoint, worst error and inference mode. Which result could the robot use at 46? Construct a path attaining the lower endpoint at (46, 50).</li>
+<li>Shift only the frame 50 reading by 38 mm. At (50, 50), compute the feasible set for each omission, the union and the verdict for X = 430 mm. Give the minimax estimate and error.</li>
+<li>Release frame 51. Name the conflicts, the single omission that can resolve them and the revised interval at 50.</li>
+<li>In a separate static case the trusted interval is [0, 10] mm. Later exact readings are 2 and 3 mm. If one may be wrong, compare the unrestricted minimax estimate with an estimate required to be feasible.</li></ol>
+</details>
+<p>Use <a download href="labs/audit.py">audit.py</a> or <a download href="labs/audit.ipynb">the notebook, section 9</a>. The standard library suffices for the script. Run the first four commands before editing. Save to a fresh filename. A CSV row describes one interval at a query with fixed cutoff. A piece index of 0 and blank bounds mean that no consistent path exists.</p>
+<pre>python3 audit.py --dropout
+python3 audit.py --dropout --cutoff 50
+python3 audit.py --dropout --query 50 --cutoff 50 --jump-mm 38 --repair --probe-mm 430
+python3 audit.py --dropout --query 50 --cutoff 51 --jump-mm 38 --repair --export positions.csv
+python3 audit.py --grade-dropout
+python3 audit.py --student-dropout --query 45 --cutoff 50</pre>
+<p>Implement <code>dropout_set(rows, query, step, repair)</code>. Use <code>check_series</code> for a one-pass input. The first row is trusted. Return a sorted tuple of disjoint closed intervals in mm, or an empty tuple for inconsistency. Aim for linear time even with one allowed omission. The supplied cubic control is only for small comparisons.</p>
+<details><summary>Hint · how to avoid trying every deletion</summary>
+<p>For i &lt; j a conflict occurs when aⱼ − sj exceeds a previous bᵢ − si or bⱼ + sj falls below a previous aᵢ + si. Save the source indices of the running extremes. To fix a conflict, one of its two source rows must disappear. If no conflict exists, only removing a row that determines a query endpoint could expand the interval. Keep one source index per endpoint, even for ties. Use <code>union_closed</code> on the few remaining candidates.</p></details>
+<p class="aside"><strong>Handoff.</strong> Give an online estimate and a later revision, a case with two separated regions, and a probe whose membership would be wrong after filling the gap. Include units, cutoff, fault budget and one physical way the assumptions could fail. State which estimate could have informed the original decision.</p>
+<p><strong>Reading.</strong> Steven M. LaValle, <a href="https://lavalle.pl/planning/node551.html">Planning Algorithms, §11.2.2, Nondeterministic Information Spaces</a>. Relate the union of reachable states in equation 11.30 and the observation intersection that follows to the first two interval calculations above. The sparse schedule, deletion rule, proof and synthetic workbench example are developed here for the course.</p>
+<div class="toc"><a href="05.html">Back to lesson 05</a><a href="viewer.html">Inspect capstone runs</a><a href="index.html">Course home</a></div>
+</article></main><script src="witness.js"></script><script src="dropout.js"></script><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer></body></html>

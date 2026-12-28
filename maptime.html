@@ -1,0 +1,108 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A map by the deadline | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css"><link rel="stylesheet" href="case-labs.css"><link rel="stylesheet" href="maptime.css">
+<script defer src="maptime.js"></script>
+<body><a class="skip" href="#main">Skip to content</a><header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="04.html">Lesson 04</a><a href="paired.html#case-4">Worksheet</a><a href="#lab">Code</a></nav></header>
+<main id="main"><article>
+<p class="num">Long sequences · Experiment 04</p>
+<h1>A map by the deadline</h1>
+<p>Two maps place a robot at exactly the same dock. They disagree about the width of a far aisle. A planner needs a map in 190 ms. Can you promise that every corner will be within 150 mm of its true position?</p>
+<div class="toc"><a href="#model">Map family</a><a href="#clock">Schedule</a><a href="#experiment">Experiment</a><a href="#derive">Derivation</a><a href="#lab">Code lab</a></div>
+<p class="aside">After <a href="loops.html#turns">turn closure</a> and <a href="memory.html#timing">chunk timing</a>. Bring interval arithmetic, basic trigonometry and an understanding of camera availability. You will build a set of feasible maps, minimize worst-case corner displacement and check which conclusions survive a deadline or a duplicated packet.</p>
+<h2 id="model">One angle describes the whole floor</h2>
+<p>Fix the dock at (0, 0) and the first step along +x. Four successive legs of 1500 mm follow headings 0°, 90° + q, 180° and 270° + q. The two slanted legs cancel, as do the two horizontal legs. Although the route closes exactly for any q, each far corner moves with the vector v(q) = 1500 (−sin q, cos q) mm. Work with a tighter prior than the previous exercise, −12° ≤ q ≤ 12°.</p>
+<p>We get a series of closed intervals for this one fixed angle. Each source may have arbitrary error inside its bounds. <strong>At most one distinct source may violate its bounds.</strong> No probability model is given. Treat a source as faulty for this entire log if it violates the bound. A second transmission of the same reading has the same source ID and the same fault. Do not assume that repeated messages imply independent information.</p>
+<table><caption>Synthetic source model · degrees</caption><thead><tr><th scope="col">Source</th><th scope="col">Interval</th><th scope="col">Measurement</th></tr></thead><tbody>
+<tr><th scope="row">T · Turns</th><td>[6, 10]</td><td>Four turn readings, fit 8° ± 2°</td></tr>
+<tr><th scope="row">S · Survey</th><td>[−2, 2]</td><td>Independent floor survey</td></tr>
+<tr><th scope="row">C · Camera</th><td>[c − 2, c + 2]</td><td>Video estimate, default c = 1°</td></tr>
+<tr><th scope="row">A · Audit</th><td>[7, 9]</td><td>Separate instrument, unless replaced by a copy of T</td></tr></tbody></table>
+<p>The alternating sum of turn readings (101 − 85 + 101 − 85) / 4 gives 8°. Count it as a single source. A map already fitted using both T and S would share information with T. For this study the survey task emits its raw constraint, before fusion.</p>
+<h2 id="clock">When can a constraint count?</h2>
+<p>Start the clock on arrival at the dock. The processor spends 50 ms reading the log and 60 ms estimating turns. A preview image can run from 50 ms onward and takes 120 ms. Survey data arrive at 145 ms and need 45 ms of processing. Neither job can be interrupted. Once the turn result is ready at 110 ms, we choose.</p>
+<ul><li><b>Survey first.</b> Idle until 145 ms. Finish the survey at 190 ms and the preview at 310 ms.</li>
+<li><b>Preview first.</b> Finish the image at 230 ms, then the survey at 275 ms. Starting useful work sooner delays the map constraint by 85 ms.</li></ul>
+<p>On a separate processor, n video frames arrive at 0, 60, …, 60(n − 1) ms. The camera result takes 60 ms after the last frame and becomes usable at 60n ms. We hold its estimate fixed to isolate the timing effect. The final packet arrives ready at 330 ms. Include results at the exact deadline. A frame timestamp alone cannot establish availability.</p>
+<h2 id="experiment">Inspect a prefix of the log</h2>
+<p>Predict which map angles survive at 189, 190 and 240 ms. Then move the deadline. Try a limit of 160 mm in <em>Two islands</em>. Can the best report meet the limit if it must also be a possible true map?</p>
+<noscript><p>The timeline and the six examples below can be reproduced with the Python file. The derivation includes the numerical results.</p></noscript>
+<div id="live" hidden><div class="panel">
+<div id="presets" role="group" aria-label="Experiments">
+<button type="button" data-set="0">Still waiting</button>
+<button type="button" data-set="1">Two islands</button>
+<button type="button" data-set="2">Camera ready</button>
+<button type="button" data-set="3">Two points</button>
+<button type="button" data-set="4">Conflict</button>
+<button type="button" data-set="5">Copied packet</button>
+</div>
+<div class="params">
+<label>Deadline<span class="reading" aria-hidden="true" id="deadline-val"></span><input type="range" id="deadline" min="0" max="400" value="190" step="1"></label>
+<label>Frames<span class="reading" aria-hidden="true" id="frames-val"></span><input type="range" id="frames" min="2" max="6" value="4" step="1"></label>
+<label>Camera center<span class="reading" aria-hidden="true" id="camera-val"></span><input type="range" id="camera" min="-10" max="10" value="1" step="1"></label>
+<label>Error limit<span class="reading" aria-hidden="true" id="limit-val"></span><input type="range" id="limit" min="0" max="650" value="150" step="1"></label>
+<label>Trial report<span class="reading" aria-hidden="true" id="trial-val"></span><input type="range" id="trial" min="-12" max="12" value="5" step="0.5"></label>
+<label>Processor order<select id="schedule"><option value="survey">Survey first</option><option value="preview">Preview first</option></select></label>
+</div>
+<label class="repeat"><input type="checkbox" id="copy"> Replace audit with a copy of T</label>
+<div class="summary" role="status" aria-atomic="true">
+<p id="possible"></p>
+<div class="metrics"><span>Best unrestricted<b id="best"></b></span><span>Best feasible<b id="restricted"></b></span><span>Trial error<b id="error"></b></span></div>
+<p id="outcome"></p><p id="replay"></p></div>
+<div class="pair">
+<figure><svg id="ruler" role="img" viewBox="0 0 346 252" aria-label="Source intervals"></svg>
+<figcaption>Each upper row shows a completed interval or the time it becomes available. The bottom row shows all possible truths. A single dot is one exact angle.</figcaption></figure>
+<figure><svg id="cost" role="img" viewBox="0 0 346 252" aria-label="Worst-case displacement"></svg>
+<figcaption>The solid curve gives the worst corner error for each report. Thick segments mark reports inside the feasible set. Compare the white trial marker with the dashed limit.</figcaption></figure>
+</div>
+<p id="bounds"></p><p id="acceptable"></p>
+</div>
+<h3 id="log">What could you have said earlier?</h3>
+<table><caption>Only completed packets enter this log. Each row shows what was known at the event time and the best unrestricted error.</caption>
+<thead><tr><th scope="col">Time</th><th scope="col">Input</th><th scope="col">Possible q</th><th scope="col">Best error</th></tr></thead><tbody id="history"></tbody></table>
+<p id="next"></p>
+<details id="explain"><summary>Audit the fault hypotheses</summary>
+<p>Remove one source at a time. Intersect every remaining interval with the prior. Keep every nonempty result, even if the intersection is a single point. An omitted source may still be correct.</p>
+<table><caption>Candidate truths by omitted source</caption><thead><tr><th scope="col">Ignore</th><th scope="col">Keep</th><th scope="col">Intersection</th></tr></thead><tbody id="witnesses"></tbody></table>
+</details>
+<p>Run the same settings in the directory containing the <a href="#lab">Python lab</a>.</p>
+<pre id="command"></pre>
+</div>
+<h2 id="derive">From faults to an error bound</h2>
+<h3>1 · Take a union of intersections</h3>
+<p>Call the prior P and let N be the number of distinct sources ready by the deadline. An angle is possible if it lies in P and at least N − 1 of the N intervals contain it. With no readings or one fallible reading, every angle in P survives. For N ≥ 1 the following construction gives exactly the same set F.</p>
+<pre>F = union over i of
+    (P ∩ all intervals except i)</pre>
+<p>Every admissible truth can name its faulty source, or any source if none failed. Conversely, every point in one intersection explains all readings other than the omitted one. With T and S alone, F = [−2, 2] ∪ [6, 10]. Filling the gap would create angles that fail <em>both</em> tests. If C arrives with c = 4°, its interval [2, 6] touches the other two. Exactly 2° and 6° survive. An implementation using a strict inequality loses both.</p>
+<h3>2 · Move the corners</h3>
+<p>For a report r in P and true angle q, the first leg and final dock have zero position error. At either far corner the displacement is the distance between two points on a circle of radius 1500 mm. In the next formula r and q are in degrees.</p>
+<pre>‖v(r) − v(q)‖² = 2(1500)² (1 − cos((r − q)π/180))
+E(r,q) = 3000 |sin((r − q)π/360)| mm</pre>
+<p>All angular differences here are at most 24°, so displacement increases with absolute angle difference. For nonempty F, write a = min F, b = max F. Only these two extremes can maximize the displacement. Set m = (a + b) / 2. The farther extreme is (b − a) / 2 + |r − m| degrees away. Minimizing that quantity gives the unrestricted report m. If reports must lie in F, pick the point or points of F closest to m. When F is empty, neither rule supplies a guarantee.</p>
+<h3>3 · Invert the error limit</h3>
+<p>Suppose a downstream program already chose r. For a maximum error L in mm, the allowed angular difference is D = (360 / π) arcsin(L / 3000) degrees in this experiment. To handle the leftmost truth a, we need r ≤ a + D. The rightmost truth b requires r ≥ b − D. Together the tests give all reports meeting the limit.</p>
+<pre>R = P ∩ [b − D, a + D]
+Feasible reports within budget = R ∩ F</pre>
+<p>When the lower endpoint exceeds the upper one, the first set is empty. For L = 160 mm, D is approximately 6.11°. With F = [−2, 2] ∪ [6, 10], the allowed interval is near [3.89, 4.11]. It fits entirely inside the gap. Switch the trial between 4° and 4.5° to see a pass become a failure.</p>
+<h3>4 · Work through a deadline</h3>
+<p>At 180 ms only T is ready under the defaults. Even the best report has 313.585 mm worst error. At 190 ms with survey first, a = −2°, b = 10°. The compromise m = 4° is impossible as a truth, but has just 157.008 mm worst error. Either feasible choice 2° or 6° costs 209.269 mm. A trial report of 5° has a largest difference of 7° and costs 183.146 mm. Compare unrounded errors with the inclusive limit.</p>
+<p>At 240 ms, C = [−1, 3] agrees only with S. The remaining set [−1, 2] yields m = 0.5° and 39.269 mm. A fourth reading A at 330 ms splits the sources into two incompatible pairs. No angle satisfies three readings. The earlier conclusions were conditional on the fault model. Preserve the historical output, flag the contradiction and review the assumptions before relying on the map.</p>
+<details><summary>What goes wrong if we count the copy?</summary>
+<p>Use six frames and replace A by a replay of T. At 330 ms, T and S remain distinct. Counting T twice would force the truth into [6, 10]. At 360 ms C supports S and the real answer is [−1, 2]. The naive calculation claims a conflict because it demands three of four votes. Duplicating the faulty source has consumed two apparent faults.</p></details>
+<h2 id="lab">Code lab · reconstruct the allowed angles</h2>
+<p class="kit-link">For a shorter assignment, <a href="labs/comparisons.zip" download>download the offline comparisons (ZIP)</a>. Extract the folder, open START.html and choose case 04.</p>
+<p>Download <a href="labs/maptime.py" download>maptime.py</a>. Use Python 3.9 or later, standard library only. The supplied reference counts votes at every interval endpoint and in each open gap, where membership cannot change. The starter function uses the alternative construction from part 1.</p>
+<pre>python3 maptime.py --compare
+python3 maptime.py --test
+python3 maptime.py --timeline --frames 6 --copy
+python3 maptime.py --deadline 190 --schedule preview</pre>
+<ol><li>Explain why the last command leaves the full prior. Find the first deadline at which the unrestricted error is ≤ 150 mm for each order, with four frames and c = 1°. Report if a later event contradicts your model.</li>
+<li>Implement <code>feasible(rows, deadline)</code> using one pass over an unordered iterator. Filter by completion time before validating copies. Raise <code>ValueError</code> for inconsistent copies already present. Intersect after each possible omission, clip to the prior and merge overlapping or touching intervals in ascending order. Keep isolated points. Return a list of tuples. Do not call <code>votes</code>.</li>
+<li>Run the student checks. Add tests that permute arrivals, change a future interval and compare two consecutive deadlines. Under a fixed fault budget, can the feasible set ever expand? Prove your answer and identify the step where contradictory copies would violate the input contract.</li></ol>
+<pre>python3 maptime.py --student</pre>
+<p>The starter reports an unfinished function with exit status 2. Expect 12 passing checks after implementation and 1,680 release transitions in the supplied reference test.</p>
+<h2 id="review">Hand in a map decision</h2>
+<p>Include your implementation, three added tests and a table comparing both schedules at 190, 240, 275 and 330 ms. Show the feasible set, best report, peak displacement and whether the estimate meets the limit. Explain one reason that a downstream consumer could require a feasible report. State how you would detect a shared source in an actual reconstruction system.</p>
+<p>Read <a href="https://arxiv.org/html/2603.03269v1">LoGeR, §4.1, Figure 2 and Eq. 7</a>. Identify the scope of bidirectional attention, what can pass directly between adjacent chunks and when fast weights are updated. Which timestamps would you log to demonstrate that an estimate was available to an online planner? All processor times, measurements and fault assumptions here are synthetic. The calculation gives no latency or accuracy claim about the paper.</p>
+<div class="toc"><a href="paired.html#case-4">Loop worksheet</a><a href="04.html#more">Lesson 04 resources</a><a href="05.html#delivery">Packets at the workbench</a></div>
+</article></main></body></html>

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch a route from local maps | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#alignment .params label:last-child{grid-column:1/-1}
+#alignment table{table-layout:fixed}
+#alignment th,#alignment td{background:transparent;color:white;overflow-wrap:anywhere;font-size:15px;border-color:#486175}
+#alignment td{font-family:ui-monospace,monospace}
+#alignment details{background:#142e44;padding:12px}
+#alignment summary{color:#d9f1ff}
+#alignment .plots{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:14px}
+#alignment .plots svg{width:100%}
+#alignment th{color:#aed7f5}
+@media(max-width:730px){#alignment .plots{grid-template-columns:1fr}#alignment th,#alignment td{font-size:13px;padding:6px 3px}#alignment details{padding:9px}}
+@media print{#alignment details{display:none}}
+#corridor button[aria-pressed="true"]{background:#8de5d1;color:#0c2538}
+#corridor .params{margin-block:16px}
+#corridor .sections{display:grid;grid-template-columns:1fr 1fr;gap:18px;border-block:1px solid #496579;margin:18px 0;padding:14px 0}
+#corridor table{font-size:15px;table-layout:fixed}
+#corridor th,#corridor td{background:transparent;color:#ecf6ff;border-color:#567688;vertical-align:middle;text-align:right;padding:6px 4px;font-variant-numeric:tabular-nums}
+#corridor th:first-child{width:32%;text-align:left}
+#corridor th{color:#c3e2f6}
+#corridor caption{text-align:left;color:white;font-weight:bold}
+#corridor svg{width:100%;font:15px system-ui}
+#corridor details{background:#18354e;padding:14px;color:white}
+#corridor summary{color:#f1f6ff}
+#corridor .sections>*{min-width:0;padding:0}
+#corridor .rail-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#corridor .rail-pair>div{min-width:0}
+#corridor .rail-pair svg{max-width:432px}
+#corridor #rail-status{border-left:3px solid #8de5d1;padding-left:12px}
+@media(max-width:750px){#corridor .rail-pair{grid-template-columns:1fr}}
+#corridor h3{font-size:18px;color:#fff;margin:10px 0}
+#corridor pre{font-size:14px;white-space:pre-wrap;color:#102540;background:#dceff5}
+#scores button{padding:6px 9px}
+@media(max-width:750px){
+ #corridor .sections{grid-template-columns:1fr}
+ #corridor :is(th,td){padding:5px 1px;font-size:13px}
+ #corridor .params{grid-template-columns:1fr;row-gap:6px}
+ #scores button{font-size:13px;padding:4px 3px;width:96%}
+ #corridor details{padding:10px}
+ #corridor .status{font-size:15px}
+}
+@media print{
+ #corridor{display:none}
+ #corridor-command{white-space:pre-wrap}
+}
+</style><noscript><style>.bench>*:not(noscript){display:none!important}.bench noscript{display:block}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="04.html">← Lesson 04</a>
+<p class="num">Extension · Long sequences</p>
+<h1>Stitch a route from local maps</h1>
+<p>A mobile robot circles a workbench. Every short clip produces a map in its own coordinates. The robot must rotate, scale and translate each new map into one shared frame. How can two neighboring maps agree while the robot ends up far from its starting point?</p>
+<p>Use this lab after the scalar drift model. You will fit a planar similarity transform, inspect the geometry of overlapping landmarks and test the cost of trusting a biased reference.</p>
+<div class="toc"><a href="#alignment">Explore</a><a href="#derive">Fit a transform</a><a href="#design">Evaluate</a><a href="#code">Run the lab</a><a href="#protocol">Compare scores</a><a href="#relative">Measure motion</a></div>
+<p class="aside"><strong>Predict first.</strong> Set the survey weight to zero and record the endpoint error. Then increase the weight. Must the adjacent point residual decrease too?</p>
+<figure class="bench" id="alignment">
+<div class="bench-head"><strong>Local fit and global error</strong><button type="button">Reset</button></div>
+<noscript>Use the baseline numbers and standalone Python experiment below if JavaScript is unavailable.</noscript>
+<div class="presets"><button type="button">Exact observations</button><button type="button">Clustered points</button><button type="button">Biased survey</button><button type="button">Longer sequence</button></div>
+<div class="plots">
+<svg id="trajectory" role="img" aria-label="Top-down route showing the actual path and two estimated paths. The blue heading tick points along the estimated local x axis." viewBox="0 0 430 300"></svg>
+<svg id="trace" role="img" aria-label="Absolute center error by chunk for adjacent-only and selected fits. Numerical data follows." viewBox="0 0 430 195"></svg>
+</div>
+<figcaption>Gray dots trace the true route. Dashed orange connects adjacent maps only. Solid blue uses the selected survey settings. Green squares indicate survey updates. The error chart uses chunk index horizontally.</figcaption>
+<p class="status" id="fit-status" aria-live="polite"></p>
+<div class="params">
+<label for="count">Chunk transitions <span class="reading" aria-hidden="true"></span><input id="count" type="range" min="8" max="48" step="4" value="24"></label>
+<label for="span">Landmark span <span class="reading" aria-hidden="true"></span><input id="span" type="range" min="0.2" max="1.2" step="0.1" value="0.8"></label>
+<label for="noise">Noise amplitude <span class="reading" aria-hidden="true"></span><input id="noise" type="range" min="0" max="10" step="1" value="5"></label>
+<label for="period">Survey interval <span class="reading" aria-hidden="true"></span><input id="period" type="range" min="0" max="12" step="1" value="6"></label>
+<label for="weight">Survey weight <span class="reading" aria-hidden="true"></span><input id="weight" type="range" min="0" max="10" step="0.5" value="4"></label>
+<label for="offset">Survey offset <span class="reading" aria-hidden="true"></span><input id="offset" type="range" min="-100" max="100" step="5" value="0"></label>
+<label for="chunk">Selected chunk <span class="reading" aria-hidden="true"></span><input id="chunk" type="range" min="0" max="24" step="1" value="24"></label>
+</div>
+<table><caption>All distances in millimeters</caption>
+<thead><tr><th>Fit</th><th>Trajectory RMS</th><th>Endpoint error</th><th>Adjacent RMS</th></tr></thead>
+<tbody id="fit-table"></tbody></table>
+<details><summary>Per-chunk errors in millimeters</summary><table>
+<thead><tr><th>Chunk</th><th>Adjacent route</th><th>Selected route</th><th>Selected local RMS</th></tr></thead>
+<tbody id="fit-rows"></tbody></table></details>
+</figure>
+<h2 id="derive">1 · What can be aligned?</h2>
+<p>Each clip has an origin, an unknown orientation and an unknown length scale. A translation alone cannot repair a change in scale. A two-dimensional similarity has four real degrees of freedom, consisting of one rotation angle, one positive scale and two translation coordinates. We work in a plane so the fit can be implemented without a linear algebra library.</p>
+<p>Let a point p = x + iy be a complex number. Multiply p by a = α + iβ. Its real and imaginary parts transform exactly as a rotation followed by uniform scaling. The scale is |a| and the angle is atan2(β, α).</p>
+<pre>q ≈ a p + b
+
+[ qₓ ]   [ α  −β ] [ x ]   [ bₓ ]
+[ qᵧ ] = [ β   α ] [ y ] + [ bᵧ ]</pre>
+<p>For a nonzero a the determinant is α² + β², so this transform preserves handedness. A mirror reflection cannot be fit exactly for a general non-collinear set. Two distinct source landmarks with distinct targets determine an exact planar similarity. Extra points provide redundancy for noisy matches.</p>
+<h3>Derivation with weighted landmarks</h3>
+<p>Given local landmarks pᵢ, target positions qᵢ and nonnegative weights wᵢ, minimize Σ wᵢ |a pᵢ + b − qᵢ|². First hold a fixed. The optimal translation matches the weighted centroids. Substituting it leaves an objective in centered coordinates.</p>
+<pre>p̄ = Σ wᵢ pᵢ / Σ wᵢ       q̄ = Σ wᵢ qᵢ / Σ wᵢ
+Pᵢ = pᵢ − p̄               Qᵢ = qᵢ − q̄
+D = Σ wᵢ |Pᵢ|²
+a = Σ wᵢ conjugate(Pᵢ) Qᵢ / D
+b = q̄ − a p̄</pre>
+<p>To see the numerator, expand one squared error into its two real components. Differentiate with respect to α and β. The cross terms cancel, leaving the same denominator for both unknowns. The numerator for α is the weighted sum of dot products. The numerator for β is the weighted sum of signed two-dimensional cross products.</p>
+<pre>αD = Σ wᵢ (Pₓᵢ Qₓᵢ + Pᵧᵢ Qᵧᵢ)
+βD = Σ wᵢ (Pₓᵢ Qᵧᵢ − Pᵧᵢ Qₓᵢ)</pre>
+<div class="aside"><strong>Worked example.</strong> Map (0,0) to (1,2) and (1,0) to (1,4). The displacement (1,0) becomes (0,2). Therefore a = 2i and b = 1 + 2i. Check a third point. The local point (0,1) becomes (−1,2). A sign error in the cross product would rotate the point in the opposite direction.</div>
+<h3>Why spread matters</h3>
+<p>Write D divided by total weight as the mean squared radius. It has units of m². If every landmark lies at the same source location, D is zero and infinitely many rotations and scales fit after translation. Near that limit even a small target perturbation can change the angle appreciably. Doubling every centered source coordinate quadruples D for fixed weights.</p>
+<h2 id="design">2 · Build a chain without leaking the trajectory</h2>
+<p>The simulator sets the origin of map k on an ellipse. For N transitions let φ = 2πk/N. The origin is (2 cos φ − 2, 1.4 sin φ) m. The map’s true local-to-world scale is 1 + 0.08 sin(3φ) and its angle is 0.35 sin φ radians. Chunk zero establishes the world frame. Chunk N returns to the starting pose.</p>
+<ol>
+<li>For each boundary generate four shared landmarks around the midpoint of two consecutive origins. The span slider multiplies the four offsets. It controls the footprint of the overlap.</li>
+<li>Use the true transforms only in the simulator to generate local observations. Perturb the previous map’s landmark coordinates with a deterministic noise pattern. The amplitude control is the multiplier of that pattern, not a standard deviation.</li>
+<li>Map the perturbed previous coordinates through the <em>estimated</em> previous transform. Use those positions as targets for the current map. The fitter receives only pairs and weights.</li>
+<li>At each survey interval add two independent landmark locations with the same selected x offset and per-point weight. An interval of zero disables these observations. A bias common to both markers survives averaging.</li>
+</ol>
+<p>The current fit becomes the next reference. This is how an early scale or heading error propagates even when the next boundary is internally consistent. No separate post-alignment is applied to the evaluated centers.</p>
+<h3>Three measurements, three questions</h3>
+<table><thead><tr><th>Score</th><th>Support</th><th>Question</th></tr></thead><tbody>
+<tr><td>Trajectory RMS</td><td>N + 1 centers, including the starting center</td><td>How accurate is the entire estimated path?</td></tr>
+<tr><td>Endpoint error</td><td>Final center</td><td>How far is the final estimate from the known return point?</td></tr>
+<tr><td>Adjacent RMS</td><td>Four local matches per transition</td><td>How closely does each fit match its previous estimates?</td></tr>
+</tbody></table>
+<p>Survey residuals are intentionally excluded from the adjacent score. A selected fit can disagree more with its neighbors while agreeing better with the room. Changing N keeps the physical loop fixed and changes the number of noisy boundaries. This is a sensitivity experiment, not a controlled increase in route length.</p>
+<h2 id="code">3 · Run the alignment lab</h2>
+<p>Prefer a notebook? <a download href="labs/alignment.ipynb">Download alignment.ipynb</a> and run the cells in order with a Python 3.9+ kernel. It includes the model, a plot with a data table and the implementation checks.</p>
+<p><a download href="labs/alignment.py">Download alignment.py</a> for Python 3.9+. Run the current configuration, then reproduce the reference trials.</p>
+<pre id="fit-command">python3 alignment.py --n 24 --span 0.8 --noise-mm 5 --period 6 --weight 4 --offset-mm 0</pre>
+<pre>python3 alignment.py --test
+python3 alignment.py --period 0 --export chain.csv
+python3 alignment.py --period 6 --export survey.csv
+python3 alignment.py --offset-mm 100 --export biased.csv</pre>
+<p>Use new export paths. With 24 transitions, the adjacent-only baseline has trajectory RMS 43.805 mm, endpoint error 51.435 mm and adjacent RMS 3.914 mm. Surveying every six transitions at weight four gives 11.914, 8.399 and 7.343 mm respectively. The biased survey raises trajectory RMS to 94.666 mm.</p>
+<ol>
+<li>Complete <code>weighted_spread</code> and run <code>python3 alignment.py --grade</code>. Check translation invariance and dependence on the square of the span.</li>
+<li>With surveys disabled, compare landmark spans 0.2, 0.4, 0.8 and 1.2 m. Plot the angle error and relative scale columns. Find a case in which adjacent RMS alone is misleading.</li>
+<li>Trace the effect of survey weight 0, 1, 4 and 10 with and without a 100 mm bias. Explain why adding more weight can worsen trajectory accuracy.</li>
+<li>Submit a figure showing the route and center errors, a table with all three metrics and a brief recommendation. State which signals could be available to a robot without an external tracking system.</li>
+</ol>
+<h2>4 · Connect the result to long-context reconstruction</h2>
+<p>Read <a href="https://arxiv.org/html/2603.03269v1">LoGeR, Figure 2 and Section 4.1</a>. The architecture uses bidirectional reasoning within chunks. Attention between adjacent chunks preserves local detail. Fast weights updated during inference carry compressed history. The paper also discusses optional state resets on very long sequences.</p>
+<p>Our experiment uses explicit correspondences and external survey points. A reset of learned state does not supply surveyed coordinates. Separating boundary and route metrics helps design an ablation, but the numbers above say nothing about LoGeR’s accuracy. Which experiment would you need to compare learned memory with a finite context window under the same reference frame?</p>
+<details><summary>Check · Can the route close and still be inaccurate?</summary><p>Yes. Opposite errors at different boundaries can cancel at the last center. An accurate endpoint places no general bound on the largest deviation during the route.</p></details>
+<h2 id="protocol">5 · Can a scoring rule change the winner?</h2>
+<p>A calibrated cart follows a straight 4.8 m rail. Its operator cares about absolute stopping positions. A reconstruction team has the same images and wants to compare route shape up to a change of coordinates and scale. They disagree about which run is better. Are they asking the same question?</p>
+<p>Use the similarity fit from section 1. Here the inputs are estimated and reference camera centers at matched times. The fitting happens <em>after</em> prediction. You will choose the allowable transformation, restrict the reference samples used for registration and measure relative translation across block boundaries.</p>
+<p class="aside"><strong>Predict first.</strong> Run A overstates every displacement by 2%. Run B moves each measured center 10 mm to alternating sides of the rail. Both have accurate reported headings. Which would you trust for stopping in a surveyed room? Which better recovers the shape of a line when the unit of length is unknown?</p>
+<h3>Define the experiment</h3>
+<p>There are 25 samples numbered 0 through 24. In this section all positions are written in millimeters. The first axis points forward, the second to the left. R(θ) rotates counterclockwise. Use reported length s as a fraction, so 102% means s = 1.02. A new block begins at indices 5, 10, 15 and 20.</p>
+<pre>pᵢ = (200i, 0)
+yᵢ = J floor(i/5) + r (−1)ⁱ
+qᵢ = (0, b) + R(θ) (200si, yᵢ)</pre>
+<p>The true center is pᵢ. The estimate qᵢ contains an accumulating jump J per block, an alternating error of amplitude r and a fixed world shift b. The measured heading is θ everywhere, even when a center jumps. The reference heading is zero. The corridor controls are independent of the circular route above.</p>
+<figure class="bench" id="corridor">
+<noscript>For Scale error the world RMS is 56 mm and the global similarity RMS is zero. For Block jumps the within-block one-step RMS is zero and the across-block RMS is 80 mm. The worked controls below reproduce the experiments with a static table and Python commands.</noscript>
+<div id="protocol-active" hidden>
+<div class="bench-head"><strong>One prediction, five scoring rules</strong></div>
+<div class="presets"><button>Scale error</button><button>Ripple</button><button>Short prefix</button><button>Block jumps</button><button>Rigid offset</button><button>Mixed errors</button></div>
+<div class="params">
+<label>Reported length <span class="reading" aria-hidden="true"></span><input id="stretch" type="range" min="90" max="110"></label>
+<label>Yaw change <span class="reading" aria-hidden="true"></span><input id="axis" type="range" min="-15" max="15"></label>
+<label>World y shift <span class="reading" aria-hidden="true"></span><input id="shift" type="range" min="-250" max="250" step="5"></label>
+<label>Jump per block <span class="reading" aria-hidden="true"></span><input id="step-jump" type="range" min="-100" max="100" step="5"></label>
+<label>Alternating error <span class="reading" aria-hidden="true"></span><input id="ripple" type="range" min="0" max="50"></label>
+<label>Prefix size p <span class="reading" aria-hidden="true"></span><input id="prefix-len" type="range" min="2" max="12"></label>
+</div>
+<table><caption>Select a scoring rule · mm</caption>
+<thead><tr><th>Rule</th><th>All RMS</th><th>Tail RMS</th><th>Last</th></tr></thead>
+<tbody id="scores"><tr><th scope="row"><button>World</button></th><td></td><td></td><td></td></tr>
+<tr><th scope="row"><button>Rigid</button></th><td></td><td></td><td></td></tr>
+<tr><th scope="row"><button>Global sim.</button></th><td></td><td></td><td></td></tr>
+<tr><th scope="row"><button>Prefix sim.</button></th><td></td><td></td><td></td></tr>
+<tr><th scope="row"><button>Block fits</button></th><td></td><td></td><td></td></tr></tbody></table>
+<p class="status" id="scoring-note" role="status"></p>
+<div class="params">
+<label>Pair lag h <span class="reading" aria-hidden="true"></span><input id="lag" type="range" min="1" max="24"></label>
+<label>Start sample i <span class="reading" aria-hidden="true"></span><input id="pair-i" type="range" min="0" max="23"></label>
+</div>
+<details id="rail-inspector"><summary>Inspect the rail and the error vector at the pair’s end</summary>
+<p class="status">Use the pair controls above. At the endpoint the world error is the raw estimate minus the reference. Apply the selected scoring transform and repeat the subtraction. Which direction contributes most?</p>
+<div class="rail-pair">
+<div><h3>Whole rail · equal axes</h3><svg viewBox="0 0 396 272" role="img" id="rail-view"></svg></div>
+<div><h3>Endpoint residual · equal axes</h3><svg viewBox="0 0 396 272" role="img" id="residual-view"></svg></div>
+</div>
+<p class="status">Gray · surveyed rail. Orange dashed path and square · original estimate. Blue path and dot · scored estimate. The second view places the reference endpoint at the origin. Both views have independent scale bars. Positive x points right and positive y points up.</p>
+<p id="rail-status" class="status" aria-live="polite"></p>
+</details>
+<div class="sections">
+<section><h3>Position after scoring</h3>
+<svg id="pose-curve" role="img" viewBox="0 0 408 228"></svg>
+<p class="status">Dashed line · world error. Solid line · selected score. Dots mark the pair. Shading on the right marks samples 12–24. Prefix mode shades calibration samples on the left.</p>
+<p class="status" id="pose-read" aria-live="polite"></p>
+<details><summary>All 25 position errors</summary><table><caption>Distances in mm</caption><thead><tr><th>Sample</th><th>World</th><th>Scored</th><th>Scale</th></tr></thead><tbody id="center-values"></tbody></table></details>
+</section>
+<section><h3>Motion before scoring</h3>
+<svg id="relative-plot" role="img" viewBox="0 0 408 228"></svg>
+<p class="status">Dots · within a block. Squares · across blocks. The outline identifies the inspected pair. This chart uses unregistered poses throughout.</p>
+<p class="status" id="pair-read" aria-live="polite"></p>
+<table><caption>Relative translation by group</caption><thead><tr><th>Group</th><th>Count</th><th>RMS mm</th></tr></thead><tbody id="pair-values"></tbody></table>
+<details><summary>All pair errors</summary><table><thead><tr><th>Pair</th><th>Group</th><th>Error mm</th></tr></thead><tbody id="all-pairs"></tbody></table></details>
+</section>
+</div>
+<p class="status">Reproduce all five scores and the three pair groups in Python. The selected row and start sample only affect the display.</p>
+<pre id="corridor-command"></pre>
+</div>
+<figcaption>Changing the scoring rule cannot repair earlier motion. The tail always covers 13 samples. A dash in the pair summary means the group contains no pairs.</figcaption>
+</figure>
+
+<h3>Choose the transformation before looking at the scores</h3>
+<p>For one fixed scoring transformation F, the position error at sample i is eᵢ = ‖F(qᵢ) − pᵢ‖. On a set S, report √(Σᵢ∈S eᵢ² / |S|). The last error uses only sample 24. A fit to the whole route gives a retrospective score, using labels that may not have existed at the time of a robot’s decision.</p>
+<ul>
+<li><strong>World.</strong> Use the identity. If predictions already claim the surveyed robot frame and metric scale, this tests that claim directly.</li>
+<li><strong>Rigid.</strong> Estimate one rotation and translation from all 25 pairs. Preserve metric scale. Use this when only the choice of origin and orientation is arbitrary.</li>
+<li><strong>Global similarity.</strong> Fit one positive scale as well. A reconstruction known only up to a global similarity can be evaluated this way. A metric calibration error may then disappear.</li>
+<li><strong>Prefix similarity.</strong> Estimate that transformation from the first p pairs only. Freeze it before scoring samples 12–24. Every allowed p leaves those same 13 samples untouched. The all-sample RMS still includes the calibration set.</li>
+<li><strong>Block fits.</strong> Use all five references in each block to fit a separate transformation. This diagnoses local shape. It gives no single coordinate system for the whole run.</li>
+</ul>
+<details><summary>Derive the least-squares rigid fit from the similarity fit</summary>
+<p>For complex centers subtract the two calibration means. Write Qᵢ = qᵢ − q̄ and Pᵢ = pᵢ − p̄. Define C = Σ conj(Qᵢ)Pᵢ. With rotation u and |u| = 1, the centered sum of squares is Σ(|Qᵢ|² + |Pᵢ|²) − 2 Re(conj(u)C). Minimizing it means choosing u = C/|C| when C is nonzero. This is the phase of the unconstrained complex coefficient. The required translation is p̄ − u q̄. Recompute it after removing scale. If C = 0 every rotation has the same centered cost. Nonzero spread alone does not identify a unique rotation.</p>
+</details>
+<h3>Work through the ranking reversal</h3>
+<p>Under <strong>Scale error</strong>, world error grows by 4 mm per step. Since Σᵢ₌₀²⁴ i² = 4,900, the world RMS is 4√(4,900/25) = 56 mm. The last error is 96 mm. A rigid fit subtracts the mean error of 48 mm. Its RMS is 4√52 ≈ 28.844 mm. A similarity fit multiplies estimated positions by 1/1.02, removing all error.</p>
+<p>Under <strong>Ripple</strong>, world error is exactly 10 mm at every sample. A rigid fit removes the 0.4 mm mean lateral offset. One global multiplier can shrink this zigzag slightly but cannot make all points collinear. Compare the first two rows below. Lower is better in each column.</p>
+<table><caption>Reference runs · RMS over 25 positions, mm</caption><thead><tr><th>Run</th><th>World</th><th>Rigid</th><th>Global similarity</th></tr></thead>
+<tbody><tr><th>A · Scale</th><td>56</td><td>28.844</td><td>0</td></tr>
+<tr><th>B · Ripple</th><td>10</td><td>9.992</td><td>9.992</td></tr>
+<tr><th>80 mm jumps</th><td>195.959</td><td>22.593</td><td>22.120</td></tr></tbody></table>
+<details><summary>Why does a two-pose prefix fit amplify a 10 mm ripple?</summary>
+<p>Under <strong>Short prefix</strong>, the first observed step is (200, −20). To make this step point along the rail, the scoring map rotates it by arctan(20/200) ≈ 5.71° and shrinks it by 200/√40,400. The fit exactly interpolates both positions. Extending that rotation to the end of the rail gives 477.618 mm final error. Tail RMS is 357.021 mm. Increasing p to 5 reduces the tail RMS to 10.779 mm here. The advantage depends on the perturbation and geometry. Increasing the calibration window need not help after a genuine frame change.</p>
+</details>
+<h3>Measure motion without using the scoring fit</h3>
+<p>Let j = i + h. Compute each displacement in the body frame at the <em>start of its own pair</em>. Compare in the common forward and left convention. Uᵢ maps estimated body coordinates to the estimated world and Vᵢ maps true body coordinates to the true world.</p>
+<pre>d̂ᵢⱼ = Uᵢᵀ (qⱼ − qᵢ)
+dᵢⱼ = Vᵢᵀ (pⱼ − pᵢ)
+Eᵢⱼ = ‖d̂ᵢⱼ − dᵢⱼ‖</pre>
+<p>A constant rotation applied to positions <em>and</em> headings cancels because RᵀR = I. Translation cancels by subtraction. A scale factor remains. In the corridor the signed components are 200h(s − 1) and yⱼ − yᵢ. The simulator compares all 25 − h overlapping pairs. The pairs share measurements, so treating them as independent trials would overstate the amount of evidence.</p>
+<p>Call a pair within-block if floor(i/5) = floor(j/5), and across-block otherwise. Under <strong>Block jumps</strong> with h = 1 there are 20 exact within-block pairs and four 80 mm crossings. The pooled RMS is √(4 × 80² / 24) ≈ 32.660 mm. A separate similarity fit per block reports zero position error. It has used a separate origin to cancel every jump. At h = 5 every pair crosses a boundary, so the within-block score is undefined.</p>
+<details><summary>Why can lag two hide the entire ripple?</summary><p>With r = 10 mm and J = 0, adjacent lateral offsets differ by ±20 mm. Every second center has exactly the same offset. The error is zero at all even lags if s = 1. Report a range of lags and the signed per-frame error before claiming stability.</p></details>
+<h2 id="relative">6 · Implement a motion diagnostic</h2>
+<p>Use the same <a download href="labs/alignment.py">Python file</a> or <a download href="labs/alignment.ipynb">notebook</a>. Run the reference controls first. The corridor uses a closed-form check. Your function should also work on the curved trajectory in section 2.</p>
+<pre>python3 alignment.py --protocol
+python3 alignment.py --protocol --scale-pct 100 --ripple-mm 10
+python3 alignment.py --protocol --scale-pct 100 --ripple-mm 10 --prefix 2 --lag 2
+python3 alignment.py --protocol --scale-pct 100 --jump-mm 80
+python3 alignment.py --protocol --scale-pct 100 --yaw-deg 12 --shift-mm 170</pre>
+<p>Implement <code>relative_rms(poses, lag, width)</code>. The iterable may be consumed once. Each entry is a reference and estimated <code>Similarity</code> pair. Its center <code>b</code> is in meters. Convert the nonzero multiplier <code>a</code> into a unit heading by dividing by its magnitude. Multiply the displacement by the conjugate of the unit heading. Using the full inverse similarity would change lengths.</p>
+<details><summary>Can identical centers give a nonzero motion error?</summary><p>In meters, let both routes visit (0,0), (1,0), (1,1) and start facing +x. At the middle sample only the reference turns toward +y. The last step is one meter forward in the reference body frame and one meter left in the estimated body frame. The error length is √2 m. The first step has zero error, so the overall one-step RMS is 1000 mm. Freezing both starting headings at sample zero would miss the turn.</p></details>
+<p>Return three (count, RMS in mm) tuples in order for all, within-block and across-block pairs. Use (0, None) when no examples exist. Require positive integer lag and block width, with lag strictly smaller than the number of poses. Reject booleans, invalid parameters, nonfinite poses and zero headings with <code>ValueError</code>. Validate every pose even if its orientation is never used.</p>
+<pre>python3 alignment.py --grade-relative
+python3 alignment.py --protocol --relative --scale-pct 100 --jump-mm 80
+python3 alignment.py --relative --period 0
+python3 alignment.py --relative --period 6</pre>
+<p>For the loop, grouping still uses width five. It is independent of the survey schedule. Compare the one-step RMS for periods 0 and 6 with the world position RMS above. If they prefer different methods, explain why.</p>
+<p class="aside"><strong>Optional report · 10 points.</strong> Supply a tested implementation with one rotated example and one missing group (4), explain the ranking reversal with units (2), diagnose a boundary failure with counts (2), and defend one calibration protocol for a robot with a surveyed workbench (2). State when each reference measurement becomes available.</p>
+<h3>Read a paper with a scoring protocol in mind</h3>
+<p>In <a href="https://arxiv.org/html/2603.03269v1">LoGeR §5.1</a>, locate how the authors define their reported trajectory error after Umeyama alignment. Compare that operation with the overlap-based pose alignment in the description of LoGeR*. Which one uses reference trajectory labels for evaluation? Do not infer every fitting option from the algorithm name alone.</p>
+<p>Inspect the alignment settings in <a href="https://github.com/uzh-rpg/rpg_trajectory_evaluation">Zhang and Scaramuzza’s trajectory evaluation toolbox</a>. Compare the transformation type with the number of frames used for calibration. Our experiment uses planar centers and fixed sample lags. Its relative translation score is an original classroom diagnostic and is not a reproduction of the toolbox’s distance-based evaluation.</p>
+<p><a href="tip.html">Next experiment · Test a trajectory at the tool tip</a></p>
+<a class="cta" href="05.html">Start the workbench project →</a>
+</article></main><script src="alignment.js"></script></body></html>

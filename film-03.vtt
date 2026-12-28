@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+At time zero the query is on the left. The other site is on the right.
+The sensor reports positions without identity labels.
+
+00:00:08.000 --> 00:00:16.000
+The query goes from −0.6 m at 0.4 s to −0.4 m at 0.6 s.
+Its most recent velocity is +1 m/s.
+
+00:00:16.000 --> 00:00:24.000
+No detections arrive at 0.8 or 1.0 seconds.
+Hold the last position or extrapolate the velocity?
+
+00:00:24.000 --> 00:00:32.000
+At 1.2 s the candidates are −0.2 and +0.2 m.
+The hold rule selects left. Velocity selects right.
+
+00:00:32.000 --> 00:00:40.000
+Passing through and bouncing give identical unordered positions.
+The marked physical point ends on opposite sides.
+
+00:00:40.000 --> 00:00:48.000
+The velocity choice fits the pass. Holding fits the bounce.
+Which additional observation could settle the identity?
+

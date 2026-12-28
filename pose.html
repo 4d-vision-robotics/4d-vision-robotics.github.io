@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Can a pixel verify a 3D track? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#pose .panels{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#pose svg{font:14px ui-monospace,monospace;max-width:395px}
+#pose details{background:#172d43;padding:12px}
+#pose :is(th,td){background:transparent;border-color:#53728d;padding:6px 4px;font-size:14px}
+#pose tr[aria-current]{background:#27516b}
+#pose #hint{font-size:16px;color:#bde7cd}
+#pose .scroll{overflow-x:auto}
+#pose .stats{margin-top:12px}
+#pose table{min-width:540px;margin:12px 0}
+#pose .mode{display:flex;gap:.65em;align-items:center;margin:12px 0}
+#pose .mode input{min-width:22px;flex:none;height:22px;width:22px}
+#pose figure{padding:0}
+@media(max-width:700px){#pose .panels{display:block}#pose details{padding:8px}}
+@media print{#pose .mode,#pose .presets,#pose details{display:none}#pose .panels{display:grid}}
+#wc-panel table{table-layout:fixed;line-height:1.4;margin:14px 0;font-size:15px;font-variant-numeric:tabular-nums}
+#wc-panel :is(th,td){color:inherit;background:transparent;border-color:#42576b;padding:7px 5px}
+#wc-panel th{color:#bce1ee}
+#wc-panel tr[aria-current]{background:#214761}
+#wc-panel svg{max-width:540px;font-size:13px}
+#wc-panel .wc-select{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:18px 0}
+#wc-panel select{font-size:16px;background:#17354c;color:inherit;padding:8px;border:1px solid #9cb6c9;border-radius:5px;min-width:120px}
+#wc-panel .wc-select input{width:22px;height:22px;margin:0}
+#wc-panel p{font-size:16px;line-height:1.52;color:#e2edf5}
+#wc-panel #wc-now{border-left:3px solid #ffba85;padding-left:12px}
+#wc-panel #wc-factor{font-size:14px;color:#ade7d1}
+#wc-panel figcaption{font-size:15px;line-height:1.5}
+#wc-panel .params.single{display:block}
+@media(max-width:480px){
+ #wc-panel table{font-size:13px}
+ #wc-panel :is(th,td){padding:7px 2px}
+ #wc-panel .params label{font-size:14px}
+ #wc-panel .reading{font-size:14px}
+ #wc-panel svg{font-size:14px}
+}
+@media print{
+ #wc-panel,#wc-run{display:none}
+ #world-check{break-before:page}
+ .wc-table{break-inside:avoid}
+}
+</style><noscript><style>#pose{display:none}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="03.html">← Tracking the same point over time</a>
+<p class="num">Research lab · Lesson 03</p>
+<h1>Can a pixel verify a 3D track?</h1>
+<p>A robot has a world map and a predicted position for a moving part. A second camera sees the part at the expected pixel. Is that enough evidence to reach for it? Fit the camera using eight separate landmarks, then use the fitted pose to test a ninth point.</p>
+<div class="toc"><a href="#contract">Inputs</a><a href="#pose">Experiment</a><a href="#derive">Derivation</a><a href="#reading">Paper</a><a href="#lab">Pose lab</a><a href="#world-check">World scores</a></div>
+<p class="aside"><strong>Before you begin.</strong> Review the pinhole projection and inverse camera transform from lesson 01. You will fit a camera center and yaw, check analytic derivatives numerically, and construct two ways a wrong 3D estimate can pass a reprojection test.</p>
+<h2 id="contract">Keep the two pointmaps separate</h2>
+<p>At the later time, a reconstruction pointmap gives eight world positions paired with their own observed image locations. The pose solver uses those eight pairs. A tracking pointmap gives a predicted world position for one material point Q selected in the original frame. Its later measured pixel is held out for checking the track. Changing Q must never change the fitted pose.</p>
+<p>The world frame is fixed. We use a horizontal slice with coordinates (X, Z), a camera center (C, 0) and camera-to-world yaw θ. The true camera is 180 mm to the right of the origin and rotated +6° toward world +x. A 500 px focal length and principal coordinate 320 px are supplied. The model projects to the horizontal axis only. It has two pose unknowns.</p>
+<noscript><p>The worked example, numerical cases and Python script below are available without JavaScript.</p></noscript>
+<figure class="bench" id="pose">
+<div class="bench-head"><strong>Fit the camera, then check Q</strong><button type="button">Reset</button></div>
+<div class="presets">
+<button type="button">Start at zero</button><button type="button">Scale the map</button>
+<button type="button">Slide Q along ray</button><button type="button">Bad match</button><button type="button">Downweight it</button>
+</div>
+<div class="panels">
+<svg id="map" role="img" viewBox="0 0 350 340" aria-label="Top view in meters. The true camera and tracked query are green circles. Orange squares show estimates. Short solid and dashed strokes indicate headings."></svg>
+<svg id="pixels" role="img" viewBox="0 0 350 340" aria-label="Image coordinates, one row per landmark plus a held-out query. Each line connects an observed pixel and a projected estimate. The tables provide exact values."></svg>
+</div>
+<figcaption>In the map, x increases to the right and z upward. The camera is on z = 0. Short strokes show heading. Dotted lines connect each camera to its query. Blue dots are map landmarks, with row 0 outlined. The image plot stacks individual horizontal measurements for clarity. Q stays outside the fit.</figcaption>
+<div class="stats"><div>Center<strong></strong></div><div>Yaw<strong></strong></div><div>Raw RMS<strong></strong></div></div>
+<p class="status" id="held" role="status"></p>
+<p id="hint"></p>
+<div class="params">
+<label for="scale">Map scale s <span class="reading" aria-hidden="true"></span><input id="scale" type="range" min=".5" max="2" step=".1" value="1"></label>
+<label for="bad">Pixel offset, row 0 <span class="reading" aria-hidden="true"></span><input id="bad" type="range" min="0" max="80" step="5" value="0"></label>
+<label for="ray">Query range factor λ <span class="reading" aria-hidden="true"></span><input id="ray" type="range" min=".5" max="1.5" step=".05" value="1"></label>
+<label for="iteration">Update count <span class="reading" aria-hidden="true"></span><input id="iteration" type="range" min="0" max="8" value="8"></label>
+</div>
+<label class="mode"><input type="checkbox" id="robust">Use Huber weights with a 4 px cutoff</label>
+<details><summary>Inspect every step and correspondence</summary>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable iteration history">
+<table><caption>Iterations · highlighted row is the displayed state</caption><thead><tr><th>Step</th><th>C (mm)</th><th>θ (deg)</th><th>RMS (px)</th><th>Q residual (px)</th><th>Weight 0</th></tr></thead><tbody id="steps"></tbody></table></div>
+<div class="scroll" tabindex="0" role="region" aria-label="Scrollable input and residual table">
+<table><caption>Selected step · pixel residual is projected minus observed</caption><thead><tr><th>Row</th><th>X (m)</th><th>Z (m)</th><th>Observed (px)</th><th>Projected (px)</th><th>Error (px)</th><th>Weight</th></tr></thead><tbody id="points"></tbody></table></div>
+</details></figure>
+<p>Run the same case with the numerical derivative control. Scroll down for the files and implementation task.</p>
+<pre id="command">python3 pose.py --scale 1 --outlier 0 --ray 1 --cutoff 0 --iterations 8</pre>
+<h2 id="derive">Derive the two Jacobian columns</h2>
+<p>Take a fixed world landmark (X, Z). Subtract the camera center before applying the inverse yaw. Lowercase coordinates belong to the camera, uppercase coordinates to the world. All angular derivatives below use radians.</p>
+<pre>x = cos θ (X − C) − sin θ Z
+z = sin θ (X − C) + cos θ Z
+u = cₓ + f x / z             z &gt; 0
+r = u − u_observed</pre>
+<p>Start with translation. Differentiating the numerator and denominator gives x_C = −cos θ and z_C = −sin θ. The quotient rule produces a term that simplifies using cos θ z − sin θ x = Z. The world depth in the numerator is easy to miss.</p>
+<pre>∂u/∂C = f (−cos θ z + x sin θ) / z²
+      = −f Z / z²                      px/m</pre>
+<p>Now rotate at fixed center. The two coordinate derivatives are x_θ = −z and z_θ = x. Differentiating their ratio gives the second column. The principal point is constant and drops out of both derivatives.</p>
+<pre>∂u/∂θ = f (−z² − x²) / z²
+      = −f (1 + (x/z)²)               px/rad</pre>
+<p><strong>Check by hand.</strong> At pose (0, 0) and landmark (0.2, 2) m, the predicted pixel is 370. The two derivatives are −250 px/m and −505 px/rad. Small changes of +4 mm and +0.002 rad together predict a shift of roughly −2.01 px. Compute the exact projection and compare. Halving both increments should reduce the leading linearization error by about a factor of four when the quadratic term dominates.</p>
+<h3>From a single row to a pose update</h3>
+<p>Stack the derivatives into rows Jᵢ = [pᵢ, qᵢ]. Approximate each new residual by rᵢ + JᵢΔ. Holding the nonnegative weights fixed for one step, minimize the weighted sum of squares of these linearized residuals. The gradient vanishes at the following two-by-two system.</p>
+<pre>A = Σ wᵢ pᵢ²     B = Σ wᵢ pᵢ qᵢ
+D = Σ wᵢ qᵢ²     g = Σ wᵢ pᵢ rᵢ
+h = Σ wᵢ qᵢ rᵢ
+
+[ A  B ] [ ΔC ]   [ −g ]
+[ B  D ] [ Δθ ] = [ −h ]
+
+ΔC = (Bh − Dg)/(AD − B²)
+Δθ = (Bg − Ah)/(AD − B²)</pre>
+<p>Add the step to the current pose and recompute projections. With one repeated landmark the Jacobian rows are all proportional, so AD − B² vanishes. The same pixel constraint repeated many times cannot determine two unknowns. Near this case, even a small pixel perturbation can shift the solution substantially. The script rejects singular or nearly collinear columns. Its direct normal equations are for inspection in this small example. A practical solver may need QR or SVD, damping and checks for invalid projections.</p>
+<table><caption>Default run from the zero pose · finite-difference control</caption>
+<thead><tr><th>Step</th><th>Center (mm)</th><th>Yaw (deg)</th><th>Raw RMS (px)</th><th>Q error (px)</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>0</td><td>0</td><td>90.2316</td><td>87.0545</td></tr>
+<tr><td>1</td><td>195.806</td><td>5.7159</td><td>1.1368</td><td>−0.5438</td></tr>
+<tr><td>2</td><td>179.969</td><td>6.0005</td><td>0.0024</td><td>0.0014</td></tr>
+<tr><td>3</td><td>180.000</td><td>6.0000</td><td>&lt;0.0001</td><td>≈0</td></tr>
+</tbody></table>
+<h3>What changes under a bad match?</h3>
+<p>Move row 0 by +50 px while preserving all true positions. Least squares gives this row the same weight as the others. In the Huber experiment, a row with |r| ≤ 4 px retains unit weight. A larger residual gets weight 4/|r|, so the magnitude of its weighted residual is capped at 4 px. Recompute the weights at each iteration. This is iteratively reweighted least squares with a Gauss–Newton step for the nonlinear projection.</p>
+<p>After eight steps the ordinary fit places the camera at about 16.28 mm. The robust fit gives 156.97 mm. Their raw pixel RMS values are 12.60 and 16.48, respectively. The second fit tolerates more error on the bad match, recovering a center closer to 180 mm. The display always reports an unweighted RMS over the same eight rows so the metric has the same definition in both runs. Robust weighting cannot establish which matches are physically correct.</p>
+<h2>Two ways to pass the image check</h2>
+<h3>1 · Scale the whole reconstruction</h3>
+<p>Multiply every map point and the camera center by a positive s. Keep the rotation fixed. The camera-relative vector scales by s, so both numerator and denominator of the projected coordinate scale equally. At s = 1.5 a camera center of 270 mm predicts the same image as the original center of 180 mm and unscaled map. The reconstruction has no independent metric ruler in this fit.</p>
+<h3>2 · Move only the query along its viewing ray</h3>
+<p>Leave the landmark map unchanged. Write C⃗ = (0.18, 0) and Q = (0.38, 2.6) in meters. A new point Q′ = C⃗ + λ(Q − C⃗) lies on the same ray for λ &gt; 0. Its pixel at the true pose stays fixed while its distance from Q becomes |λ − 1| ‖Q − C⃗‖. At λ = 1.4 the displacement is about 1.043 m. No anchor residual changes because the pose solver never sees Q. When both controls are active the app uses sQ′ as its query.</p>
+<details><summary>Would a second camera settle both ambiguities?</summary><p>A second reliably matched observation with known pose and a nonzero triangulation angle can constrain the depth of Q. To recover metric scale, the baseline or another scene length must be known in metric units. A pure rotation shares the same center and supplies no triangulation baseline. A moving point also requires synchronized observations or an explicit motion model.</p></details>
+<details><summary>Can the raw RMS identify an incorrect 3D query?</summary><p>The raw RMS covers the eight anchors only. The held-out pixel residual checks the query separately, but any positive depth on its ray is compatible with that pixel. The laboratory uses synthetic truth to display 3D error. A real robot would need independent measurements to evaluate it.</p></details>
+<h2 id="reading">Read the two branches of St4RTrack</h2>
+<p>In <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Sections 3.1 and 3.3, equations 4–8</a>, locate the pointmap indexed by the later image. A later pixel and its predicted world point supply a 2D–3D correspondence for solving camera pose. The tracking output instead uses the source grid to identify physical queries at a later time. Once the pose is available those tracked points can be projected into that later image for a correspondence check.</p>
+<p>The paper discusses a differentiable pose solver and consistency signals from 2D tracks and depth. Our exercise supplies the focal length and exact correspondences apart from one controlled perturbation. We solve two pose components with a scalar residual per landmark. We do not train a network, implement the paper’s scale adjustment or reproduce its experimental pipeline. The lab’s Huber weighting is an independent robustness experiment.</p>
+<h2 id="lab">Lab · write and audit the derivatives</h2>
+<p>Choose <a download href="labs/pose.py">pose.py</a> or <a download href="labs/pose.ipynb">the notebook</a>. Python 3.9+ and the standard library are sufficient for the script. Run the central-difference control first.</p>
+<pre>python3 pose.py --test
+python3 pose.py
+python3 pose.py --outlier 50 --cutoff 4
+python3 pose.py --scale 1.5
+python3 pose.py --ray 1.4</pre>
+<p>Implement <code>jacobian(point, pose)</code>. Return a pair of analytical derivatives in the order center, yaw. Reuse <code>local</code> to validate the geometry. Compare with central differences using several step sizes. Finite differences are a test oracle here, so the implementation must derive the columns directly.</p>
+<pre>python3 pose.py --grade
+python3 pose.py --analytic --outlier 50
+python3 pose.py --analytic --outlier 50 --cutoff 4</pre>
+<p>For a new test, duplicate one correspondence eight times. Predict the rank of the local system and verify that the solver reports insufficient information. Then restore the full set, perturb the held-out query and confirm that all camera iterates stay fixed.</p>
+<p><strong>Optional submission · 10 points.</strong> Derive the two columns with units (2), submit a tested implementation and step-size comparison (3), explain why robust weighting can raise the raw RMS (2), and show both pixel-preserving transformations with an independent measurement that would resolve each (3). Include a short note on which output grid is used to solve the pose.</p>
+<h2 id="world-check">A second test · Which tracker would you use to reach?</h2>
+<p>A camera can reproduce a pixel at the wrong range. Now suppose a benchmark supplies the true world coordinates. Can a tracker win on the scene and still miss the object on the bench? Test three synthetic outputs twice, once with a research metric and once with a physical tolerance.</p>
+<p><strong>Before starting,</strong> review the scale ambiguity above and how to compute a Euclidean distance. You will derive the point weights implicit in an average, identify the data used to align a prediction and write an exact threshold counter. This experiment runs independently of the pose solver.</p>
+<h3>Read the evaluation protocol first</h3>
+<p>In <a href="https://arxiv.org/html/2504.13152v1">St4RTrack, Table 1 and Eq. 12</a>, find the all-point and dynamic-point results. The WorldTrack evaluation uses global median alignment, the first 64 frames and four strict distance thresholds of 0.1, 0.3, 0.5 and 1.0 m. The indicator in the equation counts hits. To express a percentage we must also specify the denominator. Here every point is labeled and predicted in all 64 frames, including frame zero.</p>
+<pre>eᵢₖ = ‖a p̂ᵢₖ − pᵢₖ‖₂       world distance in mm
+H(δ,S) = Σ over (i,k) in S of 1[eᵢₖ &lt; δ]
+APD(S) = 100 Σ over δ of H(δ,S) / (4 |S|)
+δ ∈ {100, 300, 500, 1000} mm</pre>
+<p>APD is the average percentage of points within distance. Define S as all point–time pairs, then repeat for Q alone, the moving object. Our separate task score counts frames with <strong>raw</strong> Q error strictly below 30 mm. Keep that measurement in the surveyed robot frame even if you allow offline scale alignment for APD. This tolerance is a classroom choice. It makes no claim about the safety of a real arm.</p>
+<h3>What the three methods predict</h3>
+<p>Use a world frame with origin fixed at the initial camera, +x right, +y down and +z forward. Reuse the first n map landmarks above, setting their y values to zero. Add one moving point Qₖ = (380 + sk, 0, 2600) mm. The step s is 20 mm per frame initially. All labels describe the same physical points through time.</p>
+<ul>
+<li><strong>Hold</strong> keeps every initial position. This is perfect for every static point. Its Q error is sk.</li>
+<li><strong>Follow</strong> shifts every static point by 120 mm in x. It follows Q with an error vector (3b/5, 4b/5, 0) mm. Its length is b. Changing b leaves the background untouched.</li>
+<li><strong>Scale</strong> multiplies every true coordinate by g/100. In the default trial g = 125. Bearings from the origin are preserved.</li>
+</ul>
+<p>Set a = 1 for the raw comparison. Our explicit offline convention uses a = median(Z true) / median(Z predicted) over all point–time pairs, separately per method. Fit once and reuse a for both subsets. The first two methods preserve Z. For Scale, every positive depth changes by the same factor, so a = 100/g. This choice of depth statistic, the three forecasts and the synthetic clip are original teaching controls. The plots below do not reproduce the paper’s implementation or reported results.</p>
+<p class="aside"><strong>Predict before interacting.</strong> Start with eight background landmarks. Take six away without changing the object motion. Which of Hold and Follow wins on all points now? What should happen to their Q scores?</p>
+<figure class="bench" id="wc-panel" hidden>
+<div class="bench-head"><strong>64 frames · one moving query</strong><button type="button">Reset</button></div>
+<div class="presets"><button type="button">Two landmarks</button><button type="button">Align Scale</button><button type="button">Exactly 30 mm</button></div>
+<div class="params">
+<label for="wc-n">Static points <span class="reading" id="wc-n-value" aria-hidden="true"></span><input type="range" id="wc-n" min="1" max="8" value="8"></label>
+<label for="wc-s">Q step per frame <span class="reading" id="wc-s-value" aria-hidden="true"></span><input type="range" id="wc-s" min="5" max="40" step="5" value="20"></label>
+<label for="wc-b">Follow error b <span class="reading" id="wc-b-value" aria-hidden="true"></span><input type="range" id="wc-b" min="0" max="150" step="5" value="20"></label>
+<label for="wc-g">Scale gain g <span class="reading" id="wc-g-value" aria-hidden="true"></span><input type="range" id="wc-g" min="50" max="150" step="5" value="125"></label>
+</div>
+<label class="wc-select" for="wc-align"><input id="wc-align" type="checkbox">Align APD using true depths</label>
+<table><caption>Scores over the same 64 frames</caption><thead><tr><th scope="col">Method</th><th scope="col">All APD</th><th scope="col">Q APD</th><th scope="col">Raw Q<br>&lt; 30 mm</th></tr></thead><tbody id="wc-body"></tbody></table>
+<p id="wc-summary" role="status"></p>
+<label class="wc-select" for="wc-policy">Inspect Q for <select id="wc-policy"><option value="0">Hold</option><option value="1">Follow</option><option value="2">Scale</option></select></label>
+<svg id="wc-chart" viewBox="0 0 360 186" role="img" aria-label="Threshold hits by frame"></svg>
+<figcaption>Each column is one frame. Tall bars indicate hits, short dashes indicate misses. The top four rows use the scoring scale. The last row always uses raw coordinates. The outline marks the selected frame.</figcaption>
+<div class="params single"><label for="wc-k">Inspect frame <span id="wc-k-value" class="reading" aria-hidden="true"></span><input type="range" id="wc-k" min="0" max="63" value="5"></label></div>
+<p id="wc-now" role="status"></p>
+<table><caption>Hits for the selected method</caption><thead><tr><th scope="col">Limit</th><th scope="col">All</th><th scope="col">Q</th><th scope="col">Q now</th></tr></thead><tbody id="wc-counts"></tbody></table>
+<p id="wc-factor"></p>
+</figure>
+<p>Recreate the comparison with <a href="labs/pose.py" download>pose.py</a>. The command updates with the controls. The terminal reports all three methods.</p>
+<pre id="wc-run">python3 pose.py --world --background 8 --travel 20 --offset 20 --gain 125</pre>
+<p><a href="world.pdf">Two-page worksheet · Count the hits and choose a ruler (PDF)</a>. Try a different speed on paper, then verify your decision in the experiment.</p>
+<h3>Work the ranking reversal by hand</h3>
+<p>With s = 20, the Q errors for Hold are 0, 20, …, 1260 mm. At frame 5 the error is exactly 100 mm. It fails the first threshold. Count 5, 15, 25 and 50 hits across the four thresholds. This gives 95 out of 256, or 37.109% on Q. In general the number of qualifying frames at a positive limit δ is min(64, ⌈δ/s⌉). The strict inequality and inclusion of frame zero both matter.</p>
+<table class="wc-table"><caption>Default settings · raw world coordinates, eight fixed points</caption><thead><tr><th scope="col">Method</th><th scope="col">All APD</th><th scope="col">Q APD</th><th scope="col">Q &lt; 30 mm</th></tr></thead><tbody>
+<tr><th scope="row">Hold</th><td>93.012%</td><td>37.109%</td><td>2 / 64</td></tr>
+<tr><th scope="row">Follow</th><td>77.778%</td><td>100%</td><td>64 / 64</td></tr>
+<tr><th scope="row">Scale</th><td>25%</td><td>25%</td><td>0 / 64</td></tr></tbody></table>
+<p>Count failures, using the same denominator 256(n + 1) for each method. Hold misses 161 comparisons on Q and none on static points. Follow misses the smallest threshold on every static point, for 64n misses, and none on Q when b = 20 mm. Hold wins overall once 64n &gt; 161. Three background landmarks suffice. With two, the scores become 79.036% and 83.333%. No point moved differently when we removed landmarks.</p>
+<details><summary>How can the aligned winner miss the part in every frame?</summary><p>At g = 125 the true depth of Q alone contributes 650 mm of raw error. The offline factor 4/5 exactly cancels that gain, giving 100% aligned APD for Scale. The robot still received the original coordinates. To apply this factor online it would need an independent metric reference, such as a surveyed baseline known before the reach.</p></details>
+<details><summary>What happens if the Follow error increases from 20 to 30 mm?</summary><p>At 30 mm the error vector is (18, 24, 0) mm. Its norm equals the task limit. Every strict task check now fails, while Q APD remains 100%. Even a raw score averaged over the four research thresholds can hide a decision at a finer scale.</p></details>
+<h3>Code challenge · exact hit counts</h3>
+<p>Open <a href="labs/pose.ipynb" download>the notebook</a> or edit <code>within_counts</code> in the script. This second challenge is independent of <code>jacobian</code>. Read signed integer triples once. Return a tuple of hit counts in the order of the positive integer limits, preserving duplicates. Empty input gives zero hits. Reject invalid dimensions, booleans, non-integer entries and empty or nonpositive limits with <code>ValueError</code>.</p>
+<pre>python3 pose.py --world --background 2
+python3 pose.py --world --align
+python3 pose.py --world --offset 30
+python3 pose.py --world --csv tracks64.csv
+python3 pose.py --grade-counts
+python3 pose.py --world --mine --align</pre>
+<p>The first four commands work before editing. Use a fresh CSV filename. Output columns named <code>times100</code> hold integer hundredths of a millimeter. If a = u/v, the evaluator passes errors u × output − 100v × truth and limits 100vδ to your function. Compare squared distances in these same units. Integer arithmetic preserves strict ties even when adjacent values round to the same float.</p>
+<p><strong>Optional evidence.</strong> Submit the ranking at two and three landmarks, a test containing a threshold tie and a decision using raw Q error. State what data the offline fit used. Predict the first winning background count for s = 40 and verify it. Explain why applying one factor per method differs from refitting at every frame. Use one paragraph to distinguish this classroom protocol from St4RTrack.</p>
+<p><a href="seminar.html#adapt">Paper seminar · Evaluate the reported evidence →</a></p>
+<a class="cta" href="03.html#practice">Back to the tracking lab →</a></article></main>
+<script src="pose.js"></script><script src="world.js"></script></body></html>

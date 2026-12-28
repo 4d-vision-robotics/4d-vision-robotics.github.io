@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:08.000
+Each step adds 2 mm of bias. A perfect fix arrives every 20 steps.
+Measure the error immediately before and after each fix.
+
+00:00:08.000 --> 00:00:16.000
+After 19 steps the stored error is 38 mm.
+Predict both readings for the next step.
+
+00:00:16.000 --> 00:00:24.000
+At step 20 the error reaches 40 mm. Then it resets to zero.
+A post-fix log alone misses that peak.
+
+00:00:24.000 --> 00:00:32.000
+The same pattern repeats through step 100.
+The last correction erases the endpoint error.
+
+00:00:32.000 --> 00:00:40.000
+Run the same 100 steps with a fix every 14 steps.
+The largest pre-fix error drops to 28 mm.
+
+00:00:40.000 --> 00:00:48.000
+The shorter interval ends at 4 mm. The longer one ends at zero.
+Endpoint and peak error rank these runs differently.
+

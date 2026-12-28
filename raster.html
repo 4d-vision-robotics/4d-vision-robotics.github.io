@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Depth at the edge | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#raster{color:#eff9ff}
+#raster [hidden]{display:none}
+#raster .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px auto}
+#raster .viewport{position:relative}
+#raster canvas,#raster img{width:100%;display:block;image-rendering:pixelated}
+#raster .target{position:absolute;width:21px;aspect-ratio:1;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #102332,inset 0 0 0 2px #102332;border:3px solid #fff56c;border-radius:50%;pointer-events:none}
+#raster h3{color:white;font-size:17px;margin:8px 0}
+#raster .stats{grid-template-columns:1.5fr 1fr 1fr;font-variant-numeric:tabular-nums}
+#raster .stats strong{font-size:16px}
+#raster .inspect{display:grid;grid-template-columns:40% 1fr;align-items:center;gap:12px}
+#raster #zoom{max-width:285px;display:block;width:100%;font-size:14px}
+#raster table{margin:8px 0 12px;line-height:1.28;font-variant-numeric:tabular-nums;table-layout:fixed}
+#raster th,#raster td{border-color:#456273;padding:9px 5px;font-size:14px;overflow-wrap:anywhere}
+#raster th{background:#24425b}
+#raster .counts th,#raster .counts td{text-align:center}
+#raster .counts th:first-child{text-align:left;width:22%}
+#raster details,#raster pre{background:#1d3b50;color:#eaf7ff;padding:12px}
+#raster p,#raster pre,#raster figcaption{font-size:15px;line-height:1.45;margin:10px 0}
+#raster summary{padding:5px}
+#raster .scope{display:flex;align-items:center;gap:10px;min-height:46px;font-size:15px}
+#scope{width:19px;height:19px;margin:0}
+#denominator{color:#ffe08a;font-weight:650}
+#raster .score-area{border-top:1px solid #42687f;margin-top:20px;padding-top:12px}
+#raster noscript img{max-width:460px;margin:12px auto}
+@media(max-width:675px){
+ #raster .inspect{display:block}
+ #raster .stats{grid-template-columns:1fr 1fr}
+ #raster .stats div:first-child{grid-column:1/-1}
+ #raster .stats strong{font-size:15px}
+ #raster .target{width:14px;border-width:2px;box-shadow:0 0 0 1px #102332,inset 0 0 0 1px #102332}
+ #raster .counts th,#raster .counts td{font-size:13px;padding:8px 2px}
+}
+@media(max-width:490px){
+ #raster .pair{grid-template-columns:1fr;gap:3px}
+ #raster .target{width:17px}
+ #raster .counts{table-layout:auto}
+ #raster .counts th:first-child{min-width:63px}
+ #raster .counts th:nth-child(4){min-width:34px}
+}
+@media print{
+ #raster{print-color-adjust:exact;break-inside:auto}
+ #raster .pair{grid-template-columns:1fr 1fr;max-width:140mm}
+ #raster .inspect{display:grid}
+ #raster .score-area,#raster .inspect,#raster .pair{break-inside:avoid}
+ #raster #zoom{max-height:42mm}
+ #raster .scope{display:none}
+}
+</style></head><body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="03.html">← Tracking the same point over time</a>
+<p class="num">Image lab · Lessons 01–03 and 05</p>
+<h1>Depth at the edge</h1>
+<p>An orange part moves behind a blue screen. A motion model predicts the location of one point on the part, right between four sensor pixels. Two pixels see the screen. The others see the part. Which depth would you report?</p>
+<p>Bring the pinhole model and basic Python. You will trace a ray, recover an optical depth from a 16-bit image and audit three ways of testing visibility. The camera and both objects move. We supply exact motion to isolate sampling errors.</p>
+<div class="toc"><a href="#raster">Explore</a><a href="#rays">Ray model</a><a href="#example">Worked pixel</a><a href="#dataset">Dataset</a><a href="#task">Code lab</a><a href="#review">Report</a></div>
+<figure class="bench" id="raster">
+<noscript><strong>Frame 11 · Color image</strong><img src="raster.png" alt="A striped blue screen cuts across the middle of an orange part. A narrow orange region remains visible on the left.">
+<p>At (52.251, 46.686) the point is visible. Its predicted depth is 1,518.59 mm. A bilinear estimate gives 1,404.48 mm. See the worked example and run the Python file to change settings.</p></noscript>
+<div id="live" hidden>
+<div class="bench-head"><strong>Wrist camera · 10 Hz</strong><button type="button" id="reset" data-pair="11,-200">Reset</button></div>
+<div class="pair">
+<div><h3>Color</h3><div class="viewport"><canvas id="color" width="128" height="88" role="img" aria-label="Orange part and striped blue occluder. The ring marks the predicted pixel." aria-describedby="uv neighborhood"></canvas><span aria-hidden="true" class="target"></span></div></div>
+<div><h3>Depth · near is light</h3><div class="viewport"><canvas id="depth" width="128" height="88" role="img" aria-label="The same view with nearer surfaces brighter. A ring marks the same point." aria-describedby="uv neighborhood"></canvas><span aria-hidden="true" class="target"></span></div></div>
+</div>
+<p>The ring follows a point on the orange face even when the blue screen hides it. Move along the face with the local x slider. All lengths below are in millimeters.</p>
+<div class="params">
+<label for="k">Frame <span class="reading" aria-hidden="true" id="k-value"></span><input id="k" type="range" min="0" max="20" value="11"></label>
+<label for="offset">Local x <span class="reading" aria-hidden="true" id="offset-value"></span><input id="offset" type="range" min="-200" max="200" step="10" value="-200"></label>
+<label for="tol">Depth tolerance <span class="reading" aria-hidden="true" id="tol-value"></span><input id="tol" type="range" min="0" max="150" value="12"></label>
+<label for="limit">Span limit <span class="reading" aria-hidden="true" id="limit-value"></span><input id="limit" type="range" min="0" max="600" step="1" value="30"></label>
+</div>
+<div class="presets"><button type="button" data-pair="0,0">Clear face</button><button type="button" data-pair="11,-200">Left edge</button><button type="button" data-pair="11,150">Right edge</button><button type="button" data-pair="10,0">Behind screen</button></div>
+<div class="stats"><div>Query pixel (u, v)<strong id="uv"></strong></div><div>Predicted Z<strong id="model"></strong></div><div>Active span<strong id="span"></strong></div></div>
+<div class="inspect">
+<svg id="zoom" role="img" viewBox="0 0 282 252" aria-label="Four neighboring pixel centers, depths and interpolation weights. The cross marks the subpixel query." aria-describedby="neighborhood"></svg>
+<div><h3>Is the point visible?</h3>
+<table aria-label="Sampled depth and decision"><thead><tr><th scope="col">Method</th><th scope="col">Z (mm)</th><th scope="col">Call</th></tr></thead><tbody>
+<tr><th scope="row">Nearest</th><td id="z0"></td><td id="out0"></td></tr><tr><th scope="row">Bilinear</th><td id="z1"></td><td id="out1"></td></tr><tr><th scope="row">Guarded</th><td id="z2"></td><td id="out2"></td></tr>
+</tbody></table>
+<p>Accept when the sampled depth is within tolerance. Defer when the guard detects a span above its limit.</p></div></div>
+<p id="neighborhood"></p><p role="status" id="summary"></p>
+<details><summary>Check the continuous ray</summary><p id="label"></p><button type="button" id="save">Save annotated views (SVG)</button></details>
+<div class="score-area"><h3>Audit the entire sequence</h3>
+<label class="scope"><input id="scope" type="checkbox" checked>Pool all 41 points per frame</label>
+<p id="denominator"></p>
+<table class="counts" aria-label="Decision counts by method"><thead><tr><th scope="col">Method</th><th scope="col">TP</th><th scope="col">FP</th><th scope="col">FN</th><th scope="col">TN</th><th scope="col">Skip</th></tr></thead><tbody>
+<tr id="counts0"><th scope="row">Nearest</th><td></td><td></td><td></td><td></td><td></td></tr><tr id="counts1"><th scope="row">Bilinear</th><td></td><td></td><td></td><td></td><td></td></tr><tr id="counts2"><th scope="row">Guarded</th><td></td><td></td><td></td><td></td><td></td></tr>
+</tbody></table>
+<p>TP and FP count correct and incorrect acceptances. FN and TN count incorrect and correct rejections. Skip counts deferred decisions separately. Uncheck the box to evaluate one point over 21 frames.</p>
+<pre id="command"></pre></div>
+</div>
+<figcaption>Original synthetic views. The display maps depth to grayscale. Use the numeric samples or the original PNG files for measurements.</figcaption>
+</figure>
+<h2 id="rays">01 · What travels along the ray?</h2>
+<p>Start at the camera center C. For pixel (u, v), take the unnormalized camera direction d. In the base frame a point on the ray is C + λRd, where R rotates camera coordinates into base coordinates. The camera z component of d equals one, so the parameter λ is optical depth. Normalizing d would turn it into range.</p>
+<pre>d = ((u − 63.5) / 118, (v − 43.5) / 118, 1)
+R = Rᵧ(yaw) Rₓ(−0.145)
+P(λ) = C + λ R d</pre>
+<p>The two boxes have different centers B and yaw rotations Q. To intersect a ray with one box, put the ray in its local coordinates. Let p = Qᵀ(C − B) and r = QᵀRd. For each axis i with half-size hᵢ, the point must lie between its two faces.</p>
+<pre>−hᵢ ≤ pᵢ + λ rᵢ ≤ hᵢ
+entry = max of three lower bounds
+exit  = min of three upper bounds</pre>
+<p>Divide the interval endpoints by the corresponding direction component and sort them. A parallel ray outside a slab misses the box. A parallel ray inside it adds no restriction. The camera starts outside both boxes. Keep a positive entry no later than the exit. The closest intersection among the boxes, table and wall supplies the pixel color and depth.</p>
+<details><summary>Why does the model keep predicting a hidden point?</summary><p>The query follows a material point in the moving part’s local frame. Projection depends on where that point would appear. Visibility asks whether another surface intersects the viewing segment first. A valid projection and a positive depth do not establish visibility. Compare <a href="pointmaps.html">pointmaps through time</a> and <a href="pose.html">the reprojection experiment</a>.</p></details>
+<h2 id="example">02 · A depth that belongs to neither surface</h2>
+<p>Select <strong>Left edge</strong> with the default thresholds. Frame 11 is 1.1 seconds after the sequence starts. At local x = −200 mm the hypothesized point projects to (52.2505, 46.6863). Its expected depth is 1,518.59 mm. Put a = 0.2505 and b = 0.6863, the fractional column and row.</p>
+<table><thead><tr><th>Pixel (u, v)</th><th>Z in mm</th><th>Weight</th><th>Value</th></tr></thead><tbody>
+<tr><td>(52, 46)</td><td>1,517</td><td>(1−a)(1−b)</td><td>0.2351</td></tr>
+<tr><td>(53, 46)</td><td>1,061</td><td>a(1−b)</td><td>0.0786</td></tr>
+<tr><td>(52, 47)</td><td>1,519</td><td>(1−a)b</td><td>0.5144</td></tr>
+<tr><td>(53, 47)</td><td>1,065</td><td>ab</td><td>0.1719</td></tr>
+</tbody></table>
+<p>The four weights sum to one. With full precision their weighted depth is 1,404.48 mm. That is 114.11 mm in front of the candidate. The nearest pixel is the lower left at 1,519 mm. Its error is just 0.41 mm. On this ray, the true point is visible. Averaging across a depth break produces a false rejection at 12 mm tolerance.</p>
+<p>Now choose <strong>Right edge</strong> at the same time. The nearest sample is 1,498 mm. The prediction is 1,498.51 mm. Before checking the ray, decide what that tiny disagreement really tells you.</p>
+<details><summary>Why does nearest sampling fail on the right?</summary><p>The continuous ray meets the screen at 1,027.52 mm. Its nearest pixel center lies on the other side of the boundary. The depth match is excellent and the point is hidden. A single counterexample disproves a guarantee based on the nearest pixel.</p></details>
+<h2>03 · When should a model decline to decide?</h2>
+<p>Only pixels with positive weight contribute. Compute their span, maximum depth minus minimum depth. The guarded method defers if this span exceeds L. Otherwise it uses bilinear depth. With tolerance τ the visibility decision is inclusive.</p>
+<pre>defer   if active span &gt; L
+accept  if |estimated Z − predicted Z| ≤ τ
+reject  otherwise</pre>
+<p>A large span may also come from a steep continuous surface. A thin occluder can fall between all pixel centers. This rule is a diagnostic with a cost, even with exact camera motion. On each method report coverage = decisions / queries alongside conditional error = wrong decisions / decisions. If there are no decisions, conditional error is undefined.</p>
+<details><summary>What should happen when L reaches 458 mm?</summary><p>The left neighborhood has span 1,519 − 1,061 = 458 mm. At exactly 458 the guard releases the estimate and bilinear sampling rejects the visible point. Lowering L by one millimeter changes this case to a deferral.</p></details>
+<h2 id="dataset">04 · Work from the image files</h2>
+<p><a download href="labs/rgbd.zip">Download 21 RGB-D pairs, poses and queries (ZIP)</a>. The experiment runs without a dataset download when you use the simulator. The archive provides an independent way to read the raster values. Open its README before importing the files.</p>
+<ul>
+<li>Use the 128 × 88 arrays with integer pixel centers. Read a depth at row v, column u. Preserve the unsigned 16-bit optical depth in millimeters.</li>
+<li>Each query supplies a hypothetical pixel and depth from a known rigid motion. Use the frame and local x offset as a joint key. Keep <code>evaluation/labels.csv</code> separate until predictions are frozen.</li>
+<li>The 41 points per image share a camera and surfaces. Treat the counts as a diagnostic for this one clip. They cannot estimate uncertainty across independent robot runs.</li>
+</ul>
+<p>Place the downloaded <code>rgbd.zip</code> next to <code>raster.py</code> and run this command without unpacking. It reads the depth PNGs and query table, computes every decision, then opens the separate evaluation file. The reader supports the original PNG encoding only.</p>
+<pre>python3 raster.py --read rgbd.zip --grid</pre>
+<p>The convention follows the <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV pinhole model</a>. The distinction between tracking a query and recovering visible geometry connects to <a href="https://arxiv.org/html/2504.13152v1">St4RTrack §3.1</a>. This simulator uses known poses and object motion. It does not run a learned reconstruction model.</p>
+<h2 id="task">05 · Implement the guard</h2>
+<p><a download href="labs/raster.py">Python starter</a> · <a download href="labs/raster.ipynb">Notebook</a>. Python 3.9 or later is enough. Run the script from its folder, using a new filename for any local export.</p>
+<pre>python3 raster.py --test
+python3 raster.py --grid
+python3 raster.py --frame 11 --offset 150
+python3 raster.py --export my-sequence.zip</pre>
+<p>Repeat the image-file run with a new clip you generated. Confirm that the numeric results agree with the default simulation. Inspect <code>read_inputs</code> and <code>audit_images</code> to identify which three quantities are read for a query and when the visibility labels are loaded.</p>
+<p>The default run should report u ≈ 52.2505, v ≈ 46.6863 and bilinear Z ≈ 1,404.48 mm. With the pooled grid and τ = 12 mm, nearest sampling accepts two hidden points. First reproduce these values, then implement <code>guarded_depth(corners, limit)</code>. The function receives only four (depth, weight) pairs and a span limit.</p>
+<ol><li>Require a finite, nonnegative limit. Raise <code>ValueError</code> for an invalid limit. Assume nonnegative finite weights summing to one.</li>
+<li>Ignore zero-weight entries. If an active depth is missing or nonpositive, return <code>None</code>. Otherwise apply the inclusive span test and return the weighted depth or <code>None</code>.</li>
+<li>Run both commands below. Change only one parameter per trial and record all five counts.</li></ol>
+<pre>python3 raster.py --grade
+python3 raster.py --guard --grid --limit 30</pre>
+<h2 id="review">06 · Submit an evidence table</h2>
+<p>For this optional exercise, compare L = 0, 10, 30, 458 and 600 mm at τ = 12 mm. Include coverage and conditional error. Pick a rule for a simulated inspection camera where an incorrect acceptance costs 20, an incorrect rejection costs 10 and a deferral costs 1. Justify the choice over the tested alternatives. Then double the deferral cost and repeat. State what this experiment leaves unknown.</p>
+<p>Open <strong>Check the continuous ray</strong> and choose <strong>Save annotated views</strong> to export the current RGB and depth images with the prediction, four weights and decisions. The SVG includes the evaluation result. Keep it out of the estimator input.</p>
+<p>Add a regression test for an exact threshold, an inactive corner or an unsupported depth. Return your script or notebook, the table, one annotated image and a short decision paragraph. For a second scenario, investigate the effect of <a href="shield.html">delayed camera poses during a crossing</a>.</p>
+</article></main><footer>4D Vision for Robotics · Synthetic data · Independent learning materials</footer>
+<script src="raster.js"></script></body></html>

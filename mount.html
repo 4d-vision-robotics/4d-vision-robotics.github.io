@@ -1,0 +1,179 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where is the camera on the wrist? | 4D Vision for Robotics</title>
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="lecture.css">
+<style>
+#mount table{table-layout:fixed}
+#mount th,#mount td{color:white;border-color:#385570;background:transparent;overflow-wrap:anywhere}
+#mount th:first-child{width:13%}
+#mount th:nth-child(2){width:34%}
+#mount select{color:white;background:#17334b;font:inherit;padding:6px 12px;border-radius:6px}
+#mount td{font:15px ui-monospace,monospace}
+#mount .axis{display:flex;gap:10px;align-items:center;margin-top:16px}
+@media(max-width:480px){#mount td,#mount th{font-size:12px;padding:7px 3px}#mount td{font-size:11px}}
+#axes{margin-top:3em}
+#ax-panel{padding:20px;margin:16px 0;background:#e9f2f2;color:#143544;border:1px solid #c9dada;border-radius:12px}
+#ax-buttons{display:flex;flex-wrap:wrap;gap:6px}
+#ax-buttons button,#ax-zoom{background:#fff;font:600 14px system-ui;min-height:42px;border:1px solid #648490;border-radius:6px;color:#123a58;padding:6px 10px;cursor:pointer}
+#ax-buttons button:hover,#ax-zoom:hover{background:#d5e6ea}
+#ax-zoom{margin-bottom:10px}
+#ax-zoom[aria-pressed=true]{color:#fff;background:#13496a}
+#ax-panel .params{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;margin:18px 0}
+#ax-panel label{color:#143544;font:15px system-ui}
+#ax-panel input{display:block;width:100%;margin:4px 0 0;min-height:36px;accent-color:#0b6063}
+#ax-panel .reading{float:right;color:#913905;font-weight:700}
+.ax-plots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:12px}
+.ax-plots figure{margin:0;background:#fff;border:1px solid #bdd1d3;border-radius:8px;overflow:hidden}
+.ax-plots svg{width:100%;max-width:375px;display:block;margin:auto}
+.ax-plots figcaption{padding:10px 12px;font-size:14px;line-height:1.45;color:#123955}
+#ax-result{padding:10px 14px;border-left:3px solid #a24000;background:#fff9f0;font-variant-numeric:tabular-nums}
+.ax-table{overflow:auto}
+.ax-table table{min-width:515px;font-variant-numeric:tabular-nums;background:white;font-size:14px}
+.ax-table th,.ax-table td{padding:6px;text-align:right}
+.ax-table caption{font-weight:600;text-align:left}
+#ax-table tr[aria-current]>*{background:#ffe6b4;color:#102f42}
+@media(max-width:540px){#ax-panel{padding:10px;margin-inline:-6px}}
+@media print{#ax-buttons,#ax-panel .params{display:none}.ax-plots,#ax-panel table{break-inside:avoid}.ax-plots svg{max-height:200pt}#axes{break-before:page}}
+</style><noscript><style>.bench>*:not(noscript){display:none!important}.bench noscript{display:block}</style></noscript>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
+<main id="main"><article>
+<a href="01.html">← Lesson 01</a><p class="num">Robotics extension · Calibration</p>
+<h1>Where is the camera on the wrist?</h1>
+<p>A camera observes the same fixed target from five wrist poses. You know the camera’s orientation relative to the wrist. Can you recover its position if no one has surveyed the target?</p>
+<p>Use the camera-to-world convention from lesson 01. By the end you should be able to eliminate an unknown target location, explain an unobservable direction and distinguish small residuals from accurate calibration.</p>
+<div class="toc"><a href="#mount">Experiment</a><a href="#model">Measurement model</a><a href="#solve">Fit the offset</a><a href="#lab">Python lab</a><a href="#axes">Unknown rotation</a></div>
+<p class="aside"><strong>Predict first.</strong> Imagine the gripper only rotates about its x axis. Move the assumed camera center 25 mm along that axis. Does the target move differently across poses, or does its inferred location shift identically in every frame?</p>
+<figure class="bench" id="mount">
+<div class="bench-head"><strong>Probe the calibration minimum</strong><button type="button">Reset</button></div>
+<noscript>JavaScript enables the interactive sensitivity curves. The Python lab reproduces the fits.</noscript>
+<div class="presets"><button type="button">Translation only</button><button type="button">One axis</button><button type="button">Weak second axis</button><button type="button">Exact observations</button></div>
+<svg id="response" viewBox="0 0 430 272" role="img" aria-label="Target scatter after perturbing the fitted camera translation. A flat curve indicates an unobservable direction." ></svg>
+<figcaption>The solid curve follows the selected wrist axis. The other axes use dashed curves. Equal curves overlap. A flat response means all offsets along that direction fit equally well.</figcaption>
+<p id="probe-report" class="status" aria-live="polite"></p>
+<div class="params">
+<label for="alpha">Wrist x rotation <span class="reading" aria-hidden="true"></span><input type="range" id="alpha" min="0" max="35" value="20"></label>
+<label for="beta">Wrist y rotation <span class="reading" aria-hidden="true"></span><input type="range" id="beta" min="0" max="35" value="20"></label>
+<label for="noise">Noise amplitude <span class="reading" aria-hidden="true"></span><input type="range" id="noise" min="0" max="5" step=".25" value="1"></label>
+<label for="probe">Probe displacement <span class="reading" aria-hidden="true"></span><input type="range" id="probe" min="-30" max="30" value="15"></label>
+</div>
+<div class="axis"><label for="axis">Probe axis</label><select id="axis"><option value="0">Wrist x</option><option value="1">Wrist y</option><option value="2">Wrist z</option></select></div>
+<p id="mount-report" class="status" aria-live="polite"></p>
+<table><caption>Estimate and response to the probe</caption><thead><tr><th>Axis</th><th>Sensitivity</th><th>Fit (mm)</th><th>Scatter (mm)</th></tr></thead><tbody id="mount-output"></tbody></table>
+<figcaption>Each row evaluates the same displacement along a different axis. Fit gives the camera center in wrist coordinates. The simulator uses a true center of (60, −25, 85) mm.</figcaption>
+</figure>
+<h2 id="model">1 · Write one equation per observation</h2>
+<p>Let Rᵢ and tᵢ map wrist coordinates into the robot base at pose i. A camera observes the target in metric 3D at pᵢ. Let Q rotate camera vectors into the wrist and d locate the camera center in the wrist. In this lab Q is a known +5° rotation around y. The fixed target has unknown base coordinates P.</p>
+<pre>P = Rᵢ (Q pᵢ + d) + tᵢ
+yᵢ = Rᵢ Q pᵢ + tᵢ
+P = yᵢ + Rᵢ d</pre>
+<p>The simulator provides 3D observations directly. It assumes a rigid mount, simultaneous pose and camera samples and a stationary target. It does not render a sensor field of view. The estimation code receives the wrist poses and observed camera points. It cannot use the true target or mount to fit d.</p>
+<h3>How the five poses are chosen</h3>
+<p>Start with identity orientation, then apply +α and −α around x, followed by +β and −β around y, each measured relative to identity. Wrist origins also change at every sample. The synthetic camera observations include a repeatable sinusoidal perturbation in each coordinate. Its amplitude is a bound per coordinate, not a standard deviation.</p>
+<h2 id="solve">2 · Eliminate the unknown landmark</h2>
+<p>If all inferred positions agree, they also agree with their mean. Subtract the mean equation from each observation. Write R̄ for the entry-wise mean of the rotation matrices. It need not be a rotation. Its role is simply to center the linear equations.</p>
+<pre>(Rᵢ − R̄)d = ȳ − yᵢ
+Aᵢ = Rᵢ − R̄       bᵢ = ȳ − yᵢ
+H = Σ Aᵢᵀ Aᵢ       g = Σ Aᵢᵀ bᵢ
+H d̂ = g</pre>
+<p>Stacking the three rows per sample defines a least-squares problem. Expanding Σ ‖Aᵢd − bᵢ‖² and setting its derivative to zero gives the displayed normal equations. When H is invertible, solve for d̂, then average yᵢ + Rᵢd̂ to estimate P.</p>
+<p>The script uses a tiny pivoted solver so every operation is inspectable. Forming normal equations squares the condition number of the full-column-rank design. A direct QR or singular-value factorization is preferable for more demanding numerical work.</p>
+<h3>Three ways to move</h3>
+<table><thead><tr><th>Pose family</th><th>Effect on the design</th><th>Recoverable information</th></tr></thead>
+<tbody><tr><td>Translation only</td><td>Every Rᵢ is the same</td><td>No offset component is identifiable</td></tr>
+<tr><td>Only x rotations</td><td>Rᵢ eₓ is constant</td><td>y and z can be recovered with nonzero rotation. x remains free.</td></tr>
+<tr><td>Nonzero rotations about both axes</td><td>No common fixed direction in this pose family</td><td>All three components are identifiable</td></tr></tbody></table>
+<p>With only x rotations, replace d by d + λeₓ. Each inferred target moves by the same λeₓ, so its scatter is unchanged. Measuring the target independently would remove this ambiguity. More translations with the same orientation would not.</p>
+<h2>3 · Probe a weak direction</h2>
+<p>Let S(d) be the mean squared distance of the inferred targets from their centroid. At a least-squares minimum the linear term in a small displacement vanishes. Because the objective is quadratic, the following expression is exact for every displacement δ along a unit vector eⱼ.</p>
+<pre>S(d̂ + δeⱼ) = S(d̂) + δ² Hⱼⱼ / N
+sensitivityⱼ = Hⱼⱼ / N
+displayed scatter = √S</pre>
+<p>For this symmetric choice of rotations, H is diagonal. Therefore a zero diagonal entry identifies a fully free coordinate. With arbitrary orientations one must inspect the null space of the full design. A diagonal test alone can miss a free direction that is a combination of axes.</p>
+<div class="aside"><strong>Worked example.</strong> At α = β = 20° the x sensitivity is about 0.047664. With noise disabled a 25 mm error along x produces 25√0.047664 ≈ 5.46 mm of scatter. Reduce β to 1° and the same displacement produces only about 0.276 mm. The fit has become much less informative about x.</div>
+<h2 id="lab">4 · Compare accuracy and consistency</h2>
+<p>Prefer a notebook? <a download href="labs/mount.ipynb">Download mount.ipynb</a> and run the cells in order with a Python 3.9+ kernel. It includes the model, a plot with a data table and the implementation checks.</p>
+<p><a download href="labs/mount.py">Download mount.py</a> and run it in Python 3.9+. The first command follows the observation settings above. Probe displacement affects the response plot only.</p>
+<pre id="mount-command">python3 mount.py --alpha 20 --beta 20 --noise-mm 1</pre>
+<pre>python3 mount.py --test
+python3 mount.py --beta 0
+python3 mount.py --beta 1
+python3 mount.py --beta 20</pre>
+<p>The single-axis case reports a non-unique fit. The browser gives the identifiable components separately because it uses the special diagonal structure. With β = 1° the simulated mount error is 15.319 mm despite only 1.203 mm of scatter. With β = 20° the error is 2.547 mm and the scatter is 1.093 mm.</p>
+<ol>
+<li>Implement <code>sensitivity(samples, axis)</code>. Retain one normalization per observation. Run <code>python3 mount.py --grade</code>.</li>
+<li>Fix α = 20°. Sweep β through 0°, 1°, 5°, 10°, 20° and 35°. Record the estimated x offset, sensitivity and target scatter. Mark non-unique estimates as such.</li>
+<li>In a copy of the script, double the wrist translations while keeping all rotations unchanged. Regenerate the measurements and explain the effect on H.</li>
+<li>Write a short argument for choosing calibration poses. Specify which conclusions depend on known mount rotation and a fixed but unsurveyed target. This is a simulation exercise with no robot actuation.</li>
+</ol>
+<h2>5 · Relate the simplified model to full calibration</h2>
+<p>The <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV camera calibration reference</a> describes the eye-in-hand transform in <code>calibrateHandEye</code>. For a target pose observed at multiple times, let Gᵢ map gripper to base, X map camera to gripper, and Cᵢ map target to camera. The full chain must remain fixed.</p>
+<pre>G₁ X C₁ = G₂ X C₂
+(G₂⁻¹ G₁) X = X (C₂ C₁⁻¹)</pre>
+<p>This is the AX = XB relation. Full hand-eye calibration uses pose observations to estimate rotation as well as translation. The present experiment deliberately holds Q fixed. One unsurveyed 3D point and a known Q define a different estimation problem.</p>
+<details><summary>Check · Would a perfect training residual certify an accurate mount?</summary><p>No. In the single-axis, noise-free case an entire line of offsets yields zero scatter. Hold out observations with a different axis or measure an independent landmark before assessing accuracy.</p></details>
+<section id="axes" aria-labelledby="axis-title">
+<p class="num">Second experiment · Full hand–eye calibration</p>
+<h2 id="axis-title">6 · Can you recover the camera orientation too?</h2>
+<p>Suppose a remounted camera has an unknown rotation as well as an unknown offset. You can observe a rigid calibration board with a known pattern and scale. Each capture now gives the board’s full pose in camera coordinates. You also know the gripper pose from robot kinematics. Keep the board fixed. How far apart should you choose the axes of two test turns?</p>
+<p><strong>Prerequisites.</strong> Compose rigid transforms, take a dot and cross product and solve a small linear least-squares problem. Your goal is to recover a rotation from two direction pairs, find the translation it implies and test how errors in a turn axis affect a new 3D point.</p>
+<h3>Make two relative measurements</h3>
+<p>Count the reference as pose 0. Record two more poses i = 1, 2. The robot reports G and the camera reports C using the directions above. Equate the two ways to reach the fixed board. With the reference on the left after cancellation, write</p>
+<pre>Gᵢ X Cᵢ = G₀ X C₀
+Aᵢ = G₀⁻¹ Gᵢ       Bᵢ = C₀ Cᵢ⁻¹
+Aᵢ X = X Bᵢ</pre>
+<p>Write X = (Q, d), A = (R, t), B = (S, u), with all translations in meters. Apply both sides to an arbitrary camera point. Matching the linear and constant terms gives two equations.</p>
+<pre>R Q = Q S      →     R = Q S Qᵀ
+R d + t = Q u + d
+(R − I)d = Q u − t</pre>
+<p>Conjugation changes coordinates but preserves rotation angle. If S rotates about b then S b = b, so R(Q b) = Q b. Thus Q carries the camera axis b to the gripper axis a. Choose consistent signs using the skew part of each rotation. For turns strictly between 0° and 180°, normalize (R₃₂ − R₂₃, R₁₃ − R₃₁, R₂₁ − R₁₂) to obtain the oriented axis. Its unnormalized length is 2 sin θ. This recipe is unstable near both endpoints.</p>
+<h3>Keep the first match exact</h3>
+<p>One matched axis allows free twist about it. A second direction can fix that twist. For either ordered pair of unit axes (v, w), subtract the component of w along v and form a right-handed frame with the resulting direction.</p>
+<pre>p = w − v(vᵀw)
+h = p / ‖p‖
+F(v, w) = [ v   h   v × h ]     columns
+Q̂ = F(a₁, a₂) F(b₁, b₂)ᵀ</pre>
+<p>The transpose reads camera coordinates in the camera-axis frame. The other factor writes those components in gripper coordinates. Reject a pair if the perpendicular component vanishes. With inconsistent angles between the measured axes, this estimator prioritizes the first direction. A symmetric least-squares fit would address a different error model.</p>
+<p>Now stack both translation equations and solve for d̂ using Q̂. Each R − I kills motion along its axis. A single turn cannot determine that component. Two nonparallel turns have no shared null direction. Record the root mean square of the two <em>vector</em> residuals, dividing by two before the square root.</p>
+<h3>A one-degree error</h3>
+<p>The reference gripper pose is identity. Command 55° around z, then a separate 35° turn from the reference about (sin φ, 0, cos φ). Both turns keep the gripper origin fixed. The simulator uses the earlier 5° y mount rotation and d = (60, −25, 85) mm. It generates exact relative camera motions by B = X⁻¹ A X. It then perturbs only the second reported rotation axis by ε toward gripper y, leaving its angle and translation unchanged. This is a controlled error in a pose estimate.</p>
+<p><strong>Predict first.</strong> Set φ = 10° and ε = 1°. If both vector translation residuals were smaller than 1 mm, would that certify a 5 mm position tolerance at another point? Keep the probe out of the fit. Its true displacement from the camera center in gripper coordinates is (300, 0, 1000) mm.</p>
+<div id="ax-panel" hidden>
+<div id="ax-buttons"><button type="button">Parallel</button><button type="button">Nearly parallel</button><button type="button">10° apart</button><button type="button">60° apart</button><button type="button">Right angle</button><button type="button">Exact data</button></div>
+<div class="params">
+<label for="ax-sep">Axis separation φ <span aria-hidden="true" class="reading" id="ax-s"></span><input type="range" min="0" max="90" step="1" value="10" id="ax-sep"></label>
+<label for="ax-err">Axis error ε <span aria-hidden="true" class="reading" id="ax-e"></span><input type="range" min="-5" max="5" step="0.5" value="1" id="ax-err"></label>
+</div>
+<button id="ax-zoom" type="button" aria-pressed="false">Show fit RMS alone</button>
+<div class="ax-plots"><figure><svg role="img" id="ax-compass" viewBox="0 0 304 326" aria-label="Projected axes"></svg>
+<figcaption>Look down the first axis. The second axis projects into the xy plane. Rotate the dashed direction to the solid direction. Lengths are dimensionless and the drawing rescales at each setting.</figcaption></figure>
+<figure><svg role="img" id="ax-plot" viewBox="0 0 304 326" aria-label="Probe and fit errors"></svg>
+<figcaption id="ax-legend">Hold the axis error fixed. The line at the selected separation compares the training fit and the independent probe. Each integer separation from 1° to 90° is a new fit. The vertical scale adjusts to the errors.</figcaption></figure></div>
+<p id="ax-result" role="status"></p>
+<div class="ax-table" tabindex="0" role="region" aria-label="Numerical comparison at the same measurement error"><table><caption>Selected and reference trials. Center and probe columns report 3D errors.</caption>
+<thead><tr><th scope="col">φ</th><th scope="col">Twist (°)</th><th scope="col">Axis gap (°)</th><th scope="col">Fit RMS (mm)</th><th scope="col">Center (mm)</th><th scope="col">Probe (mm)</th></tr></thead><tbody id="ax-table"></tbody></table></div>
+<pre id="ax-cmd">python3 mount.py --axes --separation 10 --tilt 1</pre>
+</div>
+<p><strong>Read the results.</strong> Twist is the signed z rotation of Q̂ Qᵀ. The axis gap is the angle between a₂ and Q̂ b₂. The center error compares d̂ with d. For the probe, transform the same camera point through the fitted and reference mounts and measure the distance. Only the axis gap and translation fit can be obtained from the calibration pairs without additional truth.</p>
+<details><summary>Derive the twist and predict the error at the probe</summary>
+<p>Express the second measured axis using the true gripper coordinates. Its components are (sin φ cos ε, sin ε, cos φ cos ε). The ideal projection points along x with length sin φ. The perturbed projection has a nonzero y component. The fitted rotation has to undo its azimuth.</p>
+<pre>ψ = −atan2(sin ε, sin φ cos ε)
+Q̂ = Rz(ψ) Q
+p = Qᵀ (0.30, 0, 1.00)ᵀ
+probe error = ‖(Q̂ − Q)p + d̂ − d‖</pre>
+<p>For small ε and |ε| much smaller than sin φ, ψ ≈ −ε / sin φ in radians. At φ = 10°, ε = 1°, the exact twist is −5.740°. The axis gap is only 0.049°. Translation RMS is 0.686 mm, so even the largest of the two residuals is at most √2 × 0.686 ≈ 0.970 mm. Yet center error is 6.088 mm and probe error is 35.657 mm. The 300 mm transverse lever turns a small angular error into a large displacement. Add the two error vectors before taking the norm.</p>
+<p>At φ = 1°, ε = 1°, the approximation is outside its small-ratio regime. The exact twist is −45.004°, translation RMS is 0.495 mm and probe error is 277.059 mm. At φ = 60° the same ε gives −1.155°, 0.638 mm and 6.785 mm. A ranking by fit RMS alone favors the worse transfer. At φ = 0°, report non-uniqueness even if the measured camera axes appear distinct.</p></details>
+<details><summary>Check · At 90° separation, does a zero axis gap prove the mount is right?</summary>
+<p>No. Tilting the second axis toward y leaves it perpendicular to z. A wrong twist aligns both measured directions exactly. At ε = 1° the fit still has a −1° twist and the probe misses by 5.990 mm. Additional independent motions, pose uncertainty and a separate validation target matter.</p></details>
+<h3>Implement the two-axis solver</h3>
+<p>Use the <a href="axes.pdf" download>two-page worksheet (PDF)</a>. Download <a href="labs/mount.py" download>mount.py</a> or open section 7 of the <a href="labs/mount.ipynb" download>mount notebook</a>. The analytic prediction is visible from the start. Run the last command after implementing <code>align_axes</code>. This second task runs independently of the offset exercise.</p>
+<pre>python3 mount.py --axes --separation 1 --tilt 1
+python3 mount.py --axes --separation 60 --tilt 1
+python3 mount.py --grade-axes</pre>
+<ol><li>Use only the four unit vectors passed to your function. Return a proper rotation or <code>None</code> for a collinear pair. Test an antiparallel pair and one case where camera-to-gripper differs from its transpose.</li>
+<li>Record all five quantities at 0°, 1°, 10°, 60° and 90° with ε = 1°. Reverse the perturbation and explain which sign must reverse. Does the probe distance have to be symmetric if the mount translation has a nonzero y component?</li>
+<li>Choose two test motions and an independent probe. Describe a failure that the fit alone misses. State what additional observations you would request before trusting the calibration. Use simulated poses only.</li></ol>
+<p><strong>Reading.</strong> In the <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV calibration reference</a>, find <code>calibrateHandEye</code>. Trace the directions of the gripper-to-base, target-to-camera and camera-to-gripper transforms and explain why two relative motions require three poses. The ordered-axis estimator here is a teaching construction. The library supports multiple methods with different objectives.</p>
+</section>
+<a class="cta" href="02.html">Next · Reconstructing a moving scene →</a>
+</article></main><script src="mount.js"></script><script src="axes.js"></script></body></html>
