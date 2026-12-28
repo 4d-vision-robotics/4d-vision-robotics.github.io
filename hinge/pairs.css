@@ -1,0 +1,147 @@
+h1{font-size:clamp(34px,4.2vw,51px)}
+.settings{grid-template-columns:repeat(4,1fr);gap:20px;align-items:end;margin-bottom:16px}
+.settings label{gap:2px}
+.settings strong{float:right;color:var(--teal);font:600 14px/1.6 var(--mono)}
+input[type=range]{width:100%;min-width:0;margin:0;display:block;height:42px;accent-color:var(--teal)}
+#angle{accent-color:var(--orange)}
+#cursor-value{color:var(--orange)}
+#plot{width:100%;display:block;cursor:crosshair}
+svg text{font:15px var(--mono);fill:#e2edf6}
+svg polyline{stroke-linejoin:round;stroke-linecap:round;fill:none}
+.zoom{display:flex;align-items:center;gap:7px;font-size:14px;cursor:pointer;min-height:36px;margin:0 0 5px}
+.zoom input{width:18px;height:18px;accent-color:var(--orange);margin:0}
+.allowed{fill:#254b55}
+.grid{stroke:#486074;stroke-width:1}
+.bound{stroke:#86b6ad;stroke-dasharray:2 4}
+.trace0{stroke:#65f3da;stroke-width:2.5}
+.trace1{stroke:#ffc186;stroke-width:2.3;stroke-dasharray:7 6}
+.yes0,.sample0{fill:#65f3da}
+.yes1,.sample1{fill:#ffc186}
+.off{fill:#314256}
+.sample0{stroke:#65f3da;stroke-width:2.5;fill:#0b1b29}
+.sample1{stroke:#0b1b29;stroke-width:1.4}
+.cursor{stroke:white;stroke-width:1.5;stroke-dasharray:4 5}
+.legend{justify-content:center;margin:4px 0 7px;gap:15px}
+.legend i{display:block;width:23px}
+.nominal{border-top:3px solid #65f3da}
+.shifted{border-top:3px dashed #ffc186}
+.band{background:#254b55;border:1px solid #86b6ad;height:12px}
+.scrub,.step,.links{display:flex;align-items:center;gap:9px}
+.scrub{font-size:14px;gap:16px;border-top:1px solid #38506a}
+.step button{background:#20374c;border-color:#7393b0;color:white;font-size:14px;flex:1}
+.step button:hover:not(.hc-stage,:disabled){background:#355169}
+#plot-note{font-size:14px;color:#cbdce8;margin:11px 0 2px;line-height:1.45}
+.readout h2{font-size:clamp(26px,2.45vw,34px)}
+#record{table-layout:fixed;margin:20px 0 13px;font-size:14px}
+#record th:first-child{width:25%}
+#record th,#record td{padding:12px 5px}
+#record tbody td{font:580 14px/1.45 var(--mono)}
+#record tr:last-child td{font:14px/1.4 system-ui}
+#record .plotted{background:#e2eee9;color:#06493f}
+#limits{font-size:14px;color:var(--muted)}
+#pairs{margin:40px 0 0;padding-top:27px;border-top:1px solid var(--line);font-size:16px}
+.columns{display:grid;grid-template-columns:1fr 1fr;gap:6%;margin:21px 0}
+#counts{margin:0 0 14px}
+#counts tbody tr:first-child td:nth-child(3){background:#fae6d3;color:#7c2e07;font-weight:700}
+#counts tbody tr:nth-child(2) td:nth-child(2){background:#d9efea;color:#074f43;font-weight:700}
+#summary{font-weight:610}
+#groups div{padding-block:10px}
+#groups dd{font-size:15px}
+#changed,.links{margin-top:14px}
+.links{flex-wrap:wrap}
+.links button{color:#12566d}
+#ablation{padding:24px 0;border-top:1px solid var(--line)}
+#ablation h3,.evidence h3{margin-bottom:9px}
+#resets{margin:12px 0}
+#resets td{font:600 15px var(--mono)}
+#resets button{padding:5px 9px;min-width:85px;color:#075875}
+#overlap{font-weight:580}
+.evidence{background:#e5efef;padding:18px 23px;font-size:15px}
+pre{font:15px/1.5 var(--mono);background:#e5ecef;padding:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#cli{background:white;margin:12px 0}
+@media(max-width:1060px){
+ .jumps{display:grid;grid-template-columns:repeat(3,1fr)}
+ .jumps button{padding-inline:5px}
+ #record tbody td{font-size:12px}
+ #record th,#record td{padding:9px 3px}
+ .settings{gap:14px}
+}
+@media(max-width:800px){
+ .settings{grid-template-columns:repeat(2,1fr);gap:4px 19px}
+ .columns{grid-template-columns:1fr;gap:16px}
+ #record tbody td{font-size:14px}
+ #record{margin-top:12px}
+ .step button{padding:6px}
+}
+@media(max-width:550px){
+ .settings strong{font-size:12px}
+ .jumps b{display:none}
+ .jumps button{font-size:13px;white-space:normal}
+ .step button{font-size:13px;padding:6px 2px}
+ .legend{gap:10px;font-size:12px}
+ .legend i{width:16px}
+ .telemetry{letter-spacing:0}
+ #record tbody td{font-size:12px}
+ #record th:first-child{width:26%}
+ #record th,#record td{padding:8px 2px}
+ #record th{font-size:13px}
+ #groups dd{font-size:13px}
+ #resets button{min-width:0;font-size:13px;padding:5px}
+ .evidence{padding:12px}
+ .links button{font-size:14px;padding:6px}
+ #plot-note{font-size:13px}
+}
+@media(max-width:375px){
+ .settings label{font-size:13px}
+ .jumps button{font-size:12px;padding-inline:1px}
+ .legend{gap:7px}
+ .legend i{width:13px}
+ .step button{font-size:12px}
+ #record tbody td{font-size:11.5px}
+ #resets,#record th{font-size:12px}
+ #resets th,#resets td{padding-inline:1px}
+ #groups div{flex-wrap:wrap}
+ .links{gap:5px}
+}
+@media print{
+ @page{size:letter;margin:14mm}
+ .intro{padding:0 0 7pt}
+ .intro h1{font-size:20pt}
+ .intro>p{font-size:10pt}
+ .label{font-size:9pt}
+ .scrub,.step,.links,.download,.zoom{display:none}
+ #trial,#experiment{break-after:page}
+ #setup{font:600 9pt var(--mono);margin:0 0 8pt}
+ .bench{display:block;break-inside:auto}
+ .viewer,.evidence,#counts,#record,.math,article aside{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .viewer{background:var(--night);color:white;padding:6pt 10pt}
+ .telemetry{color:white;margin-bottom:0;font-size:8pt}
+ #plot{max-width:370pt;margin:auto}
+ .legend{display:flex!important;margin:0;gap:10pt;font-size:9pt}
+ .legend span{min-height:16pt}
+ #plot-note,#limits{font-size:9pt;margin-top:5pt}
+ .readout{margin-top:10pt}
+ #status{font-size:15pt;margin-bottom:4pt}
+ #record{margin:7pt 0}
+ #record th,#record td,#record tbody td,#record tr:last-child td{padding:3pt;font-size:9pt}
+ .prompt{margin:9pt 0 0;font-size:10pt;border-bottom:1px solid #9bacba;padding-bottom:26pt}
+ #pairs{margin:0;padding:0;border:0;font-size:10pt}
+ #pairs h2{font-size:16pt}
+ .columns{grid-template-columns:1fr 1fr;gap:15pt;margin:10pt 0}
+ #groups dd,#resets button,#resets td,#counts,#resets{font-size:9pt}
+ #groups div{padding:4pt 0}
+ #counts th,#counts td,#resets th,#resets td{padding:3pt}
+ #counts,#resets{margin:5pt 0}
+ #resets button{opacity:1;border:0;padding:0;min-height:0;min-width:0}
+ #ablation{padding:9pt 0}
+ .evidence{font-size:9.5pt;padding:9pt;margin-top:13pt}
+ #ablation h3,.evidence h3{font-size:12pt;margin-bottom:5pt}
+ #cli,pre{font-size:9pt;padding:6pt;margin:6pt 0;line-height:1.35}
+ #method{margin:0;font-size:10pt;line-height:1.27}
+ #method h2{font-size:16pt;margin:3pt 0 6pt}
+ #method h3{font-size:12pt;margin:10pt 0 5pt}
+ #method .math,#method aside{padding:6pt;font-size:9.5pt;margin:5pt 0}
+ #method p:not(.label){margin-bottom:5pt}
+ main:has(#experiment[hidden]) #method{font-size:9.5pt}
+ main:has(#experiment[hidden]) .intro>p,main:has(#experiment[hidden]) #method>.label{display:none}
+}

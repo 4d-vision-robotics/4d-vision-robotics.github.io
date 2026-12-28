@@ -138,6 +138,31 @@ python3 part.py --delay-50 3 --delay-52 0 --shift-52 20</pre>
 <p>At 53, should an older measurement that just arrived replace the one already used at 52? Compare capture and arrival columns. Keep the newest capture when arrivals tie. Change the two delays to create a tie and explain your result.</p>
 </details>
 <div class="part-links"><a href="04.html#part">← Previous case</a><a href="part.pdf" download>Worksheet (PDF)</a><a href="#submit">Review the memo →</a></div></section><!--path-end-->
+<section id="optical-transfer" aria-labelledby="transfer-title">
+<h2 id="transfer-title">Optional transfer · From a track to a reading</h2>
+<p>Suppose the block is replaced by a printed mark on a moving lid. An ideal inspection beam has to hit the mark, travel between 40 and 50 mm and arrive within 6° of the surface normal. If two optical heads see the same centered spot, would your position score tell you which reading to trust?</p>
+<p>Open <a href="hinge/probe.html">the single-beam experiment</a> and compare <strong>Nominal</strong> with <strong>Centered again</strong>. Hold the true frame fixed. Report the spot, travel and incidence for both. Identify the difference between estimating a material point and estimating the orientation of its supporting plane.</p>
+<p>In <a href="hinge/pairs.html">the paired sweeps</a>, decide whether two sets of 22 accepted readings are interchangeable. Match on signed angle and preserve all 81 rows. Then use <a href="hinge/tolerance.html">the continuous bound</a> to find an error missed by those samples. In four sentences, distinguish a count on a fixed test set, a counterexample and a guarantee over an interval. State one assumption needed for the guarantee.</p>
+<details id="rim-transfer"><summary>Try a hidden point · Can you recover the stud at frame 40?</summary>
+<p>Compare the <a href="hinge/index.html?point=stud&amp;frame=40">outer stud</a> and the <a href="hinge/index.html?point=rim&amp;frame=40">lid rim</a>. The stud is hidden. You are handed one correctly identified point on the same rigid link. Its exact image location is measured before pixel rounding. Use its camera z depth and the supplied camera and carrier poses.</p>
+<p>After extracting the inspection kit, save these lines as <code>rim.py</code> next to <code>scene.py</code>. Run <code>python3 rim.py</code>. Coordinates are in millimeters.</p>
+<pre id="rim-start" style="padding:9px;background:white;font-size:14px;white-space:pre;overflow:auto"><code>import scene as s
+f = s.scene(40)
+u = 160.268708
+v = 54.314036
+z = 835.403954
+p = s.lift(
+    f.camera, u, v, z
+)
+base = f.links["base"]
+q = base.local(p)
+r = s.sub(q, s.HINGE)
+print(r)</code></pre>
+<p>The rim starts at (12, −136, 4) in lid coordinates. Opening by θ rotates it by −θ about the hinge x axis. Recover θ by comparing the angles of the two vectors in the (−y, z) plane. Apply the same rotation to the stud at (60, −104, 8). Add back the hinge position and transform to world coordinates. Predict the stud position before consulting any true lid pose.</p>
+<p>As a check, the rim and stud remain 57.8273 mm apart. Explain why that distance alone cannot establish the right position, and why one identified point would be insufficient for unrestricted 3D rotation. If your tracker lost the rim identity, what additional check would you require?</p>
+</details>
+<p><a href="hinge/inspection.zip" download>Download the independent lab and report template (ZIP)</a>. The optical head is a simulated point and direction. A successful endpoint test says nothing about the path of a physical robot. This exercise carries no additional core points.</p>
+</section>
 <!--path-start--><section class="unit-options" id="more" aria-labelledby="more-title">
 <p class="num">Optional resources · 05</p>
 <h2 id="more-title">Choose what to practice next</h2>
@@ -145,6 +170,7 @@ python3 part.py --delay-50 3 --delay-52 0 --shift-52 20</pre>
 <div><strong>Test your implementation</strong><span><a href="#record">Lab record</a><a href="#debug">Code review</a><a href="#relations">Paired tests</a></span></div>
 <div><strong>Investigate a failure</strong><span><a href="#study">Model study</a><a href="#matched">Paired comparison</a><a href="phase.html">Moving fixture</a><a href="routes.html#route-05">Investigation E</a></span></div>
 <div><strong>Work through a new case</strong><span><a href="witness.html#dropout">Where could the part be during a gap?</a><a href="dropout.pdf" download>Two-page worksheet (PDF)</a></span></div>
+<div><strong>Track an opening lid</strong><span><a href="hinge/index.html">Scene viewer</a><a href="hinge/probe.html">Optical inspection</a><a href="hinge/pairs.html">Paired sweeps</a><a href="hinge/tolerance.html">Continuous bounds</a><a href="hinge/inspection.zip" download>Inspection lab (ZIP)</a></span></div>
 </section><!--path-end-->
 <!--path-start--><div class="unit-library"><h3>Related experiments</h3><ul>
 <li><a href="tip.html#sweep">Continuous motion · Check the tip between two perfect poses</a></li>

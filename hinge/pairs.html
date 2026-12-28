@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Did the shift matter? · 4D Vision for Robotics</title>
+<meta name="description" content="Compare two optical inspection sweeps at 81 signed angles. Follow gained and lost readings, audit one component at a time and reproduce the result in Python.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="pairs.css">
+<script defer src="model.js"></script><script defer src="probe-model.js"></script>
+<script defer src="probe-view.js"></script><script defer src="probe-pairs.js"></script>
+<script defer src="pairs.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Paired inspection">
+<a class="brand" href="index.html"><b aria-hidden="true">◈</b> 4D Vision</a>
+<a href="probe.html">Single beam</a><a href="#method">Method</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro">
+<div><p class="label">Lab 05 · Paired measurements</p><h1>Did the shift matter?</h1></div>
+<p>In the first example, two sweeps each pass 22 of 81 tests. Match the angles before you decide whether they are interchangeable.</p>
+</div>
+<p id="fallback">Enable JavaScript for the live comparison or follow the <a href="#method">worked investigation</a> and run the Python lab.</p>
+<div id="experiment" hidden>
+<section id="trial" aria-label="Two angle sweeps">
+<div class="jumps" role="group" aria-label="Choose an investigation">
+<button data-scene="0"><b>01</b> Same total</button><button data-scene="1"><b>02</b> Only z</button>
+<button data-scene="2"><b>03</b> New reasons</button><button data-scene="3"><b>04</b> Double count</button>
+<button data-scene="4"><b>05</b> Boundary</button><button data-scene="5"><b>06</b> No shift</button>
+</div>
+<div class="settings">
+<label><span>Shift x <strong id="x-out"></strong></span><input type="range" id="x" min="-8" max="8" step="0.25"></label>
+<label><span>Shift y <strong id="y-out"></strong></span><input type="range" id="y" min="-8" max="8" step="0.25"></label>
+<label><span>Shift z <strong id="z-out"></strong></span><input type="range" id="z" min="-8" max="8" step="0.25"></label>
+<label>Plot<select id="metric"><option value="travel">Travel</option><option value="radius">Spot radius</option><option value="tilt">Incidence</option></select></label>
+</div>
+<p class="print-only" id="setup"></p>
+<div class="bench">
+<div class="viewer">
+<div class="telemetry"><span id="title"></span><span id="cursor-value"></span></div>
+<svg id="plot" aria-hidden="true"></svg>
+<div class="legend"><span><i class="nominal"></i> Nominal</span><span><i class="shifted"></i> Shifted</span><span><i class="band"></i> Allowed</span></div>
+<div class="scrub"><label for="angle">Angle</label><input type="range" id="angle" min="-10" max="10" step=".25" aria-describedby="plot-note"></div>
+<label class="zoom"><input type="checkbox" id="zoom"> Focus on 17 angles</label>
+<div class="step"><button id="prev">← Previous change</button><button id="next">Next change →</button></div>
+<p id="plot-note"><span id="window-note"></span> The band applies to the selected measurement. The two strips below the graph mark angles that pass <strong>all three</strong> tests, nominal above shifted. Marks are discrete samples.</p>
+</div>
+<div class="readout">
+<div aria-live="polite" aria-atomic="true"><p class="label" id="sample"></p><h2 id="status"></h2><p id="why"></p></div>
+<table id="record">
+<caption>One matched test</caption>
+<thead><tr><th scope="col">Measure</th><th scope="col"><a id="nominal" href="probe.html">Nominal</a></th><th scope="col"><a id="shifted" href="probe.html">Shifted</a></th></tr></thead>
+<tbody id="readings"></tbody>
+</table>
+<p id="limits">Require a spot radius ≤ 4 mm, travel from 40 to 50 mm and incidence ≤ 6°. Follow either column heading to inspect the beam.</p>
+</div>
+</div>
+<p class="print-only prompt">Keep the signed angle fixed. Which measurement explains the decision? Which input would you change to test your explanation?</p>
+</section>
+<section id="pairs" aria-labelledby="pairs-title">
+<p class="label">All 81 angles · frame 0</p>
+<h2 id="pairs-title">Where do the decisions disagree?</h2>
+<div class="columns">
+<div><table id="counts">
+<caption>Rows are nominal. Columns are shifted.</caption>
+<thead><tr><th scope="col">Tests</th><th scope="col">Pass</th><th scope="col">Fail</th><th scope="col">Total</th></tr></thead>
+<tbody id="cross"></tbody></table>
+<p id="summary"></p>
+</div>
+<div>
+<dl class="measures" id="groups"></dl>
+<p id="changed"></p>
+<div class="links"><button id="gain">Inspect gain</button><button id="lose">Inspect loss</button><button id="other">New reason</button></div>
+</div>
+</div>
+<div id="ablation">
+<h3>Remove one shift at a time</h3>
+<p>Restore one component to zero. Leave the other two as set above. Compare each new sweep with the <strong>shifted</strong> one. Choose a row to apply that reset.</p>
+<table id="resets"><caption id="ref"></caption><thead><tr><th scope="col">Reset</th><th scope="col">Passes</th><th scope="col">Restored</th><th scope="col">Removed</th></tr></thead>
+<tbody id="reset-rows"></tbody></table><p id="overlap"></p>
+</div>
+<p class="print-only prompt">List one gained and one lost angle if they exist. Which reset effects overlap?</p>
+<div class="evidence">
+<h3>Take the two logs</h3>
+<p>Save both files in a new copy of the <a href="inspection.zip" download="inspection.zip">inspection kit</a>. Keep these names for the commands below. The browser keeps full precision in the files.</p>
+<div class="links"><button id="csv0">Nominal CSV ↓</button><button id="csv1">Shifted CSV ↓</button></div>
+<pre id="cli"></pre>
+<p>Run the first command on the downloads. The other lines recreate them under new names after you implement the first two functions in criteria.py.</p>
+</div>
+</section>
+</div>
+<article id="method">
+<p class="label">Lab notes · Matched outcomes</p>
+<h2>Compare like with like</h2>
+<p>Start with the <a href="probe.html">single-beam experiment</a>. Here the challenge is to preserve a common denominator, identify which tests change and diagnose a candidate explanation by intervening on the head displacement.</p>
+<h3>1 · Choose a unit</h3>
+<p>Keep the carrier and lid at clip frame 0. Evaluate a series of proposed opening errors, −10° to +10° inclusive at 0.25° intervals. Every angle has two records. The nominal head has zero displacement. The second head receives the same displacement at every angle, expressed in actual panel axes.</p>
+<p>Join the two runs on the frame and <em>signed</em> angle. Sorting each by radius pairs different tests. Dropping a rejection changes the denominator. An unavailable ray is a failed trial with missing measurements. The 81 trials here reuse a single frame and form a deterministic grid. No probability distribution over orientations was specified.</p>
+<h3>2 · Recover the missing information</h3>
+<p>Let B count passes in both runs, G the newly gained readings, L the readings lost to the shift and N failures in both.</p>
+<div class="math">Nominal = B + L &nbsp; Shifted = B + G<br>Net change = G − L<br>Disagreements = G + L<br>All tests = B + G + L + N</div>
+<aside>With displacement (3, −2, 1) mm the counts are B = 19, G = 3, L = 3 and N = 56. The pass counts agree. Yet at −2.75° travel rises from 39.9953 to 40.9965 mm, gaining a reading. At +2.25° it rises from 49.0800 to 50.0808 mm, losing one. Keep unrounded values for decisions.</aside>
+<h3>3 · Challenge a claim</h3>
+<p>Remove only the z component. Which paired decisions change now? Check the failed criteria at −10°. Two readings may both fail for different reasons. Conversely, identical decisions can accompany different measured errors.</p>
+<p>Now try (3, −3, 0) mm. At zero angle, what happens if you reset x alone? What about y alone? An angle restored by both interventions belongs only once in their union. Compare the sum and the number of distinct restored angles before attributing an improvement to individual axes.</p>
+<h3 id="code">4 · Reproduce and report</h3>
+<p>Extract the kit. After completing tasks 1 and 2, create two new files. The comparison script also works on the browser downloads before you implement the solver.</p>
+<pre>python3 probe.py --sweep --save nominal.csv
+python3 probe.py --sweep --shift 3 -2 1 --save shifted.csv
+python3 compare.py nominal.csv shifted.csv --at -2.75</pre>
+<p>Report the four counts, two changed decisions, a one-axis control and one claim the grid cannot support. The reader checks keys and numerical consistency. It trusts the recorded failure labels.</p>
+<p class="sheet-link"><a href="tolerance.html">What could the grid have missed? Test a continuous interval →</a></p>
+<a class="download" href="inspection.zip" download="inspection.zip">Download lab 05 · ZIP ↓</a>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="probe.html">Return to the single beam</a></footer>
+</body></html>
