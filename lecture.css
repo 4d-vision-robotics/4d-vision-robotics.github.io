@@ -57,7 +57,7 @@ article .compare{color:#193145;background:#eef4f5;border:1px solid #c9dadd;margi
 .compare button{color:#173e57;background:#fff;border:1px solid #a9c1cb;border-radius:6px;font:600 14px system-ui;min-height:42px;padding:8px 16px;cursor:pointer}
 .compare p {margin:12px 0;font-size:16px}
 .compare svg {max-width:590px;margin:14px auto;font:15px ui-monospace,monospace}
-.compare .report{font-weight:600;color:#164d67;margin:14px 0}
+.compare .report{white-space:pre-line;font-weight:600;color:#164d67;margin:14px 0}
 .compare .reading{color:#943f19}
 .compare details{background:#fff;padding:12px;margin:15px 0 0}
 .compare table{font-size:14px;table-layout:fixed;overflow-wrap:anywhere}

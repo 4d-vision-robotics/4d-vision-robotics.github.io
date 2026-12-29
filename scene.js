@@ -117,6 +117,55 @@
     g.beginPath();g.moveTo(u+26,v-21);g.lineTo(u+56,v-51);g.lineTo(u+72,v-51);g.stroke();
     g.fillStyle="#ffce9e";g.font="20px monospace";g.fillText(moving?"p(t)":"P(t)",u+78,v-45);
   }
+  // Work in 640 × 430 image coordinates, before high-DPI canvas scaling.
+  // The simulation stores +y toward the viewer, so camera() reverses it.
+  const split=el("split"),mirror=el("split-time");
+  const startPoint=camera(0)(...pos(0));
+  const delta=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+  const signed=n=>Math.abs(n)<.005?"0.00":(n<0?"−":"+")+Math.abs(n).toFixed(2);
+  function compare(t){
+    const time=(2*t).toFixed(2);
+    mirror.value=slider.value;
+    el("split-clock").textContent=time+" s";
+    mirror.setAttribute("aria-valuetext",time+" seconds");
+    const a=startPoint,b=camera(t)(...pos(0)),c=camera(0)(...pos(t)),d=camera(t)(...pos(t));
+    const net=delta(d,a);
+    const changes=[delta(b,a),delta(d,b),delta(c,a),delta(d,c),net];
+    split.querySelector("caption").textContent="Block center at "+time+" s · pixels";
+    split.querySelectorAll("td").forEach((cell,i)=>{
+      cell.textContent=signed(changes[Math.floor(i/2)][i%2]);
+    });
+    const xy=point=>[54+2*(point[0]-a[0]),270+2*(point[1]-a[1])];
+    const dots=[xy(b),xy(c),xy(d)];
+    for(const [j,id] of ["split-a","split-b"].entries()){
+      el(id).setAttribute("d","M54 270 L"+dots[j].join(" ")+" L"+dots[2].join(" "));
+    }
+    for(const [j,id] of ["split-mid","split-alt","split-end"].entries()){
+      const dot=el(id);
+      const box=j===1;
+      dot.setAttribute(box?"x":"cx",dots[j][0]-(box?4:0));
+      dot.setAttribute(box?"y":"cy",dots[j][1]-(box?4:0));
+    }
+    const direction=(v,neg,pos)=>Math.abs(v)<.005?"under 0.005 px "+(neg==="left"?"horizontally":"vertically"):
+      (v<0?neg:pos)+" "+Math.abs(v).toFixed(2)+" px";
+    const text=t===0?"At 0.00 s all four projections coincide.":"At "+time+" s the projected center has moved "+
+      direction(net[0],"left","right")+" and "+direction(net[1],"up","down")+".";
+    el("split-readout").textContent=text;
+    el("split-desc").textContent=text+" The solid line moves the camera first. The dashed line moves the block first. Segment values are listed in the table to two decimal places.";
+  }
+  split.querySelector(".split-controls").hidden=false;
+  function seek(v){
+    pause();
+    slider.value=v;
+    draw();
+  }
+  mirror.addEventListener("input",()=>seek(mirror.value));
+  el("split-last").addEventListener("click",()=>seek(100));
+  split.addEventListener("toggle",()=>{
+    if(split.open){
+      pause();compare(Number(slider.value)/100);
+    }
+  });
   let raf=null;
   function draw(){
     const t=Number(slider.value)/100;
@@ -124,6 +173,7 @@
     slider.setAttribute("aria-valuetext",(2*t).toFixed(2)+" seconds");
     paint(views[0],world,t,false);
     paint(views[1],camera(t),t,true);
+    if(split.open)compare(t);
   }
   function playing(on){
     const name=on?"Pause trajectory":"Play trajectory";

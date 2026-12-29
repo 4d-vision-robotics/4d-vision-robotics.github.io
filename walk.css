@@ -105,3 +105,73 @@ footer.shell{padding:28px 0}
   svg{width:auto;max-width:100%;height:72mm;margin:auto}
   figcaption{font-size:10.5pt;max-width:none;margin-top:7pt}
 }
+
+/* Projection view reuses each step's text and its labeled diagram. */
+@media screen{
+  body.projecting{overflow:hidden}
+  #project{color:#15534d;border-color:#25645c}
+  #project:hover{background:#e4f3ee}
+  .projection[open]{display:block;inset:0;margin:0;padding:0;width:100%;height:100%;height:100dvh;max-height:none;max-width:none;border:0;background:var(--paper);color:var(--print);overflow:hidden}
+  .projection::backdrop{background:#fdfaf4}
+  .deck-shell{width:min(94%,1510px);height:100%;margin:auto;display:flex;flex-direction:column}
+  .deck-tools,.deck-bottom,.deck-phases{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .deck-tools{padding:12px 4px;border-bottom:1px solid var(--hairline)}
+  .deck-tools strong,#deck-prompt,.deck-help{font:500 clamp(14px,1.22vw,18px)/1.45 var(--caption)}
+  .deck-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:clamp(12px,3vh,35px) 8px}
+  .deck-body:focus-visible{outline-offset:-3px}
+  #deck-jump{display:none}
+  .deck-body h2{font:690 clamp(30px,3.4vw,62px)/1.16 var(--book);max-width:none;letter-spacing:-.035em;margin:0 0 clamp(20px,3vh,40px)}
+  .deck-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(24px,3.3vw,60px);align-items:start}
+  .deck-layout figure{max-width:min(100%,75vh);margin:0 auto}
+  .deck-layout figcaption{font-size:clamp(15px,1.23vw,20px);color:#384855;line-height:1.4}
+  #deck-prompt{color:#873414;font-weight:650;margin:0 0 12px}
+  #deck-copy{font:normal clamp(19px,1.8vw,34px)/1.4 Georgia,serif;overflow-wrap:anywhere}
+  #deck-copy p{margin:0 0 16px}
+  #deck-copy .math{white-space:pre-wrap;font:500 clamp(16px,1.35vw,26px)/1.44 var(--caption);background:#132f44;padding:15px 18px;color:white;border-radius:5px}
+  #deck-copy .deck-result{border-left:4px solid #17665a;padding-left:16px;color:#144c43}
+  #deck-copy .try{font:600 17px/1.4 system-ui}
+  .deck-bottom{border-top:1px solid var(--hairline);padding:12px 4px 5px}
+  .deck-phases{justify-content:center;gap:8px}
+  .deck-phases button{border-color:transparent;color:#43413b;background:transparent}
+  .deck-phases button:hover{background:#e9e8e1}
+  .deck-phases [aria-current=step]{color:#124b46;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:2px;background:#e2efe9}
+  .projection button{font-size:clamp(15px,1.25vw,20px);padding:7px 14px}
+  #deck-forward{background:#14544e;color:white;border-color:#14544e;min-width:7em}
+  #deck-forward:hover{background:#0c3c38}
+  .deck-help{font-size:13px;color:#545047;text-align:center;margin:4px 0 11px}
+  .deck-announce{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0;white-space:nowrap}
+}
+@media screen and (max-width:870px){
+  #deck-jump{display:block;margin-left:auto}
+  .deck-tools{gap:5px}
+  .deck-tools strong{font-size:clamp(12px,3.2vw,15px)}
+  .deck-tools button{padding-inline:8px;white-space:nowrap}
+  #deck-counter span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .deck-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+  .deck-text{scroll-margin-top:10px}
+  .deck-layout figure{max-width:min(100%,500px)}
+  .deck-body h2{font-size:clamp(26px,5vw,37px)}
+  .deck-tools{padding:7px 4px}
+  .deck-bottom{display:grid;grid-template-columns:1fr 1fr;padding:8px 4px 10px;gap:6px}
+  .deck-phases{grid-row:1;grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr 1.2fr .9fr;gap:2px}
+  .projection .deck-phases button{padding:6px 1px;font-size:clamp(13px,3.5vw,16px);line-height:1.25}
+  .deck-help{display:none}
+  #deck-copy{font-size:20px}
+}
+@media screen and (max-width:670px){
+  nav{flex-wrap:wrap;gap:6px}
+  nav button{padding:6px 11px}
+}
+@media screen and (max-width:530px){
+  nav{display:grid;grid-template-columns:1fr auto 1fr}
+  #mode{grid-column:1/2;margin:0}
+  #project{grid-column:2/-1}
+  #mode:has(+ #project[hidden]){grid-column:1/-1}
+}
+@media screen and (max-height:475px){
+  .deck-tools,.deck-bottom{padding-block:5px}
+  .deck-phases,.deck-help{display:none}
+  #deck-forward{grid-column:2}
+  .deck-body{padding-top:12px}
+}
+@media print{.projection,.projection[open]{display:none!important}}

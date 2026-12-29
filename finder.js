@@ -67,7 +67,7 @@
       a.target="_blank";
       a.rel="noopener";
       a.setAttribute("aria-label","Open "+name+" in a new tab");
-      a.textContent=(a.closest(".field-link")?"Open "+name:".py")+" ↗";
+      a.textContent=(a.closest(".files")?".py":"Open "+name)+" ↗";
     }
     get("finder-help").append(" Offline scripts open separately. Editable copies are in the labs folder.");
   }

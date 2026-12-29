@@ -68,6 +68,29 @@ article #marker-check{margin:40px 0;padding:0}
  #paired figure{break-inside:avoid}
 }
 @media print{#tools,#picker,#picker-label,fieldset,#table{display:none}}
+#startup{margin:40px 0 0;padding:0}
+#startup [hidden]{display:none}
+#startup .params{margin-block:20px}
+#startup .params label,.startup-keep{color:#e3edf5}
+#startup .params input{min-width:20px;min-height:44px}
+#startup .params input:focus-visible{outline-offset:-2px}
+#startup .params input:disabled{opacity:.52}
+.startup-keep{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;cursor:pointer}
+.startup-keep input{flex:none;min-width:20px;width:20px;height:20px;margin:0}
+#startup-chart{font:17px ui-monospace,monospace;max-width:610px}
+#startup-score{border-left:3px solid #164f78;padding:12px 14px;background:#edf5fb}
+#startup caption{font-weight:650;margin:0 0 9px}
+#startup :is(td,th){padding:8px 5px;font-size:15px}
+#startup [aria-current]{outline:2px solid #146e6b;outline-offset:-2px}
+#startup-rows th{font-weight:500}
+@media(max-width:620px){
+ #startup .params{grid-template-columns:1fr;row-gap:3px}
+ #startup .bench{padding:11px;margin-inline:-5px}
+ #startup-chart{font-size:20px}
+ #startup :is(th,td){font-size:13px;padding:7px 2px}
+ #startup table{line-height:1.36}
+}
+@media print{#startup .startup-keep{display:none}#startup figure{break-inside:avoid}}
 </style><noscript><style>#marker-check,#tools,#plot,#picker,#picker-label,#table,#metrics,#report,#metrics+*{display:none}</style></noscript>
 <body><a class="skip" href="#main">Skip to content</a><header><nav><a class="brand" href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
 <main id="main"><article>
@@ -76,7 +99,7 @@ article #marker-check{margin:40px 0;padding:0}
 <pre>python3 audit.py --export baseline.csv
 # After implementing corrected()
 python3 audit.py --anchor --period 15 --export test15.csv</pre>
-<p><a href="#paired">Compare two runs on shared frames ↓</a></p>
+<p><a href="#paired">Compare two runs on shared frames ↓</a> · <a href="#startup">Test a late first marker ↓</a></p>
 <label id="picker-label" for="picker"><b>Choose a workbench CSV</b> · up to 256 KB</label><br>
 <input id="picker" type="file" accept=".csv,text/csv">
 <p id="notice" role="status">JavaScript is needed to inspect a file. The Python script also reports the metrics.</p>
@@ -172,7 +195,53 @@ python3 pairscore.py --test</pre>
 python3 pairscore.py p15.csv --left pose --right anchor --export changes.csv</pre>
 <p>For a comparison between two anchor runs, pass both filenames and set both method flags to <code>anchor</code>. Use a fresh output filename. Empty fields in the comparison export mean unavailable. Use the original workbench files as inputs. The web and Python readers compare values before display rounding and count differences within 10⁻⁶ mm as ties.</p>
 </section>
+<section id="startup" aria-labelledby="startup-title">
+<p class="num">Optional design review · Synthetic trial</p>
+<h2 id="startup-title">What if the first marker arrives late?</h2>
+<p>The core project starts with a marker at frame 0. Suppose the camera starts logging partway through a marker cycle. If the period is 15 frames and the first reading arrives at frame 1, would the same policy meet all three targets?</p>
+<p>This experiment runs its own 101-frame simulation at 10 Hz. It never reads either CSV above. The surveyed marker is exact, the reported camera error grows by 2 mm per frame, and the block disappears at frame 40 for the chosen gap. Process a marker immediately, even during a gap.</p>
+<div id="startup-run" hidden>
+<figure class="bench">
+<div class="bench-head"><strong>Start between readings</strong><button type="button" id="startup-reset">Reset</button></div>
+<div class="params">
+<label>Period in frames <span class="reading" aria-hidden="true"></span><input id="st-period" type="range" min="1" max="50" value="15"></label>
+<label>First reading <span class="reading" aria-hidden="true"></span><input id="st-phase" type="range" min="0" max="14" value="1"></label>
+<label>Hidden frames <span class="reading" aria-hidden="true"></span><input id="st-gap" type="range" min="0" max="11" value="10"></label>
+<label>Inspect frame <span class="reading" aria-hidden="true"></span><input id="st-index" type="range" min="0" max="100" value="50"></label>
+</div>
+<label class="startup-keep"><input type="checkbox" id="st-prior"> Carry the last reading from before frame 0</label>
+<svg id="startup-chart" viewBox="0 0 510 291" role="img" aria-labelledby="startup-diagram startup-explain">
+<title id="startup-diagram">Reported position error and update times</title>
+<desc id="startup-explain">A marker may arrive while the block is hidden. The text below gives exact values for each selected frame.</desc>
+<g id="startup-marks"></g></svg>
+<figcaption>Bars show reported errors. Triangles mark readings in the log. Shading marks a block gap. Crosses mark visible blocks waiting for the first reading. The dashed line at 30 mm fails the strict position test.</figcaption>
+<p id="startup-frame" class="status" role="status"></p>
+</figure>
+<p id="startup-score" role="status"></p>
+<p id="startup-phases"></p>
+<details><summary>Compare all possible phases for this period</summary>
+<table><caption>Same period, gap and starting information</caption>
+<thead><tr><th scope="col">First frame</th><th scope="col">Peak (mm)</th><th scope="col">Count / 101</th><th scope="col">Speed error (mm/s)</th><th scope="col">Result</th></tr></thead>
+<tbody id="startup-rows"></tbody></table>
+</details>
+</div>
+<h3>Draw the two time axes</h3>
+<p>Let L be the marker period and r the index of the first marker in the log, between 0 and L − 1. With a cold start, wait for a marker before reporting any block positions. With a carried reading, assume the same clock, survey and linear drift already held at frame r − L. Either way, the score counts only frames 0 through 100. A previous reading is an extra measurement you must justify.</p>
+<p>Write m(k) for the most recent marker at or before k when one exists. Its correction removes the pose error at m(k). The remaining signed error on a reported block is 2[k − m(k)] mm. For first and last reports a and b, the absolute error in endpoint speed is 10 times the absolute difference in their signed errors divided by b − a. Use unrounded scores to decide.</p>
+<details><summary>Check the opening case by hand</summary>
+<p>A cold start drops frame 0 in addition to the ten hidden frames. Even a perfectly accurate estimator reporting every eligible block would cover only 90/101. At least 91 reports are needed. With a reading at −14 the first error is 28 mm, the final one is 18 mm, and the absolute speed error is 1 mm/s. The peak stays below 30 mm and the count returns to 91. Test the price of another hidden frame.</p>
+</details>
+<h3>Make a recommendation that survives a restart</h3>
+<p>Keep L at 15. Compare gaps of 0, 10 and 11 frames under both initial conditions. How many phases pass? A count of passing phases gives a probability only if you specify how the start is sampled. Find a schedule that protects coverage after a cold restart, or explain why none can.</p>
+<p>Download <a href="labs/startup.py" download>startup.py</a>. Run the observation replay and implement the independent formula in <code>closed_form</code>. Explain why the last 50 frames suffice to bound the largest correction age for the entire range of periods tested. Submit the phase table, a counterexample to a claim about all phases, and a test near a strict threshold. Keep this extension separate from the required memo.</p>
+<pre>python3 startup.py --period 15 --gap 10
+python3 startup.py --period 15 --gap 10 --carry
+python3 startup.py --test
+# After implementing closed_form
+python3 startup.py --grade</pre>
+<p><a href="#picker">Return to your CSV</a> · <a href="05.html#implementation">Review the core contract</a></p>
+</section>
 <h2>Before submitting</h2>
 <p>Inspect both ends of the gap. Switch to error view and locate the largest absolute error. Explain why the sign matters. Save one figure and include the exact command used to generate its data. Your memo should discuss any assumption the display cannot check.</p>
 <p>This reader accepts the numerical export format produced by the accompanying script. Keep the header and exactly 101 data rows in frame order. Missing observations must be blank. It does not interpret spreadsheet formulas or execute notebook code.</p>
-<a class="cta" href="05.html#submit">Project checklist →</a></article></main><script src="viewer.js"></script></body></html>
+<a class="cta" href="05.html#submit">Project checklist →</a></article></main><script src="viewer.js"></script><script src="startup.js"></script></body></html>

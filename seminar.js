@@ -106,4 +106,110 @@ document.querySelectorAll(".case").forEach(section=>{
  target.append(label,select,instructions,form,status)
  reset()
 })
+// Enhance the same static questions and scalar values shown to offline readers.
+document.querySelectorAll("#controls .reading-contrast").forEach(card=>{
+ const values=Array.from(card.querySelectorAll(".score-bars strong"),e=>e.textContent)
+ const pairs=[[0,1],[2,1],[0,2],null]
+ const labels=["A → B","C → B","A → C","Insufficient evidence"]
+ const format=x=>(x>0?"+":"")+x.toFixed(2).replace("-","−")+"%"
+ card.querySelectorAll(".prompt").forEach(prompt=>{
+    const group=make("div",undefined,"picks")
+    group.setAttribute("role","group")
+    group.setAttribute("aria-labelledby",prompt.querySelector("p").id)
+    const feedback=make("p",undefined,"judgment")
+    feedback.setAttribute("role","status")
+    const expected=Number(prompt.dataset.answer)
+    const buttons=labels.map((label,i)=>{
+        const b=make("button",label)
+        b.type="button"
+        b.setAttribute("aria-pressed","false")
+        if(i<3)b.setAttribute("aria-label",label.replace("→","to"))
+        b.addEventListener("click",()=>{
+            buttons.forEach(el=>el.setAttribute("aria-pressed",String(el===b)))
+            const result=i===expected?"Supported choice. ":"Try again. "
+            if(!pairs[i]){
+                feedback.textContent=result+(i===expected?
+                    "Name a measurement or condition that would make the claim testable. ":
+                    "A pair here matches the question. Identify the baseline first. ")
+            }else{
+                const [a,z]=pairs[i]
+                const start=values[a],end=values[z]
+                const change=100*(Number(end)-Number(start))/Number(start)
+                const msg=i===expected?"Explain what changed and what stayed fixed.":
+                    expected===3?"The arithmetic is valid. Does this column contain the requested evidence?":
+                    "Check which row represents the starting condition and which change the question asks for."
+                feedback.textContent=result+start+" → "+end+" gives "+format(change)+". "+msg
+            }
+        })
+        group.append(b)
+        return b
+    })
+    prompt.querySelector("details").before(group,feedback)
+ })
+})
+
+const hypothetical=document.getElementById("run-d")
+if(hypothetical){
+    const numbers=Array.from(document.querySelectorAll("#controls-memory .score-bars strong"),v=>Math.round(1000*Number(v.textContent)))
+    const [a,b,c]=numbers
+    const fixed=n=>(n/1000).toFixed(3).replace("-","−")
+    const signed=n=>(n>0?"+":"")+fixed(n)
+    const point=id=>document.getElementById(id)
+    function fourth(){
+        const d=Number(hypothetical.value)
+        const interaction=(b-c)-(a-d)
+        const y=274-d
+        point("no-ttt").setAttribute("d","M70 "+y+"L251 "+(274-a))
+        point("d-dot").setAttribute("cy",y)
+        point("d-label").setAttribute("y",y-9)
+        point("d-label").textContent="D "+fixed(d)
+        hypothetical.setAttribute("aria-valuetext",fixed(d)+" hypothetical ATE")
+        point("interaction-report").textContent="D = "+fixed(d)+". Change without test-time training "+signed(a-d)+
+           ". Change with it "+signed(b-c)+". Interaction "+signed(interaction)+". "+
+           (interaction===0?"Parallel lines. Both changes are equal.":interaction<0?
+             "A larger reduction with test-time training.":"A smaller reduction with test-time training.")
+    }
+    hypothetical.addEventListener("input",fourth)
+    fourth()
+    hypothetical.closest(".vary-d").hidden=false
+}
+
+const guide=document.getElementById("sources")
+if(guide){
+    const search=document.getElementById("source-query")
+    const summary=document.getElementById("source-count")
+    const clear=document.getElementById("clear-query")
+    const normalize=s=>s.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim()
+    const groups=Array.from(guide.querySelectorAll("details"),group=>({
+        group,count:group.querySelector("summary span"),
+        items:Array.from(group.querySelectorAll("li"),row=>[row,normalize(row.textContent)])
+    }))
+    let previous=null
+    function filter(){
+        const query=normalize(search.value)
+        const words=query?query.split(" "):[]
+        if(query&&!previous)previous=groups.map(({group})=>group.open)
+        let total=0
+        groups.forEach(({group,count,items},i)=>{
+            let matches=0
+            items.forEach(([row,haystack])=>{
+                row.hidden=!words.every(word=>haystack.includes(word))
+                if(!row.hidden)matches++
+            })
+            count.textContent="("+matches+")"
+            group.hidden=matches===0
+            if(query)group.open=matches>0
+            else if(previous)group.open=previous[i]
+            total+=matches
+        })
+        if(!query)previous=null
+        summary.textContent=total?total+(total===1?" source":" sources")+" shown in the guide.":
+           "No matches. Try a shorter name, a topic or an article number."
+    }
+    search.addEventListener("input",filter)
+    clear.addEventListener("click",()=>{search.value="";filter();search.focus()})
+    guide.querySelector(".source-filter").hidden=false
+    filter()
+}
+
 })()

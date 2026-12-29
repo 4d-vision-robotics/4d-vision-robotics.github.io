@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="seminar.css">
 <body><a class="skip" href="#main">Skip to content</a><header><nav><a class=brand href="index.html"><b>◈</b> 4D Vision</a><a href="index.html#course">Syllabus</a><a href="index.html#labs">Labs</a><a href="index.html#reading">Reading</a></nav></header>
 <main id="main"><article><p class="num">Paper seminar · After lessons 02–04</p>
-<h1>What does an ablation actually show?</h1><div class="toc"><a href="#mask">MonST3R</a><a href="#adapt">St4RTrack</a><a href="#memory">LoGeR</a><a href="#discussion">Synthesis</a><a href="seminar.pdf">Print packet (PDF)</a><a href="trials.html">Rounding and paired trials</a></div>
+<h1>What does an ablation actually show?</h1><div class="toc"><a href="#mask">MonST3R</a><a href="#adapt">St4RTrack</a><a href="#memory">LoGeR</a><a href="#controls">Choose a comparison</a><a href="#discussion">Synthesis</a><a href="#sources">Reading guide</a><a href="seminar.pdf">Print packet (PDF)</a><a href="trials.html">Rounding and paired trials</a></div>
 <p>Before choosing a method for a robot, check the comparison behind the claim. In each reading, isolate one change, calculate two effects and name evidence that would be needed to transfer the finding to a new setting.</p>
 <p class="aside">These pages use selected values reported in the linked papers, rounded as published. All calculations and questions are original. The interactive course simulators use separate synthetic inputs. This exercise does not rerun the authors’ experiments.</p>
 <noscript><p>Work on paper and use the reasoning panels to check your answers. Interactive scoring requires JavaScript.</p></noscript>
@@ -80,8 +80,203 @@ signed relative change = 100 × (B − A) / A</pre>
 <p><strong>Transfer.</strong> In the memory exercise, fix the number of intervening observations and vary descriptor similarity. Compare a wrong cache hit with an evicted observation. Explain why the resulting scalar recall error cannot be interpreted as trajectory error.</p>
 <p class="lab-ref"><a href="memory.html">Run the memory interference lab →</a></p>
 <div class="scratch" aria-hidden="true"></div>
-</section><section id="discussion"><p class="num">Seminar handoff</p><h2>Write a defensible recommendation</h2>
+</section><section id="controls" aria-labelledby="control-title">
+<p class="num">Optional exercise · Study design</p>
+<h2 id="control-title">Which rows would answer the question?</h2>
+<p>Each group adds one reported value to a comparison above. Use the same dataset, metric and column throughout a group. Pick the starting and ending rows or explain what evidence is missing. Give a signed percentage and name one factor the comparison leaves unresolved.</p>
+<p>Check the bar labels before comparing lengths. Each group has its own scale. These are published point estimates with no uncertainty intervals shown here.</p><details class="reading-contrast" id="controls-mask">
+<summary>MonST3R · Sintel · camera ATE</summary>
+<p><a href="https://arxiv.org/html/2410.03825v1">MonST3R v1 · Section 4.5 · Table 5 · Inference block</a></p>
+<p>A removes the mask while retaining the flow objective. C removes that objective. B is the reference used for both omissions.</p>
+<ul class="score-bars" aria-label="Sintel · camera ATE. Lower is better."><li><span><b>A</b> · No static mask</span><strong>0.132</strong><span class="rail" aria-hidden="true"><span style="width:94.28571%"></span></span></li><li><span><b>B</b> · Full method</span><strong>0.108</strong><span class="rail" aria-hidden="true"><span style="width:77.14286%"></span></span></li><li><span><b>C</b> · No flow loss</span><strong>0.140</strong><span class="rail" aria-hidden="true"><span style="width:100.00000%"></span></span></li></ul>
+<p class="legend">Zero at left. Each bar uses the largest displayed error in this group as its right limit.</p>
+<div class="prompt" data-answer="0"><p id="prompt-mask-1"><b>1.</b> How much lower is the full method’s reported error than the one evaluated without a static mask?</p><details><summary>Check the reasoning</summary><p><b>A → B.</b> The signed change relative to A is −18.18%. The relevant change is the mask during inference. Dividing by the full score instead would describe the reverse direction.</p></details></div><div class="prompt" data-answer="1"><p id="prompt-mask-2"><b>2.</b> Starting with the variant that omits the flow loss, what is the relative change on restoring the full configuration?</p><details><summary>Check the reasoning</summary><p><b>C → B.</b> The signed change relative to C is −22.86%. This is a different omission. The two deletion penalties share a reference and cannot be added to predict a joint intervention.</p></details></div><div class="prompt" data-answer="3"><p id="prompt-mask-3"><b>3.</b> What would happen to pose error if the camera moved twice as fast on the same scene?</p><details><summary>Check the reasoning</summary><p><b>Insufficient evidence.</b> There is no controlled speed change in these rows. Render matched paths at two speeds, keep exposure and frame rate fixed and report both pose error and visibility.</p></details></div>
+</details><details class="reading-contrast" id="controls-adapt">
+<summary>St4RTrack · Panoptic Studio · 3D EPE after global median scaling</summary>
+<p><a href="https://arxiv.org/html/2504.13152v1">St4RTrack v1 · Appendix C · Table 6 · Global median scaling</a></p>
+<p>B adapts a model separately for each sequence. C fits one model across a dataset. Appendix C.1 also gives different frame sampling and training schedules for these protocols.</p>
+<ul class="score-bars" aria-label="Panoptic Studio · 3D EPE after global median scaling. Lower is better."><li><span><b>A</b> · Feed-forward</span><strong>0.2637</strong><span class="rail" aria-hidden="true"><span style="width:100.00000%"></span></span></li><li><span><b>B</b> · Per-sequence adaptation</span><strong>0.2243</strong><span class="rail" aria-hidden="true"><span style="width:85.05878%"></span></span></li><li><span><b>C</b> · Per-dataset adaptation</span><strong>0.2280</strong><span class="rail" aria-hidden="true"><span style="width:86.46189%"></span></span></li></ul>
+<p class="legend">Zero at left. Each bar uses the largest displayed error in this group as its right limit.</p>
+<div class="prompt" data-answer="1"><p id="prompt-adapt-1"><b>1.</b> Starting from a shared adapted model, how does the reported error change under sequence-specific adaptation?</p><details><summary>Check the reasoning</summary><p><b>C → B.</b> The signed change relative to C is −1.62%. The observed gap compares two protocols. A matched training budget and a common split would be needed to isolate the effect of sharing parameters.</p></details></div><div class="prompt" data-answer="2"><p id="prompt-adapt-2"><b>2.</b> Which comparison measures the change from the feed-forward result to dataset-level adaptation?</p><details><summary>Check the reasoning</summary><p><b>A → C.</b> The signed change relative to A is −13.54%. Both entries use the same benchmark and alignment. A sequence-specific fit would answer another question.</p></details></div><div class="prompt" data-answer="3"><p id="prompt-adapt-3"><b>3.</b> Does a new robot have less than 5 cm of absolute position error before any alignment?</p><details><summary>Check the reasoning</summary><p><b>Insufficient evidence.</b> Every number here uses reference scale. Ask for raw metric errors with a deployment calibration, held-out scenes and a specified observation budget.</p></details></div>
+</details><details class="reading-contrast" id="controls-memory">
+<summary>LoGeR · ScanNet subset · camera ATE at 1,000 frames</summary>
+<p><a href="https://arxiv.org/html/2603.03269v1">LoGeR v1 · Section 5.3 · Table 3 · Architecture block</a></p>
+<p>SWA means sliding-window attention. A and C each retain one memory mechanism. B combines both. These architecture results use the ablation training schedule in §5.3.</p>
+<ul class="score-bars" aria-label="ScanNet subset · camera ATE at 1,000 frames. Lower is better."><li><span><b>A</b> · Without TTT</span><strong>0.162</strong><span class="rail" aria-hidden="true"><span style="width:100.00000%"></span></span></li><li><span><b>B</b> · Hybrid model</span><strong>0.107</strong><span class="rail" aria-hidden="true"><span style="width:66.04938%"></span></span></li><li><span><b>C</b> · Without SWA</span><strong>0.143</strong><span class="rail" aria-hidden="true"><span style="width:88.27160%"></span></span></li></ul>
+<p class="legend">Zero at left. Each bar uses the largest displayed error in this group as its right limit.</p>
+<div class="prompt" data-answer="1"><p id="prompt-memory-1"><b>1.</b> What is the change on including sliding-window attention when test-time training is already present?</p><details><summary>Check the reasoning</summary><p><b>C → B.</b> The signed change relative to C is −25.17%. Keep test-time training in both rows. Removing the other mechanism would change the question.</p></details></div><div class="prompt" data-answer="2"><p id="prompt-memory-2"><b>2.</b> How does the score change when switching from the sliding-window-only variant to the test-time-training-only variant?</p><details><summary>Check the reasoning</summary><p><b>A → C.</b> The signed change relative to A is −11.73%. Two components switch at once. This contrast ranks the two reduced architectures under this protocol. It cannot isolate the effect of adding a single component.</p></details></div><div class="prompt" data-answer="3"><p id="prompt-memory-3"><b>3.</b> How large is the interaction between the two mechanisms on the additive error scale?</p><details><summary>Check the reasoning</summary><p><b>Insufficient evidence.</b> A two-factor interaction needs the missing fourth configuration with neither component. If its score is D, the contrast is B − A − C + D. The three scores cannot fix D.</p></details></div><div class="two-by-two">
+<h3>What would a fourth run tell us?</h3>
+<p>The missing score D is a <b>hypothetical input</b>. Its values below are invented for this exercise. A, B and C use the reported ScanNet subset values above. Work in absolute ATE differences, keeping the sequence length and units fixed.</p>
+<p>Without test-time training, adding sliding-window attention changes the error by A − D. With test-time training, it changes the error by B − C. Subtract the first change from the second.</p>
+<pre>I = (B − C) − (A − D)
+  = (0.107 − 0.143) − (0.162 − D)
+  = D − 0.198</pre>
+<div class="vary-d" hidden>
+<label for="run-d">Hypothetical error D with neither mechanism</label>
+<input type="range" min="160" max="240" value="180" id="run-d" aria-describedby="d-hint">
+<p id="d-hint">Use the arrow keys to move by 0.001. Try to make the two lines parallel.</p>
+<svg viewBox="0 0 320 235" role="img" aria-label="Error before and after adding sliding-window attention. The dashed line has no test-time training and the solid line has it. Values follow the chart.">
+<g stroke="#bccbd3"><path d="M38 24H304 M38 74H304 M38 124H304 M38 174H304"/></g>
+<g fill="#243d50" font-size="12"><text x="1" y="28">0.25</text><text x="1" y="78">0.20</text><text x="1" y="128">0.15</text><text x="1" y="178">0.10</text>
+<text x="45" y="213">SWA off</text><text x="226" y="213">SWA on</text></g>
+<path id="no-ttt" d="M70 94L251 112" stroke="#913b16" stroke-width="3" stroke-dasharray="7 4"/>
+<path d="M70 131L251 167" stroke="#13576b" stroke-width="3"/>
+<g fill="#913b16"><circle id="d-dot" cx="70" cy="94" r="4"/><circle cx="251" cy="112" r="4"/></g>
+<g fill="#13576b"><circle cx="70" cy="131" r="4"/><circle cx="251" cy="167" r="4"/></g>
+<g font-size="13" font-weight="600" fill="#742e11">
+<text id="d-label" x="55" y="85">D 0.180</text>
+<text x="224" y="101">A 0.162</text></g>
+<g font-size="13" font-weight="600" fill="#124f64">
+<text x="54" y="150">C 0.143</text>
+<text x="224" y="186">B 0.107</text></g></svg>
+<p>Dashed line · no test-time training<br>Solid line · with test-time training</p>
+<p role="status" id="interaction-report"></p>
+</div>
+<p>At D = 0.180, adding the window changes the error by −0.018 without test-time training and −0.036 with it. At D = 0.210, those changes are −0.048 and −0.036. The interaction flips from −0.018 to +0.012 although the three published scores stay fixed. At 0.198 the lines are parallel.</p>
+<p><b>Design a test.</b> Check whether the system can operate with both mechanisms removed. If it can, specify the replacement computation and match training, evaluation and repeated runs. If it cannot, define a feasible comparison and narrow your claim.</p>
+</div>
+</details></section><section id="discussion"><p class="num">Seminar handoff</p><h2>Write a defensible recommendation</h2>
 <p>A colleague proposes selecting the system with the smallest number across the three readings to guide a grasp. Explain why that ranking is invalid. Name the output a grasp planner needs, its units, the allowed observations at decision time and an error threshold justified by the task geometry.</p>
 <p>Prepare a paragraph for each of two papers. Include the version and table, the precise comparison, a calculation, and a limitation. Then specify a shared evaluation that could test both approaches fairly. If their outputs cannot answer the same question, state what extra module or measurement would be necessary.</p>
-<p>For feedback, exchange paragraphs. Circle every claim that goes beyond the selected rows. Underline one missing control and propose a falsification test. Reuse your revised evidence in the <a href="05.html#submit">workbench decision memo</a>.</p></section></article></main><script src="seminar.js"></script><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer>
+<p>For feedback, exchange paragraphs. Circle every claim that goes beyond the selected rows. Underline one missing control and propose a falsification test. Reuse your revised evidence in the <a href="05.html#submit">workbench decision memo</a>.</p></section><section id="sources" aria-labelledby="sources-title">
+<p class="num">Reading guide · All five lessons</p>
+<h2 id="sources-title">Find a source for your claim</h2>
+<p>Pick one question. In the source, locate an equation, design choice or evaluation rule that bears on it. Then try the linked course exercise and identify a simplifying assumption. Cite the version and location you actually read.</p>
+<p>Source titles open external references. Exercises stay in the course. If a publisher asks for browser verification, use the title or identifier in a library search. The paper seminar calculations use the linked v1 tables even when a newer version exists.</p>
+<div class="source-filter" hidden>
+<label for="source-query">Search 24 sources by topic, author or identifier</label>
+<div><input type="search" id="source-query" autocomplete="off" spellcheck="false" placeholder="e.g. motion, camera, PMID"><button type="button" id="clear-query">Clear</button></div>
+<p id="source-count" role="status"></p></div><details class="reading-group" id="source-1">
+<summary>01 · What determines a pixel? <span>(5)</span></summary>
+<ol><li>
+<h4><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV · Camera Calibration and 3D Reconstruction</a></h4>
+<p class="locator">OpenCV 4.x · calib3d, pinhole model</p>
+<p>Find the transform that maps a world point into the camera frame. What sign changes if the input is a camera center instead of a translation?</p>
+<p><a class="experiment" href="01.html#implementation">Try the exercise · Camera coordinates →</a></p>
+</li><li>
+<h4><a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst">ROS · Standard Units of Measure and Coordinate Conventions</a></h4>
+<p class="locator">REP 103 · optical frames</p>
+<p>Write the forward direction in a body frame and in an optical frame. Determine whether a change of units alone can align them.</p>
+<p><a class="experiment" href="01.html">Try the exercise · Frame conventions →</a></p>
+</li><li>
+<h4><a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/tr98-71.pdf">Zhang · A Flexible New Technique for Camera Calibration</a></h4>
+<p class="locator">Microsoft Research · TR-98-71</p>
+<p>Identify which quantities are fixed across views. Predict what repeated front-facing views leave poorly constrained.</p>
+<p><a class="experiment" href="reproject.html">Try the exercise · Calibration board →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/abs/cs/0503076">Meingast, Geyer and Sastry · Geometric Models of Rolling-Shutter Cameras</a></h4>
+<p class="locator">arXiv cs/0503076</p>
+<p>A different row samples a different pose. Compare one line’s capture time with the frame timestamp before interpreting a residual.</p>
+<p><a class="experiment" href="scan.html#cases">Try the exercise · Readout timing →</a></p>
+</li><li>
+<h4><a href="https://github.com/ros2/geometry2/blob/rolling/tf2/src/cache.cpp">ROS 2 · tf2 time cache</a></h4>
+<p class="locator">geometry2 · rolling branch · tf2/src/cache.cpp</p>
+<p>Find the interpolation function and its neighboring samples. Which rotation interpolation rule does it use? Record the branch and revision when reporting an implementation detail.</p>
+<p><a class="experiment" href="sync.html#case">Try the exercise · Timestamp matching →</a></p>
+</li></ol></details><details class="reading-group" id="source-2">
+<summary>02 · What moves relative to the camera? <span>(4)</span></summary>
+<ol><li>
+<h4><a href="https://arxiv.org/html/2410.03825v1">MonST3R · A Simple Approach for Estimating Geometry in the Presence of Motion</a></h4>
+<p class="locator">arXiv 2410.03825v1 · §3.3 and §4.5 · <a href="https://arxiv.org/abs/2410.03825">Version history</a></p>
+<p>Trace the optical-flow evidence used to estimate static regions. How could a single large moving surface influence the camera estimate?</p>
+<p><a class="experiment" href="consensus.html">Try the exercise · Motion and visibility →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/pdf/2101.03694">Yang and Ramanan · Learning to Segment Rigid Motions from Two Frames</a></h4>
+<p class="locator">arXiv 2101.03694 · §3.1</p>
+<p>Construct a motion consistent with an epipolar line. Identify the assumption required to turn a scale change into extra depth evidence.</p>
+<p><a class="experiment" href="epipolar.html#expansion">Try the exercise · Expansion →</a></p>
+</li><li>
+<h4><a href="https://pubmed.ncbi.nlm.nih.gov/21869429/">Arun, Huang and Blostein · Least-Squares Fitting of Two 3-D Point Sets</a></h4>
+<p class="locator">PMID 21869429 · DOI 10.1109/TPAMI.1987.4767965</p>
+<p>Check what is known about the point pairing in the fitting problem. Why can an accurate fit to the supplied pairs still give a wrong camera pose?</p>
+<p><a class="experiment" href="registration.html#case">Try the exercise · Mismatched correspondences →</a></p>
+</li><li>
+<h4><a href="https://www.nist.gov/publications/purely-algebraic-justification-kabsch-umeyama-algorithm">Lawrence, Bernal and Witzgall · A Purely Algebraic Justification of the Kabsch-Umeyama Algorithm</a></h4>
+<p class="locator">NIST · constrained orthogonal Procrustes problem</p>
+<p>Identify the restriction on a valid rotation. Explain what happens if a reflection is allowed to fit a nearly flat configuration.</p>
+<p><a class="experiment" href="hinge/align.html">Try the exercise · Map registration →</a></p>
+</li></ol></details><details class="reading-group" id="source-3">
+<summary>03 · Which identity survives a gap? <span>(4)</span></summary>
+<ol><li>
+<h4><a href="https://arxiv.org/html/2504.13152v1">St4RTrack · Simultaneous 4D Reconstruction and Tracking in the World</a></h4>
+<p class="locator">arXiv 2504.13152v1 · §3.1 and Appendix C · <a href="https://arxiv.org/abs/2504.13152">Version history</a></p>
+<p>Identify the indexing image for each predicted grid. Which output identifies the later location of an earlier query?</p>
+<p><a class="experiment" href="pointmaps.html">Try the exercise · Geometry versus correspondence →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/pdf/1602.00763">Bewley et al. · Simple Online and Realtime Tracking</a></h4>
+<p class="locator">arXiv 1602.00763 · §3.3</p>
+<p>Find the pairwise score used to match detections. Explain what a box overlap can and cannot distinguish at a crossing.</p>
+<p><a class="experiment" href="association.html#reading">Try the exercise · Geometric association →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/pdf/1703.07402">Wojke et al. · Simple Online and Realtime Tracking with a Deep Association Metric</a></h4>
+<p class="locator">arXiv 1703.07402 · §2.2</p>
+<p>Find a motion gate and an appearance cost. Under what condition can the gate remove a candidate with a favorable appearance score?</p>
+<p><a class="experiment" href="association.html">Try the exercise · Appearance cues →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/pdf/1209.6299">Williams and Lau · Approximate Evaluation of Marginal Association Probabilities with Belief Propagation</a></h4>
+<p class="locator">arXiv 1209.6299 · association marginals</p>
+<p>Contrast a most likely global assignment with the marginal probability of one edge. Our small enumeration can serve as a reference for a toy instance.</p>
+<p><a class="experiment" href="association.html#belief">Try the exercise · Assignment uncertainty →</a></p>
+</li></ol></details><details class="reading-group" id="source-4">
+<summary>04 · Which errors accumulate? <span>(4)</span></summary>
+<ol><li>
+<h4><a href="https://arxiv.org/html/2603.03269v1">LoGeR · Long-Context Geometric Reconstruction with Hybrid Memory</a></h4>
+<p class="locator">arXiv 2603.03269v1 · §4 and §5.3 · <a href="https://arxiv.org/abs/2603.03269">Version history</a></p>
+<p>Identify the persistent state and the local window. Which computation would a simple count of attention pairs omit?</p>
+<p><a class="experiment" href="memory.html">Try the exercise · Memory interference →</a></p>
+</li><li>
+<h4><a href="https://github.com/uzh-rpg/rpg_trajectory_evaluation">Zhang and Scaramuzza · Trajectory evaluation toolbox</a></h4>
+<p class="locator">uzh-rpg · rpg_trajectory_evaluation</p>
+<p>Find the alignment settings. Specify which frames fit the transform and which frames should remain unseen in a forward test.</p>
+<p><a class="experiment" href="alignment.html#protocol">Try the exercise · Evaluation frames →</a></p>
+</li><li>
+<h4><a href="https://www.cvg.cit.tum.de/_media/spezial/bib/sturm12iros.pdf">Sturm et al. · A Benchmark for the Evaluation of RGB-D SLAM Systems</a></h4>
+<p class="locator">IROS 2012 · trajectory metrics</p>
+<p>Compare absolute and relative trajectory errors. Which robot error could a translated tool tip reveal when camera centers agree?</p>
+<p><a class="experiment" href="tip.html">Try the exercise · Pose versus tool error →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/pdf/1909.08605">Yang et al. · Graduated Non-Convexity for Robust Spatial Perception</a></h4>
+<p class="locator">arXiv 1909.08605 · §V-B and Figure 4</p>
+<p>Locate a measurement treated as an outlier. State which variables the paper estimates and which degrees of freedom the lab fixes.</p>
+<p><a class="experiment" href="loops.html">Try the exercise · False closures →</a></p>
+</li></ol></details><details class="reading-group" id="source-5">
+<summary>05 · Can a robot act on this estimate? <span>(4)</span></summary>
+<ol><li>
+<h4><a href="https://arxiv.org/pdf/1604.04173">Lei et al. · Distribution-Free Predictive Inference for Regression</a></h4>
+<p class="locator">arXiv 1604.04173 · Algorithm 2 and Theorem 2.2</p>
+<p>Name the calibration unit. Why might a random split of a single video fail to support a new-run coverage claim?</p>
+<p><a class="experiment" href="05.html#study">Try the exercise · Prediction intervals →</a></p>
+</li><li>
+<h4><a href="https://www.nist.gov/pml/nist-technical-note-1297/nist-tn-1297-appendix-law-propagation-uncertainty">NIST · Law of Propagation of Uncertainty</a></h4>
+<p class="locator">Technical Note 1297 · Appendix A, equation A-3</p>
+<p>Find the covariance terms. Predict which direction of uncertainty grows when two inputs become positively correlated.</p>
+<p><a class="experiment" href="ellipse.html">Try the exercise · Correlated errors →</a></p>
+</li><li>
+<h4><a href="https://lavalle.pl/planning/node551.html">LaValle · Nondeterministic Information Spaces</a></h4>
+<p class="locator">Planning Algorithms · §11.2.2</p>
+<p>Compare the set of states consistent with the history to a single best estimate. Which actions must work for every remaining state?</p>
+<p><a class="experiment" href="witness.html#dropout">Try the exercise · Occluded trajectories →</a></p>
+</li><li>
+<h4><a href="https://people.eecs.berkeley.edu/~pabbeel/papers/2014-IJRR-trajopt.pdf">Schulman et al. · Motion Planning with Sequential Convex Optimization and Convex Collision Checking</a></h4>
+<p class="locator">IJRR 2014 · §4.2 · DOI 10.1177/0278364914528132</p>
+<p>State how motion between two poses is represented. Does the tip of a rotating tool follow its endpoint chord?</p>
+<p><a class="experiment" href="tip.html#sweep">Try the exercise · Between images →</a></p>
+</li></ol></details><details class="reading-group" id="source-6">
+<summary>Across units · What would count as a test? <span>(3)</span></summary>
+<ol><li>
+<h4><a href="https://arxiv.org/abs/2002.12543">Chen, Cheung and Yiu · Metamorphic Testing</a></h4>
+<p class="locator">arXiv 2002.12543 · follow-up test cases</p>
+<p>Identify a transformation that preserves image coordinates and a defect that this test would fail to expose.</p>
+<p><a class="experiment" href="01.html#relations">Try the exercise · Paired tests →</a></p>
+</li><li>
+<h4><a href="https://arxiv.org/abs/2509.01294">Spieker et al. · Metamorphic Testing of Multimodal Human Trajectory Prediction</a></h4>
+<p class="locator">arXiv 2509.01294 · transformed trajectories</p>
+<p>Name what must transform with a track. How would you test a distribution of futures when individual draws differ?</p>
+<p><a class="experiment" href="03.html#relations">Try the exercise · Time and identity →</a></p>
+</li><li>
+<h4><a href="https://pubmed.ncbi.nlm.nih.gov/26074200/">Winkler et al. · Multi-level Block Permutation</a></h4>
+<p class="locator">PMID 26074200 · restricted permutations</p>
+<p>Identify which observations may be exchanged together. What changes if all pixels in an episode share the same error?</p>
+<p><a class="experiment" href="trials.html">Try the exercise · Independent units →</a></p>
+</li></ol></details></section></article></main><script src="seminar.js"></script><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied.</footer>
 </body></html>

@@ -53,6 +53,59 @@
 </div>
 <figcaption id="teaser-note"><strong>How can a robot tell what moved when its own camera is moving?</strong> In this simulation the arm stays fixed. <span class="both">Follow the orange block in both views as it approaches the gripper.</span><span class="still">The five outlines mark the block’s path toward the gripper. A moving camera would make even the fixed arm appear to move.</span></figcaption>
 </figure>
+<details id="split">
+<summary>Measure the block’s motion <span aria-hidden="true">·</span> A two-minute experiment</summary>
+<p>Predict the horizontal shift of the orange block in the moving view after two seconds. The block travels 142.30 mm in space. Could its center end up less than one pixel from its starting <em>column</em>?</p>
+<div class="split-grid">
+<div class="split-chart">
+<svg id="split-plot" viewBox="0 -26 268 366" role="img" aria-labelledby="split-title split-desc">
+<title id="split-title">Two routes from the start to the same image displacement</title>
+<desc id="split-desc">At two seconds the camera and block contributions nearly cancel horizontally.</desc>
+<g fill="none" stroke="#d7d2c9">
+<path d="M54 -14V312 M134 -14V312 M214 -14V312 M49 30H234 M49 110H234 M49 190H234 M49 270H234"/>
+<path d="M54 -14V308 M49 270H240" stroke="#595551" stroke-width="1.3"/>
+</g>
+<g text-anchor="end" fill="#514d47">
+<text x="46" y="35">−120</text><text x="46" y="115">−80</text><text x="46" y="195">−40</text><text x="46" y="275">0</text>
+</g>
+<g text-anchor="middle" fill="#514d47">
+<text x="54" y="325">0</text><text x="134" y="325">40</text><text x="214" y="325">80</text>
+<text x="153" y="-4">Δv ↓ (px)</text><text x="197" y="302">Δu → (px)</text>
+</g>
+<path id="split-a" fill="none" stroke="#006462" stroke-width="3" d="M54 270 L186.75 158.93 L55.63 -0.42"/>
+<path id="split-b" fill="none" stroke="#ab4318" stroke-dasharray="6 4" stroke-width="3" d="M54 270 L130.45 50.35 L55.63 -0.42"/>
+<circle id="split-start" cx="54" cy="270" r="4" fill="#fff" stroke="#282522" stroke-width="2"/>
+<circle id="split-mid" cx="186.75" cy="158.93" r="4" fill="#006462"/>
+<rect id="split-alt" x="126.45" y="46.35" width="8" height="8" fill="#ab4318"/>
+<circle id="split-end" cx="55.63" cy="-0.42" r="5" fill="#211e19"/>
+</svg>
+</div>
+<div class="split-data">
+<div class="split-controls" hidden>
+<label for="split-time">Time <span id="split-clock">2.00 s</span></label>
+<input id="split-time" type="range" min="0" max="100" value="100" aria-describedby="split-units">
+<button type="button" id="split-last" aria-label="Jump to 2 seconds">2 s</button>
+</div>
+<p id="split-units">Horizontal and vertical changes in a 640 × 430 image, measured along each successive segment. Right and down are positive. Each path starts at time zero (open circle) and ends at the selected time (dark dot).</p>
+<table><caption>Block center at 2.00 s · pixels</caption>
+<thead><tr><th scope="col">Move</th><th scope="col">Δu</th><th scope="col">Δv</th></tr></thead>
+<tbody class="route-a">
+<tr><th scope="row">Camera first</th><td>+66.38</td><td>−55.54</td></tr>
+<tr><th scope="row">Then block</th><td>−65.56</td><td>−79.67</td></tr>
+</tbody>
+<tbody class="route-b">
+<tr><th scope="row">Block first</th><td>+38.22</td><td>−109.83</td></tr>
+<tr><th scope="row">Then camera</th><td>−37.41</td><td>−25.38</td></tr>
+</tbody>
+<tfoot><tr><th scope="row">Net shift</th><td>+0.82</td><td>−135.21</td></tr></tfoot></table>
+<p id="split-readout">At 2.00 s the projected center moves right 0.82 px and up 135.21 px.</p>
+</div>
+</div>
+<p><b>Two ways to explain one displacement.</b> On the solid line, keep the block at its start and move the camera to its new pose. The remaining segment is the block’s shift in that new view. On the dashed line, move the block with the original camera fixed, then change the camera. The two bends are hypothetical projections. Both paths must end at the same pixel, even though the block term can change sign. The displayed terms round separately.</p>
+<p><b>Try 1.00 s.</b> Compare the two horizontal block terms. What would go wrong if you added both first moves? We know both 3D positions and both camera poses here. The block center is a geometric reference inside the cube. Real footage cannot track an interior point directly.</p>
+<p class="split-links"><a href="02.html#theory">Derive the static prediction</a> · <a href="labs/split.py" download>Download split.py</a></p>
+<p class="split-links">Run <code>python3 split.py --time 1</code>. Implement <code>interaction</code> in a copy to recover the missing term, then check both components with <code>python3 split.py --exercise --test</code>.</p>
+</details>
 </div>
 <section id="course">
 <p class="num">Core sequence</p>
@@ -93,6 +146,7 @@
 <p><b>03</b><span><a href="hinge/indices.html">Pointmap queries</a><a href="hinge/association.html">Tracking decisions</a><a href="hinge/coverage.html">Gate comparison</a></span></p>
 <p><b>04</b><span><a href="hinge/align.html">Map registration</a><a href="hinge/leverage.html">Opposite cameras</a><a href="hinge/bounds.html">Error bounds</a><a href="hinge/replay.html">Delayed updates</a></span></p>
 <p><b>05</b><span><a href="hinge/probe.html">Optical inspection</a><a href="hinge/pairs.html">Paired sweeps</a><a href="hinge/tolerance.html">Continuous bounds</a></span></p>
+<p><b>05B</b><span><a href="hinge/sensor.html">Mark detection</a><a href="hinge/horizon.html">Forecasting</a><a href="hinge/endpoint.html">Paired inspections</a><a href="hinge/decision.html">Fixed aim</a></span></p>
 </div>
 </div>
 </div>
@@ -105,7 +159,7 @@
 <h3>Guided walkthroughs</h3>
 <p><a href="films.html">Watch the five animated experiments</a> · Each 48-second silent clip has timed text, a frame control and a question to solve before continuing.</p>
 <p><a href="workbook.pdf">Illustrated workbook (PDF)</a> · Follow each example with a new problem. Print pages 3–42 for the cases, 43–47 for the keys and 48 for peer review. The workbench data are on page 2.</p>
-<p class="lead">Eight illustrated questions per lesson. Use the arrow keys to step through them, or choose Read all. Each step includes an explanation and a link to its lab or reading.</p>
+<p class="lead">Eight illustrated questions per lesson. Use the arrow keys to move between examples, or choose Read all. For group discussion, choose Present and make a prediction before revealing each explanation. Then test the same idea on a new case.</p>
 <div class="jump"><a href="walk01.html">01 · Camera rays</a><a href="walk02.html">02 · Motion</a><a href="walk03.html">03 · Identity</a><a href="walk04.html">04 · Drift</a><a href="walk05.html">05 · Workbench rehearsal</a></div>
 <h3 id="submissions">Core submissions</h3>
 <p class="lead">Complete the four lab reports and the capstone for a 100-point portfolio. For each of the first four labs, submit a script or notebook, a table of trials, a regression test and 150 words on a failure case. Connect that case to a passage in a primary reading. Use the final project rubric for the memo.</p>
@@ -340,7 +394,7 @@ python3 camera.py --grade</pre>
 </section>
 <section id=reading>
 <h2>Primary reading</h2>
-<p class="lead"><a href="seminar.html">What does an ablation actually show?</a> Try <a href="trials.html">the paired trials lab</a> to test a rounding claim and choose an independent unit. Compare results within three papers and test what each change supports. Use the <a href="seminar.pdf">six-page seminar packet</a> to work offline.</p>
+<p class="lead"><a href="seminar.html">What does an ablation actually show?</a> Try <a href="trials.html">the paired trials lab</a> to test a rounding claim and choose an independent unit. <a href="seminar.html#controls">Choose a comparison</a> and test how a missing experiment changes the conclusion. Use the <a href="seminar.pdf">six-page seminar packet</a> offline or <a href="seminar.html#sources">find a source by topic</a>.</p>
 <ol><li><a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">Camera models · OpenCV</a></li><li><a href="https://arxiv.org/abs/2410.03825">MonST3R · Dynamic geometry</a></li><li><a href="https://arxiv.org/abs/2504.13152">St4RTrack · World-frame tracking</a></li><li><a href="https://arxiv.org/abs/2603.03269">LoGeR · Hybrid memory</a></li><li><a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0103.rst">ROS REP 103 · Units and coordinate conventions</a></li><li><a href="https://arxiv.org/pdf/1604.04173">Lei et al. · Split conformal prediction, Algorithm 2</a></li></ol></section>
 <script src="scene.js"></script><script src="finder.js"></script></main><footer>4D Vision for Robotics &nbsp; / &nbsp; Independent learning materials · No institutional affiliation or course credit implied. <a href="type/licenses.txt">Font licenses</a></footer>
 </body></html>

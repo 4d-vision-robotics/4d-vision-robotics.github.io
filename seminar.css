@@ -31,3 +31,60 @@ article .case{padding:20px 0;margin-top:26px;border-top:2px solid #b5c8d0}
  .try select{font-size:15px}
 }
 @media print{.try,.lab-ref{display:none}.case{break-before:page}.case .scratch{height:20mm;border-bottom:1px solid #b6c4ca}}
+
+#controls{padding-block:24px;border-top:2px solid #b5c8d0;overflow-wrap:anywhere}
+#controls h2{margin:8px 0 12px}
+#controls .reading-contrast{padding:0;background:none;border:1px solid #b7cbd1;margin:14px 0}
+#controls .reading-contrast>summary{background:#f1f5f5;padding:16px;color:#183e52;line-height:1.4}
+#controls .reading-contrast>p,#controls .reading-contrast>.prompt,#controls .score-bars{margin:16px 20px}
+#controls .score-bars{list-style:none;padding:0}
+#controls .score-bars li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 14px;margin:12px 0;line-height:1.4;font-variant-numeric:tabular-nums}
+#controls .rail{grid-column:1/-1;background:#e2eaf0}
+#controls .rail span{display:block;background:#166960;height:9px}
+#controls .score-bars li:nth-child(2) .rail span{background:#1e4c6b}
+#controls .reading-contrast>.legend{color:#44596a;font-size:15px}
+#controls .prompt{border-top:1px solid #cad6dd;padding-top:12px}
+#controls .prompt details{background:none;padding:0;margin:10px 0 16px}
+#controls .picks{display:flex;flex-wrap:wrap;gap:7px}
+#controls button{padding:8px 14px;border:1px solid #526e79;background:#fff;color:#154760;font:600 16px/1.3 system-ui;border-radius:6px;cursor:pointer;min-height:44px;max-width:100%}
+#controls button:hover{background:#e8f1f4}
+#controls button[aria-pressed="true"]{background:#154760;color:white}
+#controls :focus-visible{outline:3px solid #954318;outline-offset:2px}
+#controls .judgment{margin:0;font-size:16px}
+#controls .judgment:not(:empty){margin-top:12px;padding:10px 14px;background:#f0f5f8}
+@media(max-width:550px){#controls .reading-contrast>p,#controls .reading-contrast>.prompt,#controls .score-bars{margin:12px}#controls button{padding-inline:10px}}
+@media print{#controls .picks,#controls .judgment{display:none}#controls details.reading-contrast{break-before:page}#controls .prompt{break-inside:avoid}}
+
+#controls .two-by-two{margin:22px 20px;border-top:2px solid #b7cbd1}
+#controls .two-by-two pre{white-space:pre-wrap;overflow-wrap:anywhere;margin-inline:0}
+#controls .vary-d{background:#f0f5f8;padding:16px;font-variant-numeric:tabular-nums}
+#controls .vary-d label{font:600 16px/1.45 system-ui}
+#run-d{display:block;width:100%;margin:0;height:44px;accent-color:#13576b}
+#controls .vary-d p{margin:4px 0 10px;font-size:16px}
+#controls .vary-d svg{display:block;width:min(100%,460px);height:auto;margin:auto}
+#interaction-report{padding-top:10px;border-top:1px solid #b7cbd1}
+@media(max-width:550px){#controls .two-by-two{margin:16px 12px}#controls .vary-d{margin-inline:-12px;padding:12px}#controls .two-by-two pre{font-size:13px;padding:8px}}
+@media print{#controls .vary-d{display:none}#controls details.reading-contrast{break-inside:auto}#controls .two-by-two{break-before:page}}
+
+#sources{margin-top:40px;border-top:2px solid #b5c8d0;padding-top:16px;overflow-wrap:anywhere}
+#sources h2{margin:7px 0 12px}
+#sources [hidden]{display:none}
+#sources .source-filter{background:#edf3f4;padding:18px 20px;margin:18px 0}
+.source-filter div{display:flex;gap:9px;margin-top:9px}
+.source-filter input,.source-filter button{border:1px solid #536c77;border-radius:5px;padding:9px 12px;min-height:44px;font:inherit;font-size:16px}
+.source-filter input{flex:1;min-width:0;background:#fff;color:#142e43}
+.source-filter button{background:#154760;color:white;cursor:pointer}
+.source-filter label{font-weight:600}
+#sources #source-count{margin:10px 0 0;font-size:16px}
+#sources .reading-group{padding:0;background:transparent;border-top:1px solid #b7cbd1;margin:0}
+#sources summary{padding:14px 0;line-height:1.45;color:#18475d}
+#sources summary span{color:#465965;font-size:15px}
+#sources ol{list-style:none;padding:0;margin:0 0 20px}
+#sources li{padding:8px 0 8px 16px;margin:0 0 14px;border-left:3px solid #b7cbd1;break-inside:avoid}
+#sources h4{font-size:18px;line-height:1.45;margin:0}
+#sources li p{margin:7px 0 0}
+#sources .locator{color:#435961;font-size:15px}
+#sources .experiment{font-size:16px}
+#sources :focus-visible{outline:3px solid #954318;outline-offset:2px}
+@media(max-width:520px){#sources .source-filter{padding:14px}#sources .reading-group li{padding-left:12px}}
+@media print{#sources .source-filter{display:none}#sources .reading-group{break-inside:auto}#sources .reading-group[hidden],#sources .reading-group li[hidden]{display:block!important}}
