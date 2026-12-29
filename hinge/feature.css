@@ -24,7 +24,7 @@
 }
 @media print{#hinge{display:none}}
 
-.hinge-tasks p{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:baseline;padding:6px 0;border-top:1px solid #3d5062;margin:0;font-size:15px}
+.hinge-tasks p{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:baseline;padding:6px 0;border-top:1px solid #3d5062;margin:0;font-size:15px}
 .hinge-tasks b{font:600 13px/1.4 ui-monospace,monospace;color:#ffbc87}
 .hinge-tasks span{display:flex;flex-wrap:wrap;gap:3px 17px}
 .hinge-tasks a{display:inline-block;min-height:25px;text-underline-offset:4px}

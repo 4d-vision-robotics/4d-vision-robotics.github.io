@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same count, different misses · 4D Vision for Robotics</title>
+<meta name="description" content="Pair virtual optical inspections by issue time. Diagnose a stale calibration packet and two opposing working-distance errors.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="endpoint.css">
+<script defer src="sensor-data.js"></script>
+<script defer src="sensor-model.js"></script>
+<script defer src="forecast-model.js"></script>
+<script defer src="placement-model.js"></script>
+<script defer src="endpoint-model.js"></script>
+<script defer src="score-data.js"></script>
+<script defer src="endpoint-plots.js"></script>
+<script defer src="endpoint.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Optical forecast">
+<a class="brand" href="index.html#forecast">4D Vision</a>
+<a href="horizon.html">Forecast</a><a href="#explain">Geometry</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro"><div><p class="label">05B &nbsp; / &nbsp; Paired inspections</p>
+<h1>Same count, different misses</h1></div>
+<p>In the opening example, each policy meets the optical limits 65 times in 80 attempts. Match them by issue time. Which two outcomes change?</p></div>
+<p id="fallback">The <a href="#explain">paired example</a> and <a href="forecast.zip">Python lab</a> work without this interactive replay. Enable JavaScript to change the timeline.</p>
+<section id="replay" hidden aria-label="Paired inspection replay">
+<div class="jumps" role="group" aria-label="Worked comparisons">
+<button data-example="0"><b>52</b> Late packet</button>
+<button data-example="1"><b>56</b> Near limit</button>
+<button data-example="2"><b>64</b> Reunion</button>
+<button data-example="3"><b>52</b> Fine depth</button>
+</div>
+<div class="ep-input">
+<label for="issue">Issue <span id="issueValue"></span><input id="issue" type="range" min="0" max="79" value="52"></label>
+<label for="lead">Horizon <span id="leadValue"></span><input id="lead" type="range" min="0" max="8" value="1"></label>
+<label>Opening<select id="method"><option value="slope">Slope</option><option value="hold">Hold</option><option value="speed">Speed</option><option value="pair">Pairs</option></select></label>
+<label>Depth error<select id="precision"><option value="coarse">±6 mm</option><option value="fine">±1.5 mm</option></select></label>
+<label class="ep-flag"><input id="loss" type="checkbox" checked> Outages</label>
+</div>
+<div class="ep-block">
+<div class="ep-head"><h2>Before scoring</h2><p id="setup"></p></div>
+<p class="print-only" id="configuration"></p><p id="opening"></p>
+<div class="ep-duo">
+<div>
+<figure><figcaption>Calibration packets received by this issue</figcaption>
+<svg id="inbox" role="img" aria-labelledby="pack-title pack-desc" viewBox="0 0 360 126">
+<title id="pack-title">Capture time and arrival time</title><desc id="pack-desc"></desc><g id="routes"></g>
+</svg></figure>
+<p id="inboxText"></p>
+</div>
+<div class="ep-summary">
+<table><caption>Correction used for this command</caption>
+<thead><tr><th scope="col">Policy</th><th scope="col">Stamp</th><th scope="col">Age</th><th scope="col">Decision</th></tr></thead>
+<tbody id="policies"></tbody></table>
+<p>Stamp and age use ticks. A dash means no correction has arrived. The clock then starts at zero.</p>
+<p id="guarantee"></p>
+<details id="boundView"><summary>Inspect the bounds</summary>
+<table><caption>Upper limits on error</caption>
+<thead><tr><th scope="col">Test</th><th scope="col">Stamp</th><th scope="col">Arrival</th></tr></thead>
+<tbody id="estimateBounds"></tbody></table>
+<p>Range is absolute error around 45 mm. A dash means no finite bound. Compare unrounded values. Hold, slope and speed use a speed constraint. Pairs also limits changes in angular velocity.</p></details>
+</div>
+</div>
+</div>
+<label class="ep-reveal"><input type="checkbox" id="show" checked> Show retrospective scores for the frozen proposals</label>
+<section id="review" aria-labelledby="resultHeading">
+<div class="ep-head"><h2 id="resultHeading">After scoring</h2><p id="truth"></p></div>
+<div class="ep-duo">
+<div>
+<figure><figcaption>Travel along the proposed ray · mm</figcaption>
+<svg id="gauge" role="img" aria-labelledby="g-title g-desc" viewBox="0 0 360 146">
+<title id="g-title">Working distance and the two plane crossings</title>
+<desc id="g-desc"></desc><g id="meters"></g>
+</svg></figure>
+<p id="margin"></p>
+</div>
+<div class="ep-summary">
+<table><caption>Actual optical measurements</caption>
+<thead><tr><th scope="col">Metric</th><th scope="col">Stamp</th><th scope="col">Arrival</th></tr></thead>
+<tbody id="outcomes"></tbody></table>
+<p id="meaning"></p>
+</div>
+</div>
+<div class="ep-match">
+<h2>Match the same opportunities</h2>
+<p id="totals"></p>
+<button type="button" id="pick" aria-label="Select an issue on the comparison strip. Press Enter to move to the next disagreement." aria-describedby="stripHelp">
+<svg id="strip" aria-hidden="true" viewBox="0 0 640 80"></svg></button>
+<div class="ep-key"><span><i></i> Pass</span><span><i></i> Miss</span><span><i></i> Selected issue</span></div>
+<p id="stripHelp">Top row uses the newest stamp. Bottom row uses the last arrival. Select a position on the strip or use the issue slider. Each column represents one command.</p>
+<dl id="paired">
+<div><dt>Both pass</dt><dd id="both"></dd></div>
+<div><dt>Stamp only</dt><dd id="left"></dd></div>
+<div><dt>Arrival only</dt><dd id="right"></dd></div>
+<div><dt>Neither</dt><dd id="neither"></dd></div>
+</dl>
+<div id="different" role="group" aria-label="Select a disagreement"></div>
+<details id="tableView"><summary>Read the matched issues as a table</summary>
+<div class="ep-scroll" tabindex="0" role="region" aria-label="All eligible issues">
+<table><caption>Results by issue and target</caption>
+<thead><tr><th scope="col">Issue</th><th scope="col">Target</th><th scope="col">Stamp</th><th scope="col">Arrival</th></tr></thead><tbody id="listing"></tbody>
+</table></div>
+<p>Results list every violated limit. A missing crossing is labeled “no ray”. A proposal with two violations counts as one miss.</p></details>
+</div>
+</section>
+<p id="announcement" class="sr" role="status" aria-atomic="true"></p>
+</section>
+<article id="explain">
+<p class="label">Worked comparison &nbsp; / &nbsp; Practice clip</p>
+<h2>Two clocks feed one decision</h2>
+<p>On the conveyor, a camera tracks a mark on a hinged lid. You know the future path of the carrier from a program. You must <a href="horizon.html">forecast its lid opening</a>. The <a href="sensor.html">panel matcher</a> uses several marks to estimate the current opening. A different instrument estimates the coordinate change between the local map and the survey frame. Its packets can arrive late, even when the camera sees the lid perfectly. This experiment asks you to distinguish a measurement timestamp from its arrival time, and a geometric guarantee from an observed success.</p>
+<p>Each command uses the map available at issue k. The system places the programmed carrier for target n using that map. There are no updates to a command already sent. The reference correction is exact at its capture time s. At issue k the raw survey transform is D(k), so applying the correction leaves the residual transform D(s)⁻¹ D(k).</p>
+<h3>Read the crossing lines</h3>
+<p>Corrections are captured every 20 ticks and normally delivered four ticks later. The packet stamped 20 takes an extra 28 ticks. The one stamped 40 arrives at 44. At issue 52 the older packet finally arrives.</p>
+<ul>
+<li><strong>Stamp</strong> keeps the correction with the latest capture time. At 52 it uses stamp 40, age 12 ticks.</li>
+<li><strong>Arrival</strong> replaces its correction with every delivery. At 52 it returns to stamp 20, age 32 ticks.</li>
+</ul>
+<p>At 20 Hz the two ages are 0.6 and 1.6 seconds. They differ by a full second even though both systems use the same opening estimate. When stamp 60 arrives at 64 their maps agree again. An outage in the lid stream does not erase these independent corrections.</p>
+<h3>Put the same command on the true plane</h3>
+<p>The virtual optical head starts 45 mm along the proposed outward normal from the proposed mark. After freezing both commands, the evaluator obtains the true target opening. Call the actual mark m, actual unit normal N, proposed origin o and proposed unit outward vector v. The beam travels in direction −v.</p>
+<div class="math">p(t) = o − t v<br>N · (p(t) − m) = 0<br>t = N · (o − m) / (N · v)</div>
+<p>Require a front-side origin and a positive denominator. A grazing or reversed ray is a miss. A forward crossing passes if the spot distance ‖p(t) − m‖ is at most 4 mm, travel lies in [40, 50] mm and the angle between N and v is at most 6°. Equality counts. This test uses an infinite supporting plane. It ignores beam obstruction, arm reach and collisions. Camera visibility alone cannot tell us whether this separate ray would reach the physical mark.</p>
+<h3 id="compare">When an older map gets lucky</h3>
+<p>Use slope, coarse depth, outages and one tick of lead. The signed travel margin is 5 − |t − 45| mm. A negative value violates the working distance, regardless of how close the spot is to the mark.</p>
+<table><caption>Same opening forecast, different corrections</caption>
+<thead><tr><th scope="col">Issue</th><th scope="col">Policy</th><th scope="col">Travel</th><th scope="col">Margin</th></tr></thead>
+<tbody>
+<tr><th scope="row">52</th><td>Stamp</td><td>50.21846</td><td>−0.21846</td></tr>
+<tr><th scope="row">52</th><td>Arrival</td><td>49.66262</td><td>+0.33738</td></tr>
+<tr><th scope="row">56</th><td>Stamp</td><td>40.42740</td><td>+0.42740</td></tr>
+<tr><th scope="row">56</th><td>Arrival</td><td>39.87604</td><td>−0.12396</td></tr>
+</tbody></table>
+<p>At 52 the outdated correction shortens travel enough to bring the crossing below 50 mm. At 56 the same direction of change pushes it below 40 mm. Both times the spot is farther from the mark with the older correction. The paired count is 64 successes in common, one exclusive to each policy and 14 misses in common. Their equal totals conceal different failure times.</p>
+<aside><strong>Check before revealing.</strong> Hide retrospective scores and select “Fine depth”. Which commands can be admitted in advance? Reveal the results. Can a withheld command pass? What evidence would disprove a claimed bound?</aside>
+<details><summary>Check the two decisions</summary>
+<p>With fine depth, no outages and zero lead at 52, only Stamp meets the conservative limits before scoring. Both would pass on the realized trajectory. A successful withheld reading is compatible with a conservative upper bound. An admitted failure under the stated assumptions would contradict the guarantee. A perfect record on one motion cannot establish the guarantee for every motion.</p>
+</details>
+<h3 id="code">Reproduce both misses</h3>
+<p>Extract the <a href="forecast.zip" download>05B kit</a> into a fresh folder. Stamp is called <code>burst</code> in the program. See <code>ENDPOINT.md</code> for the geometric bounds used before scoring and the export format.</p>
+<pre class="math"><code>python3 endpoint.py --mode coarse --gaps --compare --issue 52
+python3 endpoint.py --mode coarse --gaps --compare --issue 56</code></pre>
+<p>Try the <a href="replay.html">registration replay</a> for a closer look at the map changes or the <a href="probe.html">supporting-plane experiment</a> to isolate incidence and travel.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="decision.html">Next · Hold the aim fixed →</a></footer>
+</body></html>

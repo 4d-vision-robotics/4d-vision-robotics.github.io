@@ -1,0 +1,84 @@
+/* Keep both certificates next to the one shared proposal. */
+#proof{font-size:15px;line-height:1.48}
+.dc-grid{display:grid;grid-template-columns:1.2fr 1.2fr 1fr 163px 117px 94px;gap:16px;padding:14px 0;align-items:end;border-block:1px solid var(--hairline,#c6d3d6)}
+.dc-grid label{min-width:0;font:580 14px/1.6 system-ui}
+.dc-grid span{color:var(--teal);font:500 14px var(--caption,var(--mono))}
+.dc-grid input[type=range],.dc-grid select{display:block;width:100%;margin:5px 0 0;height:42px;font-weight:420;padding-inline:5px}
+.check{display:flex;align-items:center;gap:6px;min-height:42px;cursor:pointer}
+.check input{width:18px;height:18px;margin:0;cursor:pointer}
+.dc-heading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:22px 0 14px}
+.dc-heading p,#proof #clock{color:#344953}
+#guide{margin-top:13px;max-width:72ch;color:#354955}
+.dc-heading h2{font-size:1.55rem}
+.dc-pair{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:34px}
+.dc-pair figure{margin:0;background:#f1ede3;padding:15px}
+.dc-pair figcaption{font:520 14px/1.38 var(--caption,var(--mono));margin-bottom:8px}
+.dc-pair svg{display:block;width:100%;height:auto}
+.dc-pair text{font:12px var(--caption,var(--mono));fill:#152e3d}
+#proof table{margin:0}
+#proof caption{font-size:16px}
+#proof th,#proof td{padding:7px 5px}
+.dc-pair p,#proof details p{margin:12px 0 0}
+#proof details{margin:14px 0;padding:10px 14px}
+#proof summary{font-size:15px}
+.dc-pair .over{color:#83310a;background:#f8dfce;text-decoration:underline dotted;text-underline-offset:.2em}
+#cap,#gain{font-weight:580;color:var(--teal)}
+.dc-truth{background:#dfede8;padding:14px 18px;display:flex;align-items:baseline;gap:8px 24px;border-left:3px solid var(--teal)}
+.dc-truth strong{flex:none}
+.dc-key{display:flex;gap:8px 20px;flex-wrap:wrap;font-size:14px}
+.dc-key span{display:inline-flex;align-items:center;gap:6px}
+.dc-key span:before{content:"";display:inline-block;width:22px;border-top:3px dashed #90401a}
+.dc-key span:nth-child(2):before{border-top:4px solid #056866}
+.dc-key span:last-child:before{border:0;border-left:2px solid #142b3e;width:0;height:14px}
+#seek{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0}
+#seek button{font-size:14px}
+#seek button:disabled{opacity:1;background:#eeeae2;color:#68665f;border-color:#bbb8ae}
+.scroll{max-height:340px;overflow:auto;margin-top:14px}
+.scroll thead{position:sticky;top:0}
+#curveData tr[aria-current=true]{background:#ffeed5}
+#explain pre{white-space:pre-wrap}
+@media(max-width:1050px){
+ .dc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 24px}
+ .dc-pair{gap:18px}
+ .dc-pair figure{padding:11px}
+ .dc-pair .dc-key{gap:6px 12px}
+}
+@media(max-width:850px){
+ .dc-pair{grid-template-columns:100%;gap:14px}
+ .dc-truth{display:grid}
+ .jumps{flex-wrap:wrap}
+ .jumps button{flex-basis:42%}
+}
+@media(max-width:550px){
+ .dc-grid{grid-template-columns:1fr 1fr;gap:6px 12px}
+ .dc-grid label,.dc-grid span,.dc-grid select{font-size:13px}
+ .dc-grid select{padding-inline:3px}
+ .dc-heading h2{font-size:1.34rem}
+ #proof td,#proof th,#explain th,#explain td{font-size:13px;padding:6px 3px;white-space:normal}
+ #proof caption{font-size:15px}
+ .dc-pair figure{padding:10px 6px}
+ .dc-pair figcaption,.dc-key{font-size:13px}
+ #proof details{padding-inline:8px}
+ #seek button{flex:1 0 100%}
+ .dc-truth{padding:10px}
+}
+@media(max-width:375px){
+ #proof th,#proof td,#explain th,#explain td{font-size:12px;padding-inline:2px}
+ .jumps button{padding-inline:3px;font-size:12px}
+}
+@media print{
+ .dc-grid,#seek,#evidence,#all,#guide{display:none}
+ #proof:not([hidden])+#explain,#worked{break-before:page}
+ #worked,#explain{margin-top:0}
+ #proof{font:9pt/1.25 system-ui;print-color-adjust:exact}
+ .dc-pair{grid-template-columns:1fr 1fr;gap:12pt;break-inside:avoid}
+ .dc-pair figure{padding:4pt}
+ .dc-pair p{margin-top:4pt}
+ .dc-pair figcaption,#proof caption,#settings,.dc-key{font-size:9pt;line-height:1.25;margin:3pt 0}
+ .dc-key{gap:4pt 9pt}
+ .dc-key span:before{width:14px}
+ .dc-heading{margin:8pt 0 6pt}
+ .dc-heading h2{font-size:13pt}
+ #proof td,#proof th{font-size:9pt;padding:3pt 2pt}
+ .dc-truth{padding:6pt;margin:9pt 0}
+}

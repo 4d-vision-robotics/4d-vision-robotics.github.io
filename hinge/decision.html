@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One ray, two guarantees · 4D Vision for Robotics</title>
+<meta name="description" content="Hold the optical aim fixed. See how tighter motion bounds change coverage and how much reserve each command can tolerate.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="decision.css">
+<script defer src="sensor-data.js"></script>
+<script defer src="sensor-model.js"></script>
+<script defer src="forecast-model.js"></script>
+<script defer src="placement-model.js"></script>
+<script defer src="endpoint-model.js"></script>
+<script defer src="score-data.js"></script>
+<script defer src="decision-model.js"></script>
+<script defer src="decision.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Optical forecast">
+<a class="brand" href="index.html#forecast">4D Vision</a>
+<a href="endpoint.html">Inspection</a><a href="#explain">Derivation</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro"><div><p class="label">05B &nbsp; / &nbsp; Decision under uncertainty</p>
+<h1>One ray, two guarantees</h1></div>
+<p>Can you approve more inspections without moving the optical head? Keep every aim fixed and change how much you can prove about its error.</p></div>
+<p id="fallback">Read the <a href="#explain">worked example</a> or download the <a href="forecast.zip">Python lab</a>. Enable JavaScript for the adjustable comparison.</p>
+<section id="proof" hidden aria-label="Fixed aim experiment">
+<div class="jumps" role="group" aria-label="Worked examples">
+<button data-case="0">Issue 52</button>
+<button data-case="1">A 2% reserve</button>
+<button data-case="2">Zero baseline</button>
+<button data-case="3">Equal coverage</button>
+</div>
+<div class="dc-grid">
+<label>Issue <span id="kNow"></span><input type="range" id="k" min="0" max="79" value="52"></label>
+<label>Reserve <span id="rNow"></span><input type="range" id="r" min="0" max="100" value="0"></label>
+<label>Lead <span id="hNow"></span><input type="range" id="h" min="0" max="8" value="1"></label>
+<label>Map<select id="map"><option value="burst">Newest stamp</option><option value="arrival">Last arrival</option><option value="fixed">Fixed delay</option><option value="raw">Uncorrected</option><option value="survey">Survey</option></select></label>
+<label>Depth error<select id="depth"><option value="fine">±1.5 mm</option><option value="coarse">±6 mm</option></select></label>
+<label class="check"><input type="checkbox" id="loss" checked> Outages</label>
+</div>
+<p id="guide">Try 1% and then 2% reserve. This sets aside part of each allowed error before the decision. Underlined bounds exceed the remaining allowance. Check the resulting ray against the original limits below.</p>
+<div class="dc-heading"><h2>Before the measurement</h2><p id="clock"></p></div>
+<p class="print-only" id="settings"></p>
+<div class="dc-pair">
+<div><figure><figcaption>Possible openings in degrees</figcaption>
+<svg role="img" aria-labelledby="angleTitle angleDesc" viewBox="0 0 370 153" id="interval">
+<title id="angleTitle">Two intervals around the selected aim</title><desc id="angleDesc"></desc>
+<g id="bars"></g></svg></figure>
+<p id="distance"></p></div>
+<div>
+<table><caption>Upper bounds and allowed errors</caption>
+<thead><tr><th scope="col">Error</th><th scope="col">Speed</th><th scope="col">Pairs</th><th scope="col">Limit</th></tr></thead>
+<tbody id="errorTable"></tbody>
+</table>
+<p id="cap"></p></div>
+</div>
+<details id="evidence"><summary>Read the intervals and check the binding limit</summary>
+<p id="basic"></p><p id="joint"></p><p id="mapInfo"></p>
+<p>The last admissible reserve is measured on the slider’s whole-percentage grid. A dash means the model cannot supply a finite bound. Decisions use unrounded values.</p>
+</details>
+<div class="dc-truth"><strong id="real"></strong><p id="measured"></p></div>
+<div class="dc-heading"><h2>How many commands qualify?</h2><p id="shared"></p></div>
+<div class="dc-pair">
+<div>
+<figure><figcaption>Admissions over all whole-percentage reserves</figcaption>
+<svg role="img" aria-labelledby="curveTitle curveDesc" viewBox="0 0 370 177" id="curve">
+<title id="curveTitle">Number of admissions against reserve</title><desc id="curveDesc"></desc><g id="paths"></g></svg>
+<div class="dc-key"><span>Speed</span><span>Pairs</span><span>Selected reserve</span></div></figure>
+<p id="trend"></p>
+</div>
+<div>
+<table><caption id="selected"></caption>
+<thead><tr><th scope="col">Evidence</th><th scope="col">Admit</th><th scope="col">Passes held back</th></tr></thead>
+<tbody id="scores"></tbody></table>
+<p id="gain"></p>
+<p id="ratios"></p>
+<div id="seek"><button type="button" id="next">Next extra admission</button>
+<button type="button" id="held">Next withheld pass</button></div>
+</div></div>
+<details id="all"><summary>Read all 101 reserve settings</summary>
+<div tabindex="0" class="scroll" role="region" aria-label="Admission counts">
+<table><caption>Commands admitted at each reserve</caption>
+<thead><tr><th scope="col">Reserve</th><th scope="col">Speed</th><th scope="col">Pairs</th><th scope="col">Extra</th></tr></thead>
+<tbody id="curveData"></tbody></table></div>
+</details>
+<p class="sr" role="status" id="announce" aria-atomic="true"></p>
+</section>
+<article id="explain">
+<p class="label">Worked comparison &nbsp; / &nbsp; Practice clip</p>
+<h2>Keep the aim in the same place</h2>
+<p>Start with the <a href="horizon.html">motion intervals</a> and the <a href="endpoint.html">optical test</a>. You will isolate one source of improvement in a virtual inspection. Fix the trajectory, detections, map correction, target time and proposed ray. Compute two conservative error bounds for that very same ray. After both decisions, test the ray once on the true plane.</p>
+<p><strong>Speed</strong> allows the lid to move by at most 4° per tick. <strong>Pairs</strong> keeps that constraint and also limits changes in angular velocity to 0.4°/tick². The two decisions share the midpoint of the tighter interval as their aim. Selecting a different midpoint for each would also change the realized errors.</p>
+<h3>Measure from the aim to the far endpoint</h3>
+<p>Let J be the interval from speed and I the interval after adding pairs. For aim b and any feasible opening θ in [u, v], the largest possible deviation is attained at an endpoint. Distances on a line decrease toward b and increase away from it.</p>
+<div class="math">d([u, v], b) = max(|b − u|, |v − b|)<br>I ⊆ J &nbsp; ⇒ &nbsp; d(I, b) ≤ d(J, b)</div>
+<p>Try J = [10°, 20°], I = [16°, 20°] and b = 18°. The worst deviations are 8° and 2°. Taking half of the wide interval would predict just 5°, although 10° remains possible under the speed constraint.</p>
+<h3>Carry the order through the optical calculation</h3>
+<p>Let d denote either deviation in radians. Map uncertainty contributes the same displacement E and yaw bound β to both calculations because the proposed mark stays put. Write τ = d + β for the tilt bound. With a 104 mm lever and 8 mm mark height, the transverse and normal error bounds are</p>
+<div class="math">Y = 104(1 − cos d) + 8 sin d + E<br>Z = 104 sin d + 8(1 − cos d) + E<br>R = Z / cos τ &nbsp; &nbsp; S = Y + R sin τ</div>
+<p>For 0 ≤ τ &lt; π/2, every factor in these sums and products is nonnegative and nondecreasing in d, including 1 / cos τ. A smaller d can only reduce or preserve the range bound R, spot bound S and tilt bound τ. At τ ≥ π/2 we withhold because a forward crossing is no longer assured. A tighter interval can bring the bound below that cutoff.</p>
+<h3 id="worked">A decision that flips at 2%</h3>
+<p>Use fine depth, outages, one tick of lead and the newest stamp. Issue 52 targets 53. The proposed opening is 77.18719°. Both decisions use the same nominal placement. The largest deviations allowed by Speed and Pairs are 7.04868° and 1.47382° respectively.</p>
+<table><caption>Upper bounds at issue 52</caption>
+<thead><tr><th scope="col">Error</th><th scope="col">Speed</th><th scope="col">Pairs</th><th scope="col">Limit</th></tr></thead>
+<tbody><tr><th scope="row">Spot</th><td>5.91575</td><td>2.62907</td><td>4 mm</td></tr>
+<tr><th scope="row">Range</th><td>15.19299</td><td>4.93104</td><td>5 mm</td></tr>
+<tr><th scope="row">Tilt</th><td>7.17062°</td><td>1.59575°</td><td>6°</td></tr></tbody></table>
+<p>Reserve a fraction r by multiplying the original limits by 1 − r. Pairs admits at 1% because the allowed range error is 4.95 mm and the other two tests also pass. At 2% the limit becomes 4.90 mm. Withhold. The test against the true plane still passes at the original optical tolerances. The reserve specifies how much tolerance to set aside. It has no probabilistic interpretation.</p>
+<p>To find the exact cutoff, divide each bound by its own tolerance. The largest ratio q sets the reserve ceiling 1 − q when q ≤ 1. Here range dominates. The ceiling is about 1.38%, so the last whole-percentage setting is 1%. A ratio above one rules out every nonnegative reserve.</p>
+<h3>Choose a denominator</h3>
+<p>At zero reserve, 68 of 80 proposals pass in hindsight. Speed admits 1 and Pairs admits 31. Every admitted command passes. The 30 extra admissions represent a coverage increase of 30/80 = 37.5 percentage points. They also represent 30/68 ≈ 44.1% of all successful proposals. At 20% reserve, Speed still admits 1 and Pairs admits 15, with the same 68 successes.</p>
+<aside><strong>Check.</strong> Select “Zero baseline”. With two ticks of lead, 65 of 79 proposals pass. Speed admits zero and Pairs admits five. What happens to the relative increase? What can you infer about the failure rate among Speed admissions?</aside>
+<details><summary>Check the denominators</summary><p>Both the relative increase and the conditional failure rate divide by zero. Neither is defined. The absolute increase is 5/79, about 6.33 percentage points. The number of observed admitted failures is zero for both methods.</p></details>
+<h3 id="code">Reproduce the decision</h3>
+<p>Extract the <a href="forecast.zip" download>05B kit</a>. Complete <code>limits.py</code> and <code>decision.py</code> using the unit tests in each file. Read the <code>burst</code> row for the newest-stamp example.</p>
+<pre class="math"><code>python3 decision.py --compare --gaps
+python3 decision.py --compare --gaps --reserve 0.2</code></pre>
+<p>Predict the direction of change before opening the review clip. Report a command where the interval shrinks but the vote stays the same. These guarantees apply only to the modeled uncertainty and ideal optics. Physical use would require additional checks for occlusion, calibration, reach and collisions.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="index.html#forecast">Return to the lab</a></footer>
+</body></html>

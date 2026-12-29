@@ -1,0 +1,109 @@
+/* Time, measurement and motion constraints. */
+#explore{margin-top:6px}
+.hc-inputs{display:grid;grid-template-columns:1.55fr 1.2fr 136px 136px 110px;gap:14px;align-items:end;padding:12px 0;border-block:1px solid var(--hairline,#c1ceca)}
+.hc-inputs label,#pairwork label{font:570 14px/1.5 system-ui;min-width:0}
+.hc-inputs label span{font:500 14px var(--caption,var(--mono));color:var(--teal)}
+.hc-inputs input[type=range],.hc-inputs select{display:block;width:100%;margin:4px 0 0;height:42px;font-weight:450;min-width:0}
+.hc-gap{display:flex;align-items:center;gap:6px;min-height:42px;cursor:pointer}
+.hc-gap input{height:18px;width:18px;margin:0}
+.hc-box,.hc-limits{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(260px,1fr);gap:28px;align-items:start;margin:24px 0}
+.hc-plot{background:#f0efe8;border-radius:4px;padding:16px;min-width:0}
+.hc-tag,.hc-key{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.hc-tag{font:540 14px var(--caption,var(--mono));padding:0 0 10px}
+#domain{color:#53594d;font-size:13px}
+#chart{width:100%;display:block;height:auto}
+#chart text{font:12px var(--caption,var(--mono));fill:#374953}
+#chart .axis{stroke:#c4cec9;stroke-width:1}
+#chart .limit{stroke:#122e47;stroke-width:1.4;stroke-dasharray:4 3}
+#chart .stop{stroke:#893716;stroke-width:1.7}
+#chart .reading{fill:#082a48;stroke:#fff;stroke-width:.7}
+#chart .empty{stroke:#813313;stroke-width:1.3;fill:none}
+#chart .bound{stroke:#0a7061;stroke-width:1.5;fill:#8ac6ae}
+#chart .speed{stroke:#547aa1;stroke-width:1.4;fill:#ceddeb}
+#chart .estimate{stroke:white;stroke-width:1.4;fill:#982c16}
+#chart .span{stroke:#142538;stroke-width:2}
+.hc-key{justify-content:flex-start;gap:1px 15px;font:14px/1.4 system-ui}
+.hc-key i{color:#893716;font:normal 20px/1.1 system-ui;vertical-align:middle}
+.hc-key span:first-child i{color:#082a48}
+.hc-help,#observed{font:15px/1.5 system-ui;color:#36484d}
+.hc-help{margin-top:9px}
+#explore h2{font-size:1.4rem;margin-bottom:12px}
+.hc-now p,.hc-limits p{font-size:16px;margin-top:10px}
+#clocks div,.hc-limits dl div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;padding:7px 0;border-bottom:1px solid var(--hairline,#b5cccb)}
+#explore dt{font-size:15px;color:#425059}
+#explore dd{font:500 15px/1.45 var(--caption,var(--mono));text-align:left}
+#exposure{padding:12px;border-left:3px solid var(--teal);background:#e5f1ec;font-weight:550}
+#memory,#pinHint{font-size:14px;color:#40515b}
+.hc-pin{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;min-height:40px;margin-top:8px;cursor:pointer}
+.hc-pin input{height:18px;width:18px;margin:0}
+#pinHint{margin-top:0}
+.hc-limits{grid-template-columns:1fr 1fr;border-block:1px solid var(--hairline,#b5cccb);padding:22px 0}
+.hc-limits>div{min-width:0}
+.hc-limits dd{color:#065c52}
+#pairwork{padding:14px 18px;background:#f3eadb;border-radius:5px}
+#pairwork select{font-size:15px;margin-left:9px;max-width:100%}
+#pairHint{font-size:14px;color:#474534;margin-top:7px}
+#candidate{font-weight:600}
+#methods{margin:12px 0}
+#methods caption{font-size:1.2rem}
+#methods tr:last-child{background:#ddebde}
+#observed{margin-top:18px}
+#derive{margin-top:46px}
+#derive pre{white-space:pre-wrap}
+@media(max-width:940px){
+ .hc-inputs{grid-template-columns:1fr 1fr 122px 115px 90px;gap:8px}
+ .hc-inputs select{padding:5px}
+ .hc-box,.hc-limits{gap:16px}
+ .hc-plot{padding:12px}
+}
+@media(max-width:800px){
+ .hc-inputs{grid-template-columns:1fr 1fr 105px}
+ .hc-inputs label:first-child{grid-column:1/3}
+ .hc-inputs label:nth-child(2){grid-column:3}
+ .hc-box,.hc-limits{grid-template-columns:100%}
+ .hc-now p,.hc-limits p{font-size:15px}
+ .jumps button{flex-basis:40%}
+}
+@media(max-width:550px){
+ .hc-inputs{grid-template-columns:1fr 1fr}
+ .hc-inputs label:first-child,.hc-inputs label:nth-child(2){grid-column:auto}
+ .hc-inputs label,.hc-inputs label span,.hc-inputs select{font-size:13px}
+ .hc-gap{grid-column:1/-1;min-height:32px}
+ .hc-box{margin-top:14px}
+ .hc-key{font-size:13px;gap:6px 10px}
+ .hc-plot{padding:10px}
+ #derive th,#derive td,#methods th,#methods td,#observed td,#observed th{font-size:12px;padding:6px 3px;white-space:normal}
+ #observed{padding:9px}
+ #pairwork{padding:12px}
+ #pairwork select{display:block;margin:5px 0 0}
+ .hc-help{font-size:14px}
+ #explore dd{font-size:14px}
+}
+@media(max-width:385px){
+ #methods td,#methods th,#observed td,#observed th{font-size:11.5px;padding:6px 2px}
+ .jumps button{font-size:12px;padding-inline:2px}
+}
+@media print{
+ .hc-inputs,.hc-pin,#pinHint,#pairHint,#pairwork select,#pairwork label,#observed{display:none}
+ #derive{margin:0}
+ #explore:not([hidden])+#derive,#pair-proof{break-before:page}
+ #pair-proof{margin-top:0}
+ #derive table{font-size:9pt}
+ #explore[hidden]+#derive{font-size:10pt;line-height:1.22}
+ #explore[hidden]+#derive h3{margin-top:7pt}
+ #explore[hidden]+#derive td,#explore[hidden]+#derive th{padding:1.5pt}
+ #explore[hidden]+#derive p{margin-bottom:5pt}
+ #explore[hidden]+#derive .math{padding:4pt;margin:4pt 0}
+ #chart text{font-size:14px}
+ #chart{height:140pt}
+ .hc-plot{padding:5pt}
+ .hc-tag,#domain,.hc-key,.hc-help,.hc-now p,.hc-limits p,#memory,#explore dt,#explore dd,#methods td,#methods th{font:9pt/1.25 Georgia,serif}
+ .hc-box,.hc-limits{margin:8pt 0;gap:10pt;break-inside:avoid}
+ .hc-box{grid-template-columns:1.5fr 1fr}
+ .hc-limits{grid-template-columns:1fr 1fr;padding:6pt 0}
+ #explore h2,#methods caption{font-size:12pt;margin:0}
+ #clocks div,.hc-limits dl div,#exposure,#pairwork,#methods th,#methods td{padding:3pt}
+ .hc-now p,.hc-limits p{margin-top:4pt}
+ #methods{margin:4pt 0}
+ .hc-key i{font-size:11pt}
+}

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Circle or arc? · 4D Vision for Robotics</title>
+<meta name="description" content="Connect anonymous detections with a rotating lid. Explore depth uncertainty, mechanical limits and the role of fixed marks.">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="sensor.css">
+<script defer src="sensor-data.js"></script>
+<script defer src="sensor-model.js"></script>
+<script defer src="sensor.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header><nav aria-label="Measurement lab">
+<a class="brand" href="index.html#forecast">4D Vision</a>
+<a href="#experiment">Experiment</a><a href="#proof">Geometry</a><a href="#code">Python lab</a>
+</nav></header>
+<main id="main">
+<div class="intro" id="experiment"><div><p class="label">05B &nbsp; / &nbsp; Measurement</p>
+<h1>Circle or arc?</h1></div>
+<p>A dot sits close to the path of the missing stud. Can the hinge actually turn far enough to put the stud there?</p></div>
+<p id="fallback">Continue to the <a href="#proof">worked example</a> or download the <a href="forecast.zip">offline lab</a>. The experiment needs JavaScript.</p>
+<section id="measure" aria-label="Anonymous detections" hidden>
+<div class="jumps" role="group" aria-label="Worked cases">
+<button type="button" data-pick="40,2,stud"><b>40</b> False match</button>
+<button type="button" data-pick="40,1,rim"><b>40</b> Lid evidence</button>
+<button type="button" data-pick="3,1,stud"><b>03</b> Before swap</button>
+<button type="button" data-pick="4,1,stud"><b>04</b> After swap</button>
+<button type="button" data-pick="8,0,rim"><b>08</b> One dot</button>
+</div>
+<div class="s-controls">
+<label class="s-time" for="time">Capture <output id="tick" for="time"></output>
+<input type="range" id="time" min="0" max="80" value="40"></label>
+<label>Depth error<select id="mode"><option value="fine">±1.5 mm</option><option value="coarse">±6 mm</option></select></label>
+<label>Slot<select id="slot"></select></label>
+<label>Test as<select id="mark"><option value="stud">Stud</option><option value="rim">Rim</option><option value="inner">Inner</option></select></label>
+</div>
+<div class="s-views">
+<figure>
+<figcaption><span>Camera</span><span id="countDots"></span></figcaption>
+<button id="camera" type="button" aria-label="Select a detection on the camera image. Press Enter for the next slot." aria-describedby="pickhelp">
+<svg viewBox="0 0 320 216" aria-hidden="true" focusable="false">
+<svg id="crop" width="320" height="216"><image id="photo" width="1944" height="1320"/></svg>
+<g id="rings"></g></svg>
+</button>
+<p id="pickhelp">Select a ring or use the slot menu. The cross marks the selected dot. Slots run from left to right in each image.</p>
+</figure>
+<figure>
+<figcaption><span>Hinge plane</span><span id="planeTag"></span></figcaption>
+<svg id="plot" viewBox="0 0 320 216" role="img" aria-labelledby="plotTitle plotDesc">
+<title id="plotTitle">Joint limits and the measured point</title>
+<desc id="plotDesc"></desc>
+<defs><clipPath id="window"><rect x="194" y="47" width="120" height="120"/></clipPath></defs>
+<g id="drawing"></g>
+</svg>
+<p>Solid arc = allowed motion. Dashes complete the circle. The cross is the projected measurement. The square is the closest allowed position.</p>
+</figure>
+</div>
+<div class="s-stats">
+<dl>
+<div><dt>Ball radius</dt><dd id="radius"></dd></div>
+<div><dt>Full circle</dt><dd id="circle"></dd></div>
+<div><dt>Allowed arc</dt><dd id="arc"></dd></div>
+<div><dt>Axial offset Δx</dt><dd id="dx"></dd></div>
+</dl>
+<p id="verdict" role="status" aria-live="polite" aria-atomic="true"></p>
+<p id="section"></p>
+</div>
+<div class="s-results">
+<div><h2>Which dots can we use?</h2><p id="pixel"></p>
+<p id="position"></p><p id="fit"></p></div>
+<div><h2>Opening from this capture</h2>
+<dl id="rules">
+<div><dt>Circle only</dt><dd id="ruleCircle"></dd></div>
+<div><dt>Stud on arc</dt><dd id="ruleStud"></dd></div>
+<div><dt>Whole lid</dt><dd id="rulePanel"></dd></div>
+</dl>
+<p id="sources"></p></div>
+</div>
+<details id="all"><summary>Inspect every dot in this capture</summary>
+<table><caption id="caption"></caption><thead><tr><th scope="col">Slot</th><th scope="col">Fixed fit</th><th scope="col">Moving fit</th><th scope="col">Opening (°)</th></tr></thead><tbody id="catalog"></tbody></table>
+<p>A fixed fit or several moving fits make the dot ambiguous for the lid estimator. It uses only dots with a unique moving fit and no fixed fit.</p></details>
+</section>
+<article id="proof">
+<p class="label">A worked example &nbsp; / &nbsp; Practice clip</p>
+<h2>The dot the hinge cannot reach</h2>
+<p>Suppose you know where each mark was printed, but the detector only returns pixels and depth. At capture 40 the camera looks at the inside of the lid. The stud on the outside is hidden. The third dot in image order, slot 2, lies near the circle swept by the stud.</p>
+<p>Start with the ±1.5 mm depth setting. Slot 2 lifts to (60.0953, −37.5360, 31.6562) mm in the carrier frame. Its distance to the full circle is 1.2853 mm. The uncertainty radius is 1.5075 mm. The circle rule could take this dot as the stud. It reports a closed lid.</p>
+<p>The nearest physically allowed position is 11.4478 mm away. No angle between 0° and 100° explains this observation as a stud. The fixed deck mark does fit. Two other dots support an opening from 98.88665° to 100°. The interval midpoint is 99.44333°. Getting a useful opening here requires both the mechanical stop and the assumption that the other marks stay rigidly attached.</p>
+<h3>1 &nbsp; Why is the radius larger than the depth error?</h3>
+<p>Write the pixel ray q with third component one. The optical depth z scales that ray. R rotates from camera to carrier axes and c is the camera center in carrier coordinates.</p>
+<div class="math">q = ((u − 159.5)/330, (v − 107.5)/330, 1)<br>P = c + z R q<br>b = ε ‖q‖</div>
+<p>Changing z by at most ε moves P by at most b since R preserves lengths. The exact uncertainty set is a segment. The experiment encloses it in a ball and adds 10⁻⁸ mm for rounding. A rejected ball rules out the segment. A compatible ball may include points the segment never reaches.</p>
+<h3>2 &nbsp; Slice the ball before testing the circle</h3>
+<p>The hinge is parallel to x. Subtract its pivot (0, 68, 35) from P. The candidate mark keeps a fixed hinge coordinate a as it turns. A side view hides the difference Δx between the observed coordinate and a.</p>
+<div class="math">If |Δx| &gt; b, the plane misses the ball.<br>Otherwise the disk radius is √(b² − Δx²).</div>
+<p>In the diagram, upward is +z and rightward is −y, measured from the pivot. The orange disk is the cross section in the candidate plane. The cross remains visible even when there is no disk. Switch the proposed identity of slot 2 from stud to rim to see why.</p>
+<h3>3 &nbsp; Intersect the allowed angles</h3>
+<p>In this plane let ρ be the measured radius about the pivot and r the mark radius. Let φ be the signed angle from the resting mark to the measured radius. Select its equivalent value nearest the middle of the allowed interval. For a proposed opening θ, the cosine rule gives</p>
+<div class="math">D²(θ) = Δx² + (ρ − r)²<br> &nbsp; + 4ρr sin²((θ − φ)/2).</div>
+<p>The first two terms give the squared distance to the full circle. If they exceed b², stop. Otherwise subtract them from b² and solve for the maximum magnitude of the sine term. Intersect the resulting sector with [0°, 100°]. In this clip r ≥ 83 mm and b &lt; 8 mm. A compatible sector is short enough that at most one interval survives. Intersect the intervals from all unambiguous lid detections.</p>
+<aside><strong>Check your reasoning.</strong> Compare slot 1 at captures 3 and 4. Did the stud leave the camera view? Then keep the capture at 40 and change the precision. Does the less precise observation necessarily keep the same interval midpoint?</aside>
+<details><summary>Compare your explanation</summary>
+<p>The stud shifts from slot 1 to slot 2 as its image order changes. It remains visible. At capture 40 the whole-lid midpoint changes from 99.44333° to 97.78446°. The stop clips the upper endpoint at 100°, and the coarse file also contains a different depth perturbation. To isolate interval width, hold the measured depth fixed.</p></details>
+<h3 id="code">Try the calculation in Python</h3>
+<p>Extract the <a href="forecast.zip" download>05B lab (ZIP)</a> and run these commands in its own directory. No edits are needed. Use <code>MEASUREMENT.md</code> to work through the inverse problem with a perturbed pixel.</p>
+<pre class="math"><code>python3 readings.py --frame 40
+python3 angles.py --frame 40
+python3 angles.py --frame 40 --mode coarse</code></pre>
+<p>For the camera convention, compare <a href="https://docs.opencv.org/4.x/d9/d0c/group__calib3d.html">OpenCV’s projection equations</a>. For the distinction between a depth observation and a persistent track, read <a href="https://arxiv.org/abs/2504.13152">St4RTrack</a>. This experiment uses original synthetic geometry and a known hinge.</p>
+</article>
+</main>
+<footer><a href="../index.html#hinge">Course overview</a><span>4D Vision for Robotics · Independent teaching material</span><a href="horizon.html">Next · Forecast across a gap →</a></footer>
+</body></html>

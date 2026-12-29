@@ -1,0 +1,82 @@
+/* Camera and hinge are two views of one selected measurement. */
+#measure{margin-top:4px}
+.s-controls{display:grid;grid-template-columns:minmax(160px,1fr) 150px 80px 125px;gap:18px;align-items:end;border-block:1px solid var(--hairline,#c6d3d6);padding:13px 0;margin-bottom:20px}
+.s-controls label{font-size:14px;font-weight:600;min-width:0}
+.s-controls select{display:block;width:100%;margin-top:3px;font-weight:400}
+.s-time output{font-family:var(--caption,var(--mono));color:var(--teal);margin-left:8px}
+.s-time input{display:block;width:100%;height:42px;margin:3px 0 0}
+.s-views,.s-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.s-views figure{margin:0;min-width:0}
+.s-views figcaption{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font:600 15px/1.4 var(--caption,var(--mono));margin-bottom:8px}
+.s-views figcaption span+span{font-size:13px;font-weight:450;color:var(--muted)}
+.s-views #camera>svg,.s-views #plot{display:block;width:100%;height:auto}
+#camera,#plot{background:#ece8dd;border:0;border-radius:5px;display:block;width:100%;overflow:hidden;padding:0;min-height:0;aspect-ratio:320/216}
+#camera{cursor:crosshair}
+#camera:hover{background:#ece8dd}
+#plot text{font:10px/1 var(--caption,var(--mono));fill:#283f49}
+#plot .cross{stroke:#99301c;stroke-linecap:round;stroke-width:1.7}
+#plot .leg{stroke:#728185;stroke-width:.8;stroke-dasharray:3 2}
+#plot .guide{stroke:#bcae98;stroke-width:.7}
+#plot .good{stroke:#07615c;stroke-width:2.5}
+#plot .full{stroke:#586b72;stroke-width:1;stroke-dasharray:3 3}
+#plot .cell{fill:#ffad6460;stroke:#a84b13;stroke-width:1}
+#plot .nearest{stroke:#123658;stroke-width:1.4;fill:#ffffffb8}
+#plot .dash{stroke:#8b3d27;stroke-width:1;stroke-dasharray:2 2}
+.s-views figure p,.s-results p,#section,#all p{font:normal 15px/1.52 system-ui;color:#394e58;margin-top:9px}
+.s-stats{margin:20px 0 24px;background:#e7efeb;border-block:1px solid #c0d5cd;padding:15px 19px;break-inside:avoid}
+.s-stats dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.s-stats dt,#rules dt{font-size:14px;font-weight:550}
+.s-stats dd,#rules dd{font:500 clamp(15px,1.55vw,19px)/1.65 var(--caption,var(--mono));color:#0b554c}
+#verdict{font-size:18px;font-weight:570}
+#section{margin-top:4px}
+.s-results h2{margin-bottom:12px;font-size:1.32rem}
+.s-results{margin:22px 0}
+#rules div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #d4d6ce;gap:6px}
+#rules dd{font-size:15px;text-align:right}
+#all table{margin:12px 0}
+#all tbody th{font-weight:500}
+#all tr[aria-current=true]{background:#ffebca}
+#all th,#all td{font-size:14px}
+#proof{margin-top:48px}
+#proof pre{white-space:pre-wrap}
+@media(max-width:800px){
+ .s-controls{grid-template-columns:1.4fr .8fr 1fr;gap:8px 12px}
+ .s-time{grid-column:1/-1}
+ .s-results,.s-views{grid-template-columns:100%;gap:20px}
+ .s-stats dl{grid-template-columns:1fr 1fr}
+ .jumps button{flex-basis:30%}
+}
+@media(max-width:480px){
+ .jumps button{flex-basis:45%;font-size:13px}
+ .s-controls{gap:6px}
+ .s-controls label,.s-controls select{font-size:13px}
+ .s-controls select{padding:5px 2px}
+ .s-views figcaption,.s-views figcaption span+span{font-size:13px}
+ .s-views figure p{font-size:14px}
+ .s-stats{padding:12px 9px}
+ .s-stats dd{font-size:14px}
+ #verdict{font-size:16px}
+ #all{padding:10px}
+ #all th,#all td{padding:5px 2px;font-size:12px;white-space:normal}
+}
+@media print{
+ .s-controls,#pickhelp{display:none}
+ .s-views,.s-results{grid-template-columns:1fr 1fr;gap:12pt;break-inside:avoid}
+ .s-views figure p,.s-results p,#section,#all p,.s-views figcaption,.s-views figcaption span+span,#rules dt,#rules dd,.s-stats dt,.s-stats dd{font-size:9pt}
+ .s-stats dl{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .s-stats{margin:8pt 0;padding:7pt}
+ .s-results{margin:8pt 0}
+ .s-results h2,#verdict{font-size:11pt}
+ #proof{margin-top:0}
+ #measure:not([hidden])+article{break-before:page}
+ #proof h3:nth-of-type(3){break-before:page;margin-top:0}
+ #all[open]{padding:4pt 6pt;font-size:9pt}
+ #all[open] table{margin:3pt 0}
+ #all[open] th,#all[open] td,#all[open] p,#all[open] caption{font:9pt/1.12 Georgia,serif;padding:1pt;margin:0}
+ #measure:has(#all[open]) .s-views figure p{display:none}
+ #measure:has(#all[open]) .s-results p{margin-top:3pt}
+ #measure:has(#all[open]) .s-results h2{margin-bottom:3pt}
+ #measure:has(#all[open]) .s-stats dl{margin-bottom:3pt}
+ #camera,#plot{print-color-adjust:exact}
+ #measure .jumps+div{display:none}
+}
